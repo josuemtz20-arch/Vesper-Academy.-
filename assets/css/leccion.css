@@ -4387,7 +4387,7 @@ html[data-vesper-style="minimal"] .wdrawer[data-kind="liga"] .wlg-cel__vs p{colo
 .vesper-lite .cv-rastro__g,.vesper-lite .cv-rastro__sombra{filter:none}
 
 .cv-paso{position:relative;height:108px}
-.cv-paso--aqui{height:150px}
+.cv-paso--aqui{height:150px;margin-top:26px} /* aire para el cartel «Estás aquí» bajo «Ver las N anteriores» */
 .cv-paso--resto{height:56px}
 
 /* las paradas: el objeto pintado del mundo (pegatinas del mapa ilustrado) */
