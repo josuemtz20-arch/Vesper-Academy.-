@@ -14,7 +14,7 @@
    ============================================================ */
 "use strict";
 
-var CACHE_VERSION = "vesper-v116-0f06ecbc";
+var CACHE_VERSION = "vesper-v116-08400047";
 var CORE = [
   /* Comunes. El Vesper Engine (herramienta del profesor) ya no se precarga
      en el teléfono de cada alumno: se guarda la primera vez que el profesor
@@ -43,6 +43,9 @@ var CORE = [
   "vesper_themes_pack2.js",
   "vesper_themes_pack3.js",
   "vesper_advanced_pack.js",
+  "vesper_expansion4_a.js",
+  "vesper_expansion4_b.js",
+  "vesper_expansion4_c2.js",
   "vesper_toefl_pack.js",
   "vesper_boss_questions.js",
   "vesper_level_questions.js",
