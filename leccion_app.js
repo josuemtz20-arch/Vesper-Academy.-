@@ -198,7 +198,7 @@
     return '<div class="topbar"><a class="back" href="' + (id ? 'leccion.html' : home) + '" aria-label="' + back + '">' + glyph + '</a>'
       + '<div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(pct) + '"'
       + ' aria-label="Progreso de la lección">'
-      + '<div class="bar" style="width:' + pct + '%"></div></div>' + (extra || '') + '</div>';
+      + '<div class="bar" style="width:' + pct + '%"></div></div>' + (extra || '') + worldSeal() + '</div>';
   }
   /* feedbackBox(ok, explanation, wrongFallback)
      - explanation: el "por que" del ejercicio (se muestra al fallar siempre y
@@ -948,19 +948,49 @@
   function clearLessonTheme() {
     if (!app) return;
     app.removeAttribute("data-world");
+    app.removeAttribute("data-lw");
     app.style.removeProperty("--w-accent");
     app.style.removeProperty("--w-accent-soft");
     app.style.removeProperty("--w-glow");
   }
-  /* cinta de mundo (nombre + motivo del bioma) que recibe al empezar una lección */
-  function lessonWorldBanner(level) {
+  /* LECCIÓN CON NIVEL (2026-11-30): «que las lecciones tengan un pequeño
+     aspecto del nivel al que pertenecen». La portada lleva una lámina con el
+     banner del mundo (el mismo arte que el mapa: pintado en Ilustrado, grabado
+     en Grabado/Pixel) y el resto de pantallas un sello pequeño: una pieza del
+     decorado del mundo en el topbar y el nombre como sello en los resultados.
+     data-lw en #app = lección normal de un mundo (no duelo, examen ni Forja):
+     el CSS de esta capa solo mira esa marca, así el duelo queda como estaba. */
+  var WORLD_SEAL = { A1: "a1_1", A2: "a2_4", B1: "b1_2", B2: "b2_4", C1: "c1_5", C2: "c2_1" };
+  function lwLevel() { return (app && app.getAttribute("data-lw")) ? (app.getAttribute("data-world") || "") : ""; }
+  function worldSealArt(lv) {
+    if (minOn()) return markEl((WORLD_MARKS[lv] || WORLD_MARKS.A1)[1], "lw-mk");
+    return '<img src="assets/images/map/il/' + WORLD_SEAL[lv] + '.webp" alt="" width="40" height="48" decoding="async">';
+  }
+  function worldSeal() {
+    var lv = lwLevel(), th = WORLD_THEME[lv]; if (!th || !PATH) return "";
+    var lab = "Mundo " + (PATH.LEVELS.indexOf(lv) + 1) + ": " + th.worldName;
+    return '<span class="lw-seal" role="img" aria-label="' + esc(lab) + '" title="' + esc(lab) + '">' + worldSealArt(lv) + '</span>';
+  }
+  function worldStamp() {
+    var lv = lwLevel(), th = WORLD_THEME[lv]; if (!th) return "";
+    return '<p class="lw-stamp"><span class="lw-stamp__art" aria-hidden="true">' + worldSealArt(lv) + '</span>'
+      + '<span>' + esc(th.worldName) + ' &middot; ' + lv + '</span></p>';
+  }
+  /* line: la frase de Vesper. En Ilustrado el banner ya trae a Vesper
+     pintado en su mundo, así que la frase va como su globo bajo la lámina y
+     la portada no repite al gato (renderCover omite el retrato). */
+  function lessonWorldBanner(level, line) {
     if (!PATH) return "";
     var lv = PATH.normLevel(level), th = WORLD_THEME[lv];
     if (!th) return "";
     var n = PATH.LEVELS.indexOf(lv) + 1;
-    return '<div class="lesson-world" style="' + worldVars(th) + '">' + biomeMotif(lv)
-      + '<div class="lw-tx"><span class="lw-ey">Mundo ' + n + ' &middot; ' + lv + '</span>'
-      + '<span class="lw-nm">' + esc(th.worldName) + '</span></div></div>';
+    var il = !pxOn() && ilOn();
+    var src = (il && window.VESPER_MAPIL) ? VESPER_MAPIL.banner(lv) : th.file;
+    return '<figure class="lw-plate' + (il ? ' is-illus' : '') + '" style="' + worldVars(th) + '">'
+      + '<img class="lw-plate__img" src="' + src + '" alt="" width="1376" height="590" decoding="async" fetchpriority="high">'
+      + '<figcaption class="lw-plate__tx"><span class="lw-ey">Mundo ' + n + ' &middot; ' + lv + '</span>'
+      + '<span class="lw-nm">' + esc(th.worldName) + '</span></figcaption></figure>'
+      + ((il && line) ? '<div class="bubble lw-plate__say">' + esc(line) + '</div>' : '');
   }
 
   /* ----- Sendero 2D (medir-y-dibujar): tras pintar el mapa, mide el centro real
@@ -4838,6 +4868,8 @@
   /* ---------- COVER ---------- */
   function renderCover() {
     applyLessonTheme(lesson.level);
+    if (app && app.hasAttribute("data-world") && !lesson.isBoss && !lesson.isExam && !lesson.isForja) app.setAttribute("data-lw", "1");
+    else if (app) app.removeAttribute("data-lw");
     track("lesson_start", { id: lesson.lessonId, level: lesson.level, type: lesson.isBoss ? "boss" : (lesson.isReview ? "review" : "lesson") });
     if (lesson.isBoss) { renderBossCover(); return; }
     if (lesson.isForja) { renderForjaCover(); return; }
@@ -4846,9 +4878,12 @@
        paisaje del mundo (el mismo grabado que su renglón en la lista) */
     var coverPlate = minOn() && !lesson.isExam && !lesson.isReview && !lesson.srsReview && L[lesson.lessonId]
       ? plate(markFor(lesson.lessonId), "lcover__pl") : "";
+    /* Ilustrado: Vesper ya está pintado en la lámina del mundo */
+    var catInPlate = !coverPlate && !pxOn() && ilOn() && !!lwLevel();
     show('<div class="wrap">' + topbar(6) + '<div class="card center' + (coverPlate ? ' has-plate' : '') + '">'
-      + (coverPlate || lessonWorldBanner(lesson.level))
-      + mascot("welcome", line)
+      + (coverPlate || lessonWorldBanner(lesson.level, catInPlate ? line : ""))
+      + (catInPlate ? '' : mascot("welcome", line))
+      + (coverPlate ? worldStamp() : '')
       + '<div class="lcard-top center-row"><span class="pill">' + esc(lesson.level) + '</span><span class="track">' + esc(lesson.track) + '</span>'
       + ((lesson.isExam || lesson.isReview || lesson.srsReview) ? '' : tipoChip(lesson)) + '</div>'
       + '<h1>' + esc(lesson.title) + '</h1>'
@@ -6230,6 +6265,7 @@
     var cheer = perfect ? T("Ni un solo error. Brillas.", "Not a single mistake. You shine.") : T("Un paso más en tu camino.", "One more step on your path.");
     show('<div class="wrap lc-done">' + topbar(100) + '<div class="card center">'
       + catReact(perfect ? "perfect" : "complete", (perfect || (lesson.isReview && pct >= 80)) ? "milestone" : "correct", cheer)
+      + worldStamp()
       + '<h1 class="lc-title">' + head + '</h1>'
       + statTiles(earnedXp, pct)
       + (comboBonus > 0 ? '<div class="xp-bonus">' + ic('flame') + ' +' + comboBonus + T(' XP por ', ' XP for ') + maxCombo + T(' seguidas', ' in a row') + '</div>' : '')
@@ -6262,6 +6298,7 @@
     sfx("fail");
     show('<div class="wrap lc-done">' + topbar(86) + '<div class="card center">'
       + catReact("oops", "incorrect", T("¡Casi! Repasa y vuelve a intentarlo.", "Almost! Review it and try again."))
+      + worldStamp()
       + '<h1 class="lc-title">' + T('Te faltó poco', 'So close') + '</h1>'
       + statTiles(null, pct)
       + '<p class="muted">' + correct + T(' de ', ' of ') + total + T(' correctos &middot; necesitas ', ' correct &middot; you need ') + PASS_PCT + T('% para continuar', '% to continue') + '</p>'
