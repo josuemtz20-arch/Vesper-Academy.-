@@ -877,67 +877,6 @@
   }
   /* pseudo-aleatorio determinista (estable entre re-medidas/resize) */
   function trnd(i) { var x = Math.sin(i * 127.1 + 17.3) * 43758.5453; return x - Math.floor(x); }
-  /* una pieza de paisaje (kind) como <g> SVG escalado/posicionado. La parte viva
-     (follaje, banderas, humo, haz) va en sub-grupos con clase (.sway/.flag/.smoke/
-     .beam) para animarse SIN tocar el transform de colocación. depth='far'|'near'
-     da perspectiva atmosférica; delay desfasa el balanceo de forma determinista.
-     Paleta navy: cuerpos oscuros, acento del mundo en follaje/tejados, oro en luces. */
-  function terrainProp(px, py, sc, kind, depth, delay) {
-    var cls = "prop " + kind + (depth ? " " + depth : "");
-    var open = '<g class="' + cls + '" transform="translate(' + px.toFixed(1) + ' ' + py.toFixed(1) + ') scale(' + sc.toFixed(2) + ')">';
-    var dl = (delay != null) ? ' style="animation-delay:-' + delay.toFixed(2) + 's"' : '';
-    function sway(inner) { return '<g class="sway"' + dl + '>' + inner + '</g>'; }
-    var sh = '<ellipse class="sh" cx="0" cy="3" rx="10" ry="3"/>';
-    switch (kind) {
-      case "pine":     return open + '<ellipse class="sh" cx="0" cy="7" rx="11" ry="3.2"/>'
-        + sway('<rect class="tk" x="-1.7" y="2" width="3.4" height="8"/><path class="lf2" d="M0 -6 L9 9 L-9 9 Z"/><path class="lf2" d="M0 -14 L7.5 3 L-7.5 3 Z"/><path class="lf" d="M0 -22 L6 -4 L-6 -4 Z"/>') + '</g>';
-      case "bush":     return open + '<ellipse class="sh" cx="0" cy="5" rx="12" ry="3.2"/>'
-        + sway('<circle class="lf" cx="-5.5" cy="1" r="6.5"/><circle class="lf" cx="5.5" cy="1" r="6.5"/><circle class="lf2" cx="0" cy="-4.5" r="7.5"/><circle class="lf2" cx="-2" cy="-1" r="4"/>') + '</g>';
-      case "rock":     return open + '<ellipse class="sh" cx="0" cy="3" rx="10" ry="3"/><path class="rk" d="M-9 4 L-5 -6 L3 -8 L9 -1 L8 4 Z"/><path class="rk2" d="M-5 -6 L1 -3 L9 -1"/></g>';
-      case "cottage":  return open + '<ellipse class="sh" cx="0" cy="8" rx="13" ry="3.2"/><rect class="bdy" x="-9" y="-6" width="18" height="14"/><path class="lf" d="M-11 -6 L0 -18 L11 -6 Z"/><rect class="tk" x="4.5" y="-16" width="3.4" height="7"/><rect class="win" x="-4" y="-2" width="7" height="7" rx="1"/></g>';
-      case "lantern":  return open + '<ellipse class="sh" cx="0" cy="7" rx="5" ry="2"/><rect class="tk" x="-1" y="-5" width="2" height="12"/><circle class="glow" cx="0" cy="-8" r="5.2"/><circle class="win" cx="0" cy="-8" r="2.4"/></g>';
-      case "mushroom": return open + '<ellipse class="sh" cx="0" cy="5" rx="7" ry="2"/>'
-        + sway('<rect class="stem" x="-2" y="-1" width="4" height="6"/><path class="lf" d="M-9 -1 A9 8 0 0 1 9 -1 Z"/><circle class="dot" cx="-3.5" cy="-3.5" r="1.4"/><circle class="dot" cx="3" cy="-3" r="1.1"/>') + '</g>';
-      case "fern":     return open + '<ellipse class="sh" cx="0" cy="4" rx="8" ry="2"/>'
-        + sway('<path class="ln" d="M0 5 C-9 0 -9 -9 -2 -11"/><path class="ln" d="M0 5 C9 0 9 -9 2 -11"/><path class="ln2" d="M0 5 L0 -10"/>') + '</g>';
-      case "building": return open + '<ellipse class="sh" cx="0" cy="8" rx="11" ry="3"/><rect class="bdy" x="-8" y="-27" width="16" height="34"/><rect class="bdy" x="-8" y="-30" width="16" height="3"/>'
-        + '<rect class="win" x="-5" y="-23" width="3" height="3"/><rect class="win" x="2" y="-23" width="3" height="3"/><rect class="win" x="-5" y="-16" width="3" height="3"/><rect class="win" x="2" y="-16" width="3" height="3"/><rect class="win" x="-5" y="-9" width="3" height="3"/><rect class="win" x="2" y="-9" width="3" height="3"/><rect class="win" x="-5" y="-2" width="3" height="3"/><rect class="win" x="2" y="-2" width="3" height="3"/></g>';
-      case "tower":    return open + '<ellipse class="sh" cx="0" cy="8" rx="8" ry="2.6"/><rect class="bdy" x="-5" y="-22" width="10" height="29"/><rect class="bdy" x="-6.5" y="-25" width="3" height="3.5"/><rect class="bdy" x="-1.5" y="-25" width="3" height="3.5"/><rect class="bdy" x="3.5" y="-25" width="3" height="3.5"/><rect class="win" x="-2" y="-15" width="4" height="5" rx="1"/></g>';
-      case "lamp":     return open + '<ellipse class="sh" cx="0" cy="7" rx="4" ry="2"/><path class="ln" d="M0 7 L0 -9 Q0 -12 3 -12"/><circle class="glow" cx="4" cy="-11" r="4"/><circle class="win" cx="4" cy="-11" r="1.9"/></g>';
-      case "crag":     return open + '<ellipse class="sh" cx="0" cy="4" rx="12" ry="3"/><path class="rk" d="M-12 5 L-3 -11 L1 -4 L6 -16 L12 5 Z"/><path class="rk2" d="M-3 -11 L1 -4 L6 -16"/></g>';
-      case "banner":   return open + '<ellipse class="sh" cx="0" cy="8" rx="3" ry="1.6"/><rect class="tk" x="-0.8" y="-13" width="1.6" height="21"/>'
-        + '<path class="flag" d="M0.8 -13 L12 -10 L0.8 -6 Z"/></g>';
-      case "star4":    return open + '<path class="spark" d="M0 -10 L2.2 -2.2 L10 0 L2.2 2.2 L0 10 L-2.2 2.2 L-10 0 L-2.2 -2.2 Z"/></g>';
-      case "planet":   return open + '<circle class="lf" cx="0" cy="0" r="6.5"/><ellipse class="ring" cx="0" cy="0" rx="12" ry="3.6" transform="rotate(-18)"/><circle class="gem" cx="-2.5" cy="-2" r="1.6"/></g>';
-      case "crystal":  return open + '<ellipse class="sh" cx="0" cy="8" rx="5" ry="2"/><path class="gem" d="M0 -12 L5.5 -2 L2 9 L-2 9 L-5.5 -2 Z"/><path class="gem2" d="M0 -12 L0 9 M-5.5 -2 L5.5 -2"/></g>';
-      case "spire":    return open + '<ellipse class="sh" cx="0" cy="7" rx="6" ry="2"/><rect class="bdy" x="-5" y="-13" width="10" height="20"/><path class="lf" d="M-6 -13 L0 -24 L6 -13 Z"/><rect class="win" x="-1.7" y="-7" width="3.4" height="5" rx="1"/><rect class="tk" x="-0.6" y="-30" width="1.2" height="7"/><path class="flag" d="M0.6 -30 L7 -28 L0.6 -25 Z"/></g>';
-      /* ---- héroes (un gran motivo firmado por mundo) ---- */
-      case "hero_cottage": return open + '<ellipse class="sh" cx="0" cy="13" rx="23" ry="5"/><rect class="bdy" x="-15" y="-10" width="30" height="23"/><path class="lf" d="M-18 -10 L0 -29 L18 -10 Z"/><rect class="tk" x="8" y="-27" width="4.6" height="11"/><circle class="smoke" cx="10.3" cy="-28" r="2.8"/><rect class="win" x="-11" y="-4" width="7" height="8" rx="1"/><rect class="win" x="4" y="-4" width="7" height="8" rx="1"/><rect class="rk" x="-2.5" y="1" width="5" height="12"/></g>';
-      case "hero_oak":     return open + '<ellipse class="sh" cx="0" cy="15" rx="20" ry="5"/><rect class="tk" x="-3.6" y="-4" width="7.2" height="19"/>'
-        + sway('<circle class="lf2" cx="-11" cy="-11" r="11"/><circle class="lf2" cx="11" cy="-11" r="11"/><circle class="lf" cx="0" cy="-22" r="13"/><circle class="lf" cx="-6" cy="-13" r="9"/><circle class="lf" cx="7" cy="-14" r="8"/>')
-        + '<circle class="glow" cx="9" cy="-1" r="3.6"/><circle class="win" cx="9" cy="-1" r="1.7"/></g>';
-      case "hero_lighthouse": return open + '<ellipse class="sh" cx="0" cy="17" rx="15" ry="4.5"/><path class="bdy" d="M-7 17 L-5 -14 L5 -14 L7 17 Z"/><rect class="rk" x="-6" y="-1" width="12" height="3"/><rect class="rk" x="-6.5" y="9" width="13" height="3"/><rect class="bdy" x="-5.5" y="-23" width="11" height="9"/><path class="lf" d="M-6.5 -23 L0 -30 L6.5 -23 Z"/><g class="beam"><path class="beamray" d="M0 -18.5 L36 -31 L36 -6 Z"/></g><circle class="glow" cx="0" cy="-18.5" r="4.2"/><circle class="win" cx="0" cy="-18.5" r="2.1"/></g>';
-      case "hero_tower":   return open + '<ellipse class="sh" cx="0" cy="19" rx="15" ry="4.5"/><rect class="bdy" x="-8" y="-22" width="16" height="41"/><rect class="bdy" x="-10" y="-26" width="3.6" height="5"/><rect class="bdy" x="-1.8" y="-26" width="3.6" height="5"/><rect class="bdy" x="6.4" y="-26" width="3.6" height="5"/><rect class="win" x="-3" y="-15" width="6" height="7" rx="1"/><rect class="win" x="-3" y="-1" width="6" height="7" rx="1"/><rect class="tk" x="-0.7" y="-38" width="1.4" height="13"/><path class="flag" d="M0.7 -38 L12 -34.5 L0.7 -31 Z"/></g>';
-      case "hero_planet":  return open + '<circle class="lf" cx="0" cy="0" r="13"/><ellipse class="ring" cx="0" cy="0" rx="23" ry="6.8" transform="rotate(-20)"/><circle class="gem" cx="-5" cy="-4" r="3.2"/><circle class="gem" cx="4" cy="3" r="2"/><circle class="gem" cx="19" cy="-13" r="2.6"/><path class="spark" d="M-17 15 L-16 12 L-13 11 L-16 10 L-17 7 L-18 10 L-21 11 L-18 12 Z"/></g>';
-      case "hero_castle":  return open + '<ellipse class="sh" cx="0" cy="17" rx="25" ry="5"/><rect class="bdy" x="-18" y="-6" width="36" height="23"/><rect class="bdy" x="-18" y="-14" width="9" height="10"/><rect class="bdy" x="9" y="-14" width="9" height="10"/><rect class="bdy" x="-5" y="-21" width="10" height="17"/><path class="gem" d="M-13.5 -14 L-13.5 -23 L-9 -23 L-9 -14 Z"/><path class="gem" d="M9 -14 L9 -23 L13.5 -23 L13.5 -14 Z"/><path class="lf" d="M-5.5 -21 L0 -30 L5.5 -21 Z"/><rect class="win" x="-2" y="-15" width="4" height="5"/><rect class="win" x="-15" y="-1" width="4" height="5"/><rect class="win" x="11" y="-1" width="4" height="5"/><rect class="tk" x="-0.6" y="-36" width="1.2" height="8"/><path class="flag" d="M0.6 -36 L9 -33.5 L0.6 -31 Z"/></g>';
-      default:         return open + sh + '<circle class="lf" cx="0" cy="0" r="5"/></g>';
-    }
-  }
-
-  /* El generador de terreno (terrainSvgInner + sideMass + silStyle +
-     HERO_KIND) se retiró: sembraba ~834 formas SVG y 52 KB de marcado
-     por trazado, y a la opacidad a la que se pintaba no se leía como
-     paisaje sino como ruido recortado en los márgenes. Lo sustituye la
-     lámina grabada del mundo (.wmotif). terrainProp SIGUE vivo: de él
-     cuelga biomeMotif, la miniatura que recibe al entrar en la lección. */
-  /* mini-escena del bioma (3 piezas) para recibirte al empezar una lección del mundo */
-  function biomeMotif(lv) {
-    var th = WORLD_THEME[lv]; var b = (th && th.biome && th.biome.length) ? th.biome : ["pine", "bush", "rock"];
-    var u = []; for (var i = 0; i < b.length && u.length < 3; i++) { if (u.indexOf(b[i]) < 0) u.push(b[i]); }
-    while (u.length < 3) u.push(b[u.length % b.length]);
-    var inner = terrainProp(-22, 6, 1.05, u[0]) + terrainProp(0, 9, 1.4, u[1]) + terrainProp(22, 6, 1.0, u[2]);
-    return '<svg class="biome-motif terr" viewBox="-40 -30 80 44" width="100" height="55" aria-hidden="true" style="' + worldVars(th || {}) + '">' + inner + '</svg>';
-  }
   /* aplica/quita la identidad del mundo (acento) al reproductor de lección, vía #app */
   function applyLessonTheme(level) {
     if (!app || !PATH) { return; }
@@ -971,7 +910,7 @@
   }
   function worldSeal() {
     var lv = lwLevel(), th = WORLD_THEME[lv]; if (!th || !PATH) return "";
-    var lab = "Mundo " + (PATH.LEVELS.indexOf(lv) + 1) + ": " + th.worldName;
+    var lab = (EN_UI_LEVELS[lv] ? "World " : "Mundo ") + (PATH.LEVELS.indexOf(lv) + 1) + ": " + th.worldName;
     return '<span class="lw-seal" role="img" aria-label="' + esc(lab) + '" title="' + esc(lab) + '">' + worldSealArt(lv) + '</span>';
   }
   function worldStamp() {
@@ -980,20 +919,26 @@
       + '<span>' + esc(th.worldName) + ' &middot; ' + lv + '</span></p>';
   }
   /* line: la frase de Vesper. En Ilustrado el banner ya trae a Vesper
-     pintado en su mundo, así que la frase va como su globo bajo la lámina y
-     la portada no repite al gato (renderCover omite el retrato). */
+     pintado en su mundo, así que la portada no repite al gato (renderCover
+     omite el retrato) y él solo escribe una línea a mano bajo la lámina.
+     CORRECCIÓN 2026-11-30: era un globo que repetía el título de la lección
+     y tapaba el arte; el título ya está abajo. Desde B1 la interfaz va en
+     inglés (EN_UI_LEVELS), también «World n». */
   function lessonWorldBanner(level, line) {
     if (!PATH) return "";
     var lv = PATH.normLevel(level), th = WORLD_THEME[lv];
     if (!th) return "";
     var n = PATH.LEVELS.indexOf(lv) + 1;
-    var il = !pxOn() && ilOn();
+    /* el banner pintado trae a Vesper: sólo cuando él es el gato de la portada
+       (line). Exámenes y repasos con retrato usan el banner sin gato (th.file):
+       en ?id=exam:A1 salían dos gatos (corrección 2026-11-30). */
+    var il = !pxOn() && ilOn() && !!line;
     var src = (il && window.VESPER_MAPIL) ? VESPER_MAPIL.banner(lv) : th.file;
     return '<figure class="lw-plate' + (il ? ' is-illus' : '') + '" style="' + worldVars(th) + '">'
       + '<img class="lw-plate__img" src="' + src + '" alt="" width="1376" height="590" decoding="async" fetchpriority="high">'
-      + '<figcaption class="lw-plate__tx"><span class="lw-ey">Mundo ' + n + ' &middot; ' + lv + '</span>'
+      + '<figcaption class="lw-plate__tx"><span class="lw-ey">' + (EN_UI_LEVELS[lv] ? 'World ' : 'Mundo ') + n + ' &middot; ' + lv + '</span>'
       + '<span class="lw-nm">' + esc(th.worldName) + '</span></figcaption></figure>'
-      + ((il && line) ? '<div class="bubble lw-plate__say">' + esc(line) + '</div>' : '');
+      + ((il && line) ? '<p class="lw-plate__say">' + esc(line) + '</p>' : '');
   }
 
   /* ----- Sendero 2D (medir-y-dibujar): tras pintar el mapa, mide el centro real
@@ -2247,13 +2192,14 @@
       var h = byId("vheads"); if (h) { h.classList.add("still"); headsPlace(h, headsPos()); h.classList.remove("still"); headsSync(); }
     });
   }
+  var FORJA_SUB0 = "Rondas nuevas cada vez, sin final";
   function forjaSubline() {
     var FJ = window.VESPER_FORJA;
-    if (!FJ) return "Rondas nuevas cada vez, sin final";
+    if (!FJ) return FORJA_SUB0;
     var due = FJ.dueCount(), rounds = FJ.roundsToday();
     if (due > 0) return "Tienes " + due + " ejercicio" + (due === 1 ? "" : "s") + " listo" + (due === 1 ? "" : "s") + " para volver";
     if (rounds > 0) return "Llevas " + rounds + " ronda" + (rounds === 1 ? "" : "s") + " hoy · récord " + FJ.bestToday() + " aciertos";
-    return "Rondas nuevas cada vez, sin final";
+    return FORJA_SUB0;
   }
   function drawerBody(kind, selLevel) {
     var go = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13"/><path d="m12 5 7 7-7 7"/></svg>';
@@ -2278,13 +2224,13 @@
     /* FORJA SIN CAJAS (2026-11-30): el cajón sólo invita. La escena de
        Vesper en el yunque manda, una línea suya a mano, el estado como una
        brasa y UNA acción. Elegir destreza pasó a la portada (forjaCover):
-       antes se elegía aquí y otra vez allá. */
+       antes se elegía aquí y otra vez allá. Cómo son las rondas lo dice la
+       portada; aquí no se repite (corrección 2026-11-30). */
     return '<div class="wforja">' + forjaArt("wforja__art")
       + '<h2 class="wdrawer__t wforja__t" id="wdrawerT">La Forja</h2>' + FORJA_PEN
       + '<p class="wforja__say">Lo que fallas vuelve al fuego; lo que dominas, se templa.</p>'
-      + '<p class="wforja__ember"><i aria-hidden="true"></i>' + esc(forjaSubline()) + '</p>'
-      + '<button class="wdrawer__go" type="button" data-drawer-go="forja">Entrar a la Forja' + go + '</button>'
-      + '<p class="wforja__note">Rondas de 12, sacadas de todo lo que ya viste. Sin final.</p></div>';
+      + (forjaSubline() !== FORJA_SUB0 ? '<p class="wforja__ember"><i aria-hidden="true"></i>' + esc(forjaSubline()) + '</p>' : '')
+      + '<button class="wdrawer__go" type="button" data-drawer-go="forja">Entrar a la Forja' + go + '</button></div>';
   }
   /* la escena del yunque; en Minimalista, su lámina grabada (pesas, como la ficha del hub) */
   var FORJA_PEN = '<svg class="fpen" viewBox="0 0 150 10" aria-hidden="true"><path d="M2 6.5C22 2.5 41 8.8 62 5.4S104 2.2 122 5.6c9 1.7 17 1.2 26-1.4"/></svg>';
@@ -4018,10 +3964,15 @@
         + '<span class="cv-mano">Toca ' + esc(lz[6]) + '</span>'
         + '<span class="cv-paso__t">' + esc(l0.title || sc0.id) + '</span><span class="cv-paso__m">' + meta + '</span></button></div></li>';
     }
-    /* MAPA CLARO: las casitas de Vocabulario y la Forja van junto a la parada
-       de hoy (a la vista al abrir), y la parada que viene después lleva «Sigue» */
-    if (cur >= 0) items += casitasHtml(selLevel, C);
-    after.forEach(function (s, k) { items += stopHtml(s, k + 1, '', k === 0); });
+    /* MAPA CLARO: la parada que viene después de la de hoy lleva «Sigue», y
+       las casitas de Vocabulario y la Forja van DESPUÉS de ella: entre las dos
+       empujaban «Sigue» debajo del dock en el celular (corrección 2026-11-30).
+       «Estás aquí» y «Sigue» tienen que verse juntos al abrir. */
+    after.forEach(function (s, k) {
+      items += stopHtml(s, k + 1, '', k === 0);
+      if (k === 0) items += casitasHtml(selLevel, C, true);
+    });
+    if (cur >= 0 && !after.length) items += casitasHtml(selLevel, C, true);
     if (hidAfter > 0) {
       items += '<li class="cv-paso cv-paso--resto" style="--x:44;--lado:24px"><button class="cv-losa cv-losa--mini" type="button" data-p data-cv-expand="despues" aria-label="Ver las ' + hidAfter + ' lecciones que siguen"></button>'
         + '<div class="cv-paso__tx"><button class="cv-ver" type="button" data-cv-expand="despues" tabindex="-1" aria-hidden="true">' + hidAfter + ' lecci' + (hidAfter === 1 ? 'ón' : 'ones') + ' más</button></div></li>';
@@ -4031,7 +3982,6 @@
     var bAria = bm.name + (passed ? ", guardián vencido. Repetir el examen." : ", examen del mundo disponible. Véncelo para abrir el siguiente nivel (no hace falta terminar las lecciones).");
     var bMeta = passed ? 'Vencido &middot; repítelo cuando quieras'
       : ((nextLv && WORLD_THEME[nextLv] ? 'El Duelo que abre ' + esc(WORLD_SHORT[nextLv] || WORLD_THEME[nextLv].worldName) : 'El último Duelo') + ' &middot; necesitas ' + bm.pass + '&nbsp;%');
-    if (cur < 0) items += casitasHtml(selLevel, C);
     items += '<li class="cv-paso cv-paso--jefe' + (bAqui ? ' is-aqui' : '') + (passed ? ' is-vencido' : '') + '" style="--x:50">'
       + '<span class="cv-jefe__ancla">' + (bAqui ? catHtml() : '')
       + '<button class="cv-jefe" type="button" data-p' + (bAqui ? ' data-aqui id="cvLuz"' : '') + ' data-go="' + bid + '" aria-label="' + esc(bAria) + '">'
@@ -4041,6 +3991,8 @@
       + (bAqui ? '<span class="cv-mano">' + (passed ? '¡Mundo completo!' : 'Te espera el Guardián') + '</span>' : '')
       + '<span class="cv-paso__t">' + esc(bm.name) + '</span><span class="cv-paso__m">' + bMeta + '</span></li>';
     if (bAqui) aquiId = bid;
+    /* mundo terminado: el Guardián es la parada de hoy; las casitas van después, sin alargar el sendero */
+    if (cur < 0) items += casitasHtml(selLevel, C, false);
 
     var svg = '<svg class="cv-rastro" id="cvRastro" aria-hidden="true" focusable="false"><defs>'
       + '<filter id="cvDifuso" filterUnits="userSpaceOnUse" x="-300" y="-500" width="2400" height="3600"><feGaussianBlur stdDeviation="5"/></filter>'
@@ -4064,11 +4016,11 @@
     return { html: html, aqui: aquiId };
   }
   /* ---- MAPA CLARO (2026-11-30): las casitas del Vocabulario y la Forja ----
-     Dos edificios del mundo a los lados del sendero, junto a la parada de hoy.
+     Dos edificios del mundo a los lados del sendero, justo después de «Sigue».
      Abren el mismo cajón que abría la burbuja (data-cv-drawer → openDrawer).
      La Forja lleva su número de pendientes. Sin data-p: el sendero no pasa por
      ellas, sólo entre ellas. */
-  function casitasHtml(selLevel, C) {
+  function casitasHtml(selLevel, C, enSendero) {
     var cs = C.casas; if (!cs) return "";
     var d = densData()[selLevel], hasDen = !!(d && d.branches && d.branches.length);
     var FJ = window.VESPER_FORJA, due = FJ ? FJ.dueCount() : 0;
@@ -4080,8 +4032,9 @@
         + (aviso ? '<span class="cv-aviso cv-casa__aviso" aria-hidden="true">' + aviso + '</span>' : '') + '</span>'
         + '<span class="cv-casa__t">' + nombre + '</span><span class="cv-casa__m">' + sub + '</span></button>';
     }
-    /* un paso invisible al centro: el sendero pasa ENTRE las dos casas */
-    var h = '<li class="cv-pueblo"><span class="cv-pueblo__paso" data-p aria-hidden="true"></span>';
+    /* un paso invisible al centro: el sendero pasa ENTRE las dos casas
+       (después del Guardián no hay sendero que alargar) */
+    var h = enSendero ? '<li class="cv-pueblo"><span class="cv-pueblo__paso" data-p aria-hidden="true"></span>' : '<li class="cv-pueblo cv-pueblo--fin">';
     if (hasDen) h += casa("vocab", cs.vocab, "assets/images/vocab/den_" + selLevel.toLowerCase() + ".webp", "Vocabulario", esc(d.name || "Tarjetas por temas"), "Vocabulario: " + (d.name || "tarjetas por temas"), "");
     h += casa("forja", cs.forja, TAB_ART.forja, "La Forja", due ? due + " por repasar" : "Práctica sin final",
       "La Forja: práctica sin final" + (due ? ", " + due + " pendientes" : ""), due ? (due > 99 ? "99+" : String(due)) : "");
@@ -4209,12 +4162,11 @@
       var h = "";
       if (ancho) {
         var cb = cv.getBoundingClientRect(), top0 = o.top - cb.top, n = Math.max(4, Math.floor(o.height / 150));
-        var ext = C.ext.filter(function (e) { return e[0] !== C.luz[0] && e[0] !== C.hito[0]; });
-        /* MAPA CLARO: ni un suelto junto a las casitas, que en escritorio viven en los márgenes */
-        var pb = lista.querySelector(".cv-pueblo"), pbTop = pb ? pb.getBoundingClientRect().top - cb.top : -1e4;
-        for (i = 0; i < n; i++) {
+        /* ni la luz, ni el hito, ni las pegatinas de las casitas: una casa suelta en el margen parecía otra casita que no abre nada */
+        var casaArt = C.casas ? [C.casas.vocab[0], C.casas.forja[0]] : [];
+        var ext = C.ext.filter(function (e) { return e[0] !== C.luz[0] && e[0] !== C.hito[0] && casaArt.indexOf(e[0]) < 0; });
+        for (i = 0; ext.length && i < n; i++) {
           var p = ext[i % ext.length], H = Math.round(p[3] * 1.25), side = i % 2;
-          if (Math.abs(top0 + 40 + i * (o.height - 80) / n - (pbTop - 150)) < 230) continue;
           var xx = side ? 76 + trnd(i + 4) * 12 : 4 + trnd(i + 4) * 14;
           h += '<img class="cv-suelto' + (i % 3 === 1 ? ' gira' : '') + '" src="' + C.dir + p[0] + '.webp" alt="" loading="lazy" decoding="async" width="' + Math.round(H * p[1] / p[2]) + '" height="' + H + '"'
             + ' style="left:' + xx.toFixed(1) + '%;top:' + Math.round(top0 + 40 + i * (o.height - 80) / n) + 'px">';
@@ -4294,7 +4246,7 @@
     var wt = WORLD_THEME[selLevel] || {};
     var wname = wt.worldName || "este mundo";
     if (minOn()) return tourStepsList(wname);
-    if (camOn()) return tourStepsCamino(wname);
+    if (camOn()) return tourStepsCamino(wname, selLevel);
     return [
       { el: null,
         title: "Te enseño esto en un minuto",
@@ -4335,7 +4287,17 @@
     ];
   }
   /* el paseo completo sobre el camino vivo (estilo Ilustrado, 2026-11-30) */
-  function tourStepsCamino(wname) {
+  function tourStepsCamino(wname, selLevel) {
+    /* que el paseo diga lo que hay (corrección 2026-11-30): en un mundo sin
+       vocabulario sale una sola casa, y «···» sigue listando Vocabulario y la
+       Forja (mismo orden que cvSheets) además de lo demás */
+    var d = densData()[selLevel], hasDen = !!(d && d.branches && d.branches.length);
+    var conLiga = ((P ? P.getState() : {}).xp || 0) > 0;
+    var casasTx = hasDen
+      ? "Estas dos casas del mundo son el Vocabulario (tarjetas por temas) y la Forja (práctica sin final con lo que ya viste). El número dice cuánto tienes por repasar."
+      : "Esta casa del mundo es la Forja: práctica sin final con lo que ya viste. El número dice cuánto tienes por repasar.";
+    var masTx = "En «···» está todo junto: buscar lecciones, " + (hasDen ? "el Vocabulario y la Forja" : "la Forja")
+      + (conLiga ? ", la liga" : "") + ", Vestir a Vesper y los ajustes.";
     return [
       { el: null, title: "Te enseño esto en un minuto",
         text: "Soy Vesper. Voy a señalarte una por una las cosas que necesitas para moverte por aquí. Puedes salir cuando quieras." },
@@ -4349,10 +4311,8 @@
         text: "Este botón abre el chat. Escríbeme o háblame en voz alta y practicamos inglés de verdad: preguntas, dudas de gramática o una conversación suelta." },
       { el: ".cv-mundo__t", pad: 8, title: "Un mundo = un nivel",
         text: "Ahora estás en " + wname + ". Hay seis mundos, del más básico (A1) al más avanzado (C2); toca el nombre para cambiar de uno a otro." },
-      { el: ".cv-casa", pad: 8, title: "Práctica extra",
-        text: "Estas dos casas del mundo son el Vocabulario (tarjetas por temas) y la Forja (práctica sin final con lo que ya viste). El número dice cuánto tienes por repasar." },
-      { el: ".cv-mas", shape: "circle", pad: 10, title: "Lo demás",
-        text: "En «···» están la búsqueda, la liga, Vestir a Vesper y los ajustes." },
+      { el: hasDen ? ".cv-pueblo" : ".cv-casa", pad: 8, title: "Práctica extra", text: casasTx },
+      { el: ".cv-mas", shape: "circle", pad: 10, title: "Todo a la mano", text: masTx },
       { el: ".cv-lista", pad: 6, title: "El sendero",
         text: "Las paradas con palomita ya las hiciste (puedes repetirlas); las grises con candado se abren al terminar la anterior. Las huellas marcan lo que llevas andado." },
       { el: ".cv-jefe", pad: 12, title: "El Guardián del mundo",
@@ -4459,6 +4419,7 @@
         if (!selLevel) selLevel = PATH.LEVELS[0];
       }
     }
+    _tourLevel = selLevel;                          /* ya resuelto: al abrir sin ?nivel llegaba vacío y el paseo decía «este mundo» y «una casa» */
 
     /* el mapa de mundos (renderWorlds + worldMap) reemplaza continuar/pestañas/secciones */
 
@@ -4617,10 +4578,15 @@
         try { ex = sessionStorage.getItem("vesper_cv_expand"); sessionStorage.removeItem("vesper_cv_expand"); } catch (e) {}
         var lz = byId("cvLuz");
         if (ex === "despues" && lz) lz.scrollIntoView({ block: "center" });
-        /* MAPA CLARO: al abrir el mapa, la parada de hoy siempre a la vista */
+        /* MAPA CLARO: al abrir el mapa, «Estás aquí» y «Sigue» a la vista, los
+           dos por encima del dock y de la cabeza del gato que asoma de él (24 px) */
         else if (lz && cvFirst && !ex) {
-          var rz = lz.getBoundingClientRect();
-          if (rz.bottom > window.innerHeight - 90 || rz.top < 0) lz.scrollIntoView({ block: "center" });
+          var tb = byId("vsp-tabbar"), tbr = tb ? tb.getBoundingClientRect() : null;
+          var piso = (tbr && tbr.height) ? tbr.top - 32 : window.innerHeight - 90;
+          var rz = lz.getBoundingClientRect(), sg = document.querySelector(".cv-paso--sigue");
+          var bajo = sg ? Math.max(rz.bottom, sg.getBoundingClientRect().bottom) : rz.bottom;
+          if (rz.bottom > piso || rz.top < 0) lz.scrollIntoView({ block: "center" });
+          else if (bajo > piso && rz.top > 80) window.scrollBy(0, Math.min(bajo - piso, rz.top - 80));
         }
       }); });
     }
@@ -4884,7 +4850,7 @@
     /* Ilustrado: Vesper ya está pintado en la lámina del mundo */
     var catInPlate = !coverPlate && !pxOn() && ilOn() && !!lwLevel();
     show('<div class="wrap">' + topbar(6) + '<div class="card center' + (coverPlate ? ' has-plate' : '') + '">'
-      + (coverPlate || lessonWorldBanner(lesson.level, catInPlate ? line : ""))
+      + (coverPlate || lessonWorldBanner(lesson.level, catInPlate ? (enUI() ? "Let's go!" : "¡Vamos!") : ""))
       + (catInPlate ? '' : mascot("welcome", line))
       + (coverPlate ? worldStamp() : '')
       + '<div class="lcard-top center-row"><span class="pill">' + esc(lesson.level) + '</span><span class="track">' + esc(lesson.track) + '</span>'

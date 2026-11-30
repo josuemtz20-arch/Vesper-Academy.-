@@ -450,8 +450,7 @@
   .wisland::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:18px;pointer-events:none;opacity:.5;
     background:radial-gradient(80% 50% at 50% 0%,var(--w-glow,rgba(197,160,89,.25)) 0%,transparent 60%)}
   .wmap{position:relative;display:flex;flex-direction:column;align-items:center;gap:30px;margin:0 auto;padding:12px 0 6px;width:100%;max-width:340px}
-  /* capa de terreno: paisaje del bioma detrás del camino. Las piezas se pintan
-     con clases .terr (compartidas con el motivo de bioma de la portada de lección). */
+  /* capa de terreno: paisaje del bioma detrás del camino (clases .terr) */
   .wterrain{position:absolute;left:0;top:0;z-index:0;overflow:visible;pointer-events:none}
   .terr .prop{opacity:.92}
   .terr .sh{fill:rgba(8,7,20,.45)}
@@ -472,8 +471,6 @@
   .terr .gem{fill:var(--w-accent,#3FA08A);opacity:.85}
   .terr .gem2{fill:none;stroke:rgba(255,255,255,.28);stroke-width:.5}
   .terr .flag{fill:none;stroke:var(--gold,#c5a059);stroke-width:1.2}
-  .biome-motif{flex:none;display:block}
-  .biome-motif .prop{opacity:1}
   /* ===== El sendero: DOS trazos ==============================================
      Era una calzada de siete <path> apilados con la misma "d" (arcén, firme,
      textura, resplandor, veta y una cuenta-cometa con drop-shadow animado en
@@ -624,11 +621,6 @@
   /* ===== Identidad del mundo al entrar a una lección ===== */
   #app[data-world] .topbar .bar{background:linear-gradient(90deg,var(--w-accent,#c5a059),var(--gold,#c5a059))}
   #app[data-world] .exnum{color:var(--w-accent,#c5a059)}
-  .lesson-world{display:flex;align-items:center;gap:12px;justify-content:center;margin:0 0 12px;padding:8px 14px;border-radius:14px;
-    background:linear-gradient(180deg,#23234a,#191930);border:1px solid var(--w-accent,#c5a059);box-shadow:0 4px 0 rgba(8,7,20,.4)}
-  .lesson-world .lw-tx{text-align:left}
-  .lesson-world .lw-ey{display:block;font-size:.6rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--w-accent,#c5a059)}
-  .lesson-world .lw-nm{display:block;font-family:"Inria Serif",Georgia,serif;font-size:1.06rem;line-height:1.1;color:var(--cream,#f5f2eb)}
   .wnode{position:relative;z-index:1;--dx:0px;transform:translateX(var(--dx));display:flex;flex-direction:column;align-items:center}
   .wbtn{position:relative;width:74px;height:74px;border-radius:50%;border:3px solid var(--line);background:var(--paper);color:var(--ink);
     font-size:1.6rem;display:flex;align-items:center;justify-content:center;cursor:pointer;font-family:inherit;
@@ -1936,7 +1928,6 @@ body.has-chat-nudge .wrap{padding-bottom:96px}
 .medal__nm{font-size:var(--fs-label)}
 .wlabel{font-size:.7rem}
 .wnode.mini .wlabel.mini-lb{font-size:.66rem}
-.lesson-world .lw-ey{font-size:.68rem}
 .boss-eyebrow{font-size:.7rem}
 .dc-tag{font-size:.72rem;opacity:.72}
 .den-stat span{font-size:var(--fs-label)}
@@ -2684,7 +2675,7 @@ body.has-chat-nudge .wrap{padding-bottom:96px}
 
 /* -- 4. Textos sobre noche y burbuja de la mascota -----------------
    Superficies que son oscuras en CUALQUIER tema llevan --on-night. */
-.world-banner__title,.lesson-world .lw-nm,.boss-cover,.boss-cover h1{color:var(--on-night)}
+.world-banner__title,.boss-cover,.boss-cover h1{color:var(--on-night)}
 /* vesper_mascot.js fija #1B1B2F en la burbuja: oscuro sobre oscuro en
    los temas de noche. Más específico que su regla inyectada. */
 .vesper-mascot .vc-bubble{color:var(--ink);background:var(--gold-tint);border:1px solid color-mix(in srgb,var(--gold) 30%,transparent)}
@@ -4602,15 +4593,16 @@ dialog.cv-hoja::backdrop{background:color-mix(in srgb,var(--va-night) 70%,transp
   .cv-casa__t{font-size:1.08rem}
   .cv-casa__m{font-size:.8rem}
 }
-/* escritorio ancho: las casas salen a los márgenes, a los lados de la parada
-   de hoy (a la vista sin bajar), y el sendero no se alarga por ellas */
-@media (min-width:1080px){
-  .cv-pueblo{height:0;margin:0}
-  .cv-pueblo__paso{display:none}
-  .cv-casa{top:-196px;width:150px}
-  .cv-casa--vocab{left:-180px}
-  .cv-casa--forja{right:-180px}
+/* CORRECCIÓN (2026-11-30): en escritorio las casas vivían en los márgenes,
+   a ~400 px del sendero y debajo de la burbuja del chat. Ahora van en la
+   misma fila que en el celular (después de «Sigue»), pegadas al sendero:
+   su orilla interior a 104 px del paso central (left:54%). */
+@media (min-width:760px){
+  .cv-casa--vocab{left:calc(54% - 244px)}
+  .cv-casa--forja{right:auto;left:calc(54% + 104px)}
 }
+/* mundo terminado: la fila va después del Guardián, sin sendero que la cruce */
+.cv-pueblo--fin{margin-top:18px}
 @media (prefers-reduced-motion:reduce){.cv-casa__dib{transition:none}}
 
 /* ===== FORJA SIN CAJAS (2026-11-30) =========================================
@@ -4659,7 +4651,6 @@ dialog.cv-hoja::backdrop{background:color-mix(in srgb,var(--va-night) 70%,transp
 .wforja__ember i,.fcov__ember i{flex:none;width:8px;height:8px;border-radius:50%;background-color:#e98b3a;
   background-image:radial-gradient(circle at 40% 35%,#ffd98a,#e98b3a 60%,#b4521c);box-shadow:0 0 8px 1px color-mix(in srgb,#e98b3a 60%,transparent)}
 .wforja .wdrawer__go{min-height:56px;font-size:1.05rem}
-.wforja__note{margin:12px 0 0;font-size:.8rem;line-height:1.4;color:color-mix(in srgb,var(--on-night,#f5f2eb) 62%,transparent)}
 
 /* --- 2. La portada = elegir modo --- */
 .fcov{text-align:center}
@@ -4795,14 +4786,17 @@ html:not(.vesper-dark) #app[data-lw]::before{background:radial-gradient(120% 100
   -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 9'%3E%3Cpath d='M2 6.5C22 2.5 41 8.8 62 5.4S104 2.2 122 5.6c9 1.7 17 1.2 26-1.4' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E") center/100% 100% no-repeat;
           mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 9'%3E%3Cpath d='M2 6.5C22 2.5 41 8.8 62 5.4S104 2.2 122 5.6c9 1.7 17 1.2 26-1.4' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E") center/100% 100% no-repeat}
 /* Ilustrado: la lámina trae a Vesper pintado, es el gato de la portada.
-   Proporción del arte (sin recortarle las orejas), tope en escritorio. */
-.lw-plate.is-illus{height:auto;aspect-ratio:1376/590;max-height:220px}
+   Proporción del arte (sin recortarle las orejas) y siempre a todo el ancho
+   de la tarjeta. CORRECCIÓN 2026-11-30: con aspect-ratio + max-height el
+   navegador encogía el ANCHO a 513 px en escritorio (130 px vacíos a la
+   derecha); ahora en pantallas anchas el alto es fijo y el arte se recorta. */
+.lw-plate.is-illus{width:100%;height:auto;aspect-ratio:1376/590}
 .lw-plate.is-illus .lw-plate__img{object-position:60% 30%}
 .lw-plate.is-illus .lw-plate__tx{max-width:46%}
-/* su frase, en su letra, como globo que sale de la lámina */
-#app .lw-plate__say{position:relative;display:block;width:max-content;max-width:min(88%,420px);margin:-26px 14px 16px auto;z-index:2;text-align:center}
-#app .lw-plate__say::before{content:"";position:absolute;top:-9px;right:34%;width:16px;height:16px;transform:rotate(45deg);
-  background:inherit;border-left:inherit;border-top:inherit}
+@media (min-width:560px){.lw-plate.is-illus{aspect-ratio:auto;height:232px}}
+/* su frase: una sola línea a mano bajo la lámina, sin globo («Vamos» /
+   «Let's go»; el título de la lección ya está abajo) */
+#app .lw-plate__say{margin:0 0 12px;font:700 1.75rem/1.1 var(--hand,"Caveat",cursive);color:var(--ink);transform:rotate(-1.5deg);text-align:center}
 /* el grabado (Grabado / Pixel) es oro sobre negro: menos velo */
 .lw-plate:not(.is-illus) .lw-plate__img{object-position:50% 50%}
 
@@ -4833,3 +4827,17 @@ html[data-vesper-style=minimal] .lw-seal .mk{width:30px;height:30px;background-c
 html[data-vesper-style=minimal] .lw-stamp__art .mk{width:17px;height:17px;background-color:var(--m-print,var(--gold-ink))}
 html[data-vesper-style=minimal] .lw-stamp{transform:none;background:transparent;border-radius:3px;border-color:var(--m-frame,var(--line));
   color:var(--m-ink,var(--ink))}
+
+/* ===== CORRECCIONES MEJORAS LECCIÓN (2026-11-30) =====
+   Forja: el arte del yunque trae su propio aro de oro. La máscara que lo
+   desvanecía por abajo (pensada para fundirse con la noche) en el tema claro
+   dejaba el aro cortado, como medallón roto. El medallón va entero en los
+   tres sitios (cajón, portada y resultado) y la frase de Vesper ya no se le
+   monta encima. */
+.wforja__art,.fcov__art,.fres__art{-webkit-mask-image:none;mask-image:none}
+.wforja__art{margin-bottom:10px}
+/* sin pendientes no hay brasa (decía lo mismo que la portada): aire antes del botón */
+.wforja__say + .wdrawer__go{margin-top:20px}
+.fcov__hero::before{inset:10% 4% -2%}
+.fcov__say{margin-top:10px}
+.fres__say{margin-top:8px}
