@@ -2210,17 +2210,22 @@
         + '<p class="wdrawer__ct"><b>' + pr.done + '</b> de ' + pr.total + ' tarjetas dominadas</p>'
         + '<button class="wdrawer__go" type="button" data-drawer-go="vocab">Explorar vocabulario' + go + '</button>';
     }
-    var modes = [["escucha", "Escucha"], ["vocab", "Vocabulario"], ["gramatica", "Gramática"]];
-    return '<div class="wdrawer__art"><img src="' + TAB_ART.forja + '" alt="" decoding="async" onerror="this.outerHTML=window.__vforjaGlyph"></div>'
-      + '<span class="wdrawer__ey">Práctica sin final</span>'
-      + '<h2 class="wdrawer__t" id="wdrawerT">La Forja</h2>'
-      + '<p class="wdrawer__p">Cada ronda se arma con ejercicios distintos de todo lo que ya viste. Lo que fallas vuelve pronto; lo que dominas se espacia.</p>'
-      + '<p class="wdrawer__ct">' + esc(forjaSubline()) + '</p>'
-      + '<button class="wdrawer__go" type="button" data-drawer-go="forja">Practicar' + go + '</button>'
-      + '<p class="wdrawer__or">o sólo una destreza:</p>'
-      + '<div class="wdrawer__modes">' + modes.map(function (m) {
-          return '<button type="button" data-drawer-go="forja:' + m[0] + '">' + m[1] + '</button>';
-        }).join("") + '</div>';
+    /* FORJA SIN CAJAS (2026-11-30): el cajón sólo invita. La escena de
+       Vesper en el yunque manda, una línea suya a mano, el estado como una
+       brasa y UNA acción. Elegir destreza pasó a la portada (forjaCover):
+       antes se elegía aquí y otra vez allá. */
+    return '<div class="wforja">' + forjaArt("wforja__art")
+      + '<h2 class="wdrawer__t wforja__t" id="wdrawerT">La Forja</h2>' + FORJA_PEN
+      + '<p class="wforja__say">Lo que fallas vuelve al fuego; lo que dominas, se templa.</p>'
+      + '<p class="wforja__ember"><i aria-hidden="true"></i>' + esc(forjaSubline()) + '</p>'
+      + '<button class="wdrawer__go" type="button" data-drawer-go="forja">Entrar a la Forja' + go + '</button>'
+      + '<p class="wforja__note">Rondas de 12, sacadas de todo lo que ya viste. Sin final.</p></div>';
+  }
+  /* la escena del yunque; en Minimalista, su lámina grabada (pesas, como la ficha del hub) */
+  var FORJA_PEN = '<svg class="fpen" viewBox="0 0 150 10" aria-hidden="true"><path d="M2 6.5C22 2.5 41 8.8 62 5.4S104 2.2 122 5.6c9 1.7 17 1.2 26-1.4"/></svg>';
+  function forjaArt(cls) {
+    if (minOn()) return plate("fitness", cls + " is-plate");
+    return '<span class="' + cls + '" aria-hidden="true"><img src="' + TAB_ART.forja + '" alt="" width="512" height="512" decoding="async" onerror="this.outerHTML=window.__vforjaGlyph"></span>';
   }
   var _drawerFrom = null;
   function openDrawer(kind, side, selLevel, from) {
@@ -4278,6 +4283,7 @@
     applyLessonTheme(lesson.level);
     track("lesson_start", { id: lesson.lessonId, level: lesson.level, type: lesson.isBoss ? "boss" : (lesson.isReview ? "review" : "lesson") });
     if (lesson.isBoss) { renderBossCover(); return; }
+    if (lesson.isForja) { renderForjaCover(); return; }
     var line = enUI() ? "Let's go: " + lesson.title : (A ? A.personalize("Vamos con: " + lesson.title) : "Vamos con: " + lesson.title);
     /* minimalista: la portada lleva la lámina de la lección en vez del
        paisaje del mundo (el mismo grabado que su renglón en la lista) */
@@ -4949,7 +4955,7 @@
   }
   function exHeader(pct, total) {
     /* las gemas/vidas viven en la misma fila que la barra (X · barra · gemas) */
-    return topbar(pct, econStrip()) + (lesson.isBoss ? duelHtml() : "") + comboChip() + exNum(total) + xTag();
+    return topbar(pct, econStrip()) + (lesson.isBoss ? duelHtml() : "") + (lesson.isForja ? forjaTag() : "") + comboChip() + exNum(total) + xTag();
   }
   /* ejercicios añadidos por injectPractice(): una etiqueta dice de dónde vienen */
   function xTag() {
@@ -6236,7 +6242,60 @@
     if (!built || !built.exercises || !built.exercises.length) { forjaEmpty(); return; }
     baseLesson = built; lesson = built;
     exIdx = 0; results = []; earnedXp = 0; combo = 0; maxCombo = 0;
-    if (withCover) renderCover(); else renderExercise();
+    try { document.body.classList.add("is-forja"); } catch (e) {}
+    /* cambiar de modo en la portada repinta sólo la portada (sin otro lesson_start) */
+    if (withCover === "modo") renderForjaCover(); else if (withCover) renderCover(); else renderExercise();
+  }
+
+  /* ===== FORJA SIN CAJAS (2026-11-30) =====================================
+     Josue: «en la parte de forja todo se ve en cajas». Antes: cajón con
+     chips → portada genérica (banner de El Hogar en caja, globo en caja,
+     píldora A1) → pantalla «Explicación» → práctica → resultado en tarjeta
+     con seis renglones grises. Ahora la portada ES la pantalla de elegir
+     modo (pestañas de texto, sin cajas) y se salta la «Explicación»: la
+     frase del modo vive ahí mismo. Vesper está en la escena del yunque y
+     habla a mano (Caveat); el oro queda sólo para «Empezar la ronda». */
+  var FORJA_UI = {
+    mixto:     { lb: "Todo",        say: "Hoy forjamos un poco de todo.",        desc: "Ejercicios distintos en cada ronda, sacados de todo lo que ya viste." },
+    escucha:   { lb: "Escucha",     say: "Afina el oído: escucha y elige.",      desc: "Escucha la palabra y elige cuál era. Repite el audio las veces que quieras." },
+    vocab:     { lb: "Vocabulario", say: "Palabras al fuego, de ida y vuelta.",  desc: "Reconocer y escribir de memoria, en las dos direcciones." },
+    gramatica: { lb: "Gramática",   say: "Martillo y regla: frases bien hechas.", desc: "Elige, juzga si la frase está bien escrita y ordena las palabras." }
+  };
+  function forjaMode() { return (_forjaOpts && _forjaOpts.mode) || lesson.forjaMode || "mixto"; }
+  function forjaSetMode(mode) {
+    var cfg = FORJA_MODES[mode]; if (!cfg) return;
+    var lv = _forjaOpts && _forjaOpts.level;
+    _forjaOpts = { mode: mode, gens: cfg.gens, level: lv, title: cfg.title + (lv ? " · " + lv : ""), body: cfg.body };
+    try { history.replaceState(null, "", "?id=forja" + (mode !== "mixto" ? ":" + mode : "") + (lv ? ":" + lv : "")); } catch (e) {}
+    forjaRound("modo");
+    try { var b = document.querySelector('.fcov__modes [data-fmode="' + mode + '"]'); if (b) b.focus({ preventScroll: true }); } catch (e) {}
+  }
+  function renderForjaCover() {
+    var mode = forjaMode(), ui = FORJA_UI[mode] || FORJA_UI.mixto;
+    var lv = _forjaOpts && _forjaOpts.level;
+    var tabs = ["mixto", "escucha", "vocab", "gramatica"].map(function (k) {
+      var on = k === mode;
+      return '<button type="button" class="fcov__mode' + (on ? " on" : "") + '" data-fmode="' + k + '" aria-pressed="' + on + '">' + FORJA_UI[k].lb + '</button>';
+    }).join("");
+    show('<div class="wrap fcov">' + topbar(6)
+      + '<div class="fcov__hero">' + forjaArt("fcov__art")
+      +   '<span class="fsparks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span></div>'
+      + '<p class="fcov__say">' + esc(ui.say) + '</p>'
+      + '<h1 class="fcov__t">La Forja</h1>' + FORJA_PEN
+      + '<div class="fcov__modes" role="group" aria-label="Qué quieres forjar">' + tabs + '</div>'
+      + '<p class="fcov__desc">' + esc(ui.desc) + '</p>'
+      + '<p class="fcov__meta"><b>' + lesson.exercises.length + ' ejercicios</b>' + (lv ? ' · nivel ' + esc(lv) : '')
+      +   '<span class="fcov__ember"><i aria-hidden="true"></i>' + esc(forjaSubline()) + '</span></p>'
+      + '<button class="btn btn-gold fcov__go" id="start">Empezar la ronda</button></div>');
+    each(".fcov__mode", function (b) {
+      b.onclick = function () { var k = b.getAttribute("data-fmode"); if (k !== forjaMode()) forjaSetMode(k); };
+    });
+    byId("start").onclick = function () { exIdx = 0; results = []; renderExercise(); };
+  }
+  /* en la práctica: quién te acompaña y qué modo es, en una línea sin caja */
+  function forjaTag() {
+    var ui = FORJA_UI[lesson.forjaMode] || FORJA_UI.mixto;
+    return '<div class="ftag">' + forjaArt("ftag__art") + '<span>La Forja<em>' + ui.lb + '</em></span></div>';
   }
 
   function renderForjaResult(correct, total, pct) {
@@ -6274,21 +6333,30 @@
     track("forja_round", { mode: lesson.forjaMode, pct: pct, round: tally.rounds });
     if (perfect) { burstConfetti(40); sfx("fanfare"); } else if (forjaAch.length) { sfx("achievement"); } else { sfx("complete"); }
 
-    var head = perfect ? "¡Ronda perfecta!" : (pct >= 70 ? "¡Buena ronda!" : "Ronda terminada");
+    var head = perfect ? "¡Ronda perfecta!" : (pct >= 70 ? "¡Buena ronda!" : "Ronda terminada. ¿Otra más?");
     var due = VESPER_FORJA.dueCount();
-    show('<div class="wrap">' + topbar(86) + '<div class="card center">'
-      + mascot(perfect ? "milestone" : "correct", head)
-      + '<h1>+' + earnedXp + ' XP</h1>'
-      + (comboBonus > 0 && decay === 1 ? '<div class="xp-bonus">' + ic('flame') + ' +' + comboBonus + ' XP por combo de x' + maxCombo + '</div>' : "")
-      + '<p class="muted">' + correct + ' de ' + total + ' correctos &middot; ' + pct + '%</p>'
-      + '<div class="xpbar"><div class="xpfill" style="width:' + pct + '%"></div></div>'
-      + '<p class="muted">Ronda ' + tally.rounds + ' de hoy &middot; tu récord hoy: ' + tally.best + ' aciertos</p>'
-      + (info && info.streak ? '<p class="muted">' + ic('flame') + ' Racha de ' + info.streak + ' día' + (info.streak === 1 ? "" : "s") + '</p>' : "")
-      + (decay < 1 ? '<p class="muted">Las rondas extra de hoy dan menos XP, pero cuentan igual para tu repaso.</p>' : "")
-      + (due > 0 ? '<p class="muted">' + due + ' ejercicio' + (due === 1 ? "" : "s") + ' te esperan para volver a repasar.</p>' : "")
+    /* FORJA SIN CAJAS: sin tarjeta. Una chispa por ejercicio (encendida si
+       acertaste), tres cifras sobre un filete y las notas en una sola línea. */
+    var sparks = "", si;
+    for (si = 0; si < total; si++) sparks += '<i class="' + (results[si] ? "ok" : "no") + '"></i>';
+    var notes = [];
+    if (comboBonus > 0 && decay === 1) notes.push("+" + comboBonus + " XP por combo de x" + maxCombo);
+    if (info && info.streak) notes.push("Racha de " + info.streak + " día" + (info.streak === 1 ? "" : "s"));
+    if (due > 0) notes.push(due + " ejercicio" + (due === 1 ? " vuelve" : "s vuelven") + " pronto al fuego");
+    if (decay < 1) notes.push("las rondas extra de hoy dan menos XP, pero cuentan igual para tu repaso");
+    show('<div class="wrap fres">' + topbar(100)
+      + '<div class="fres__hero">' + forjaArt("fres__art") + '</div>'
+      + '<p class="fres__say">' + esc(head) + '</p>'
+      + '<h1 class="fres__xp"><b>+' + earnedXp + '</b> XP</h1>'
+      + '<div class="fres__sparks" role="img" aria-label="' + correct + ' de ' + total + ' correctos">' + sparks + '</div>'
+      + '<dl class="fres__stats">'
+      +   '<div><dt>Aciertos</dt><dd>' + correct + '<small>/' + total + '</small></dd></div>'
+      +   '<div><dt>Ronda de hoy</dt><dd>' + tally.rounds + '</dd></div>'
+      +   '<div><dt>Récord de hoy</dt><dd>' + tally.best + '</dd></div></dl>'
+      + (notes.length ? '<p class="fres__note">' + esc(notes.join(" · ")) + '</p>' : "")
       + achPopHtml(forjaAch)
-      + '<button class="btn btn-gold" id="forjaAgain">Otra ronda</button>'
-      + '<button class="btn btn-ghost" id="backHome">Volver al inicio</button></div></div>');
+      + '<button class="btn btn-gold fres__go" id="forjaAgain">Otra ronda</button>'
+      + '<button class="fres__home" type="button" id="backHome">Volver al mapa</button></div>');
     byId("forjaAgain").onclick = function () { forjaRound(false); };
     byId("backHome").onclick = function () { location.search = ""; };
     if (forjaAch.length) setTimeout(function () { achReveal(forjaAch); }, 650);
