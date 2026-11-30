@@ -1192,7 +1192,7 @@
     }
     function hit(a, b) { return a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t; }
     var obst = [];
-    var els = map.querySelectorAll(".wtitle, .wlabel, .wcheck, .wbtn, .wstars, .wstart, .wavatar");
+    var els = map.querySelectorAll(".wtitle, .wlabel, .wcheck, .wbtn, .wstars, .wstart, .wavatar, .wavatar .wsitter");
     for (i = 0; i < els.length; i++) if (els[i].offsetParent) obst.push(rel(els[i]));
     var placed = [];
     var STEPS = [0, 14, -14, 28, -28, 42, -42, 56, -56, 70, -70, 84, -84, 100, -100, 120, -120, 140, -140];
@@ -3921,9 +3921,9 @@
       var p = C.dec[decN % C.dec.length], wide = (decN % 4) >= 2; decN++;
       return '<img class="cv-dec' + (wide ? ' cv-dec--ancho' : '') + (r % 3 === 2 ? ' gira' : '') + '" src="' + D + p[0] + '.webp" width="' + Math.round(p[3] * p[1] / p[2]) + '" height="' + p[3] + '" alt="" loading="lazy" decoding="async">';
     }
-    function stopHtml(s, r, link) {
+    function stopHtml(s, r, link, sigue) {
       var x = cvX(r), izq = x > 50, lv = '--x:' + x + ';';
-      var txt, cls = "cv-paso", btn;
+      var txt, cls = "cv-paso" + (sigue ? " cv-paso--sigue" : ""), btn;
       if (s.kind === "mini") {
         var stt0 = P ? P.getState() : {}, mastered = !!((stt0.achievements || {})["master:" + selLevel + ":" + s.sk]);
         var meta0 = PATH.SKILLS[s.sk] || {}, rsc = PATH.getScore(s.id);
@@ -3955,7 +3955,7 @@
         }
       }
       return '<li class="' + cls + (izq ? ' cv-paso--izq' : '') + '" style="' + lv + '">' + btn
-        + '<div class="cv-paso__tx">' + txt + '</div>' + (s.kind === "lesson" ? deco(r, izq) : '') + '</li>';
+        + '<div class="cv-paso__tx">' + (sigue ? '<span class="cv-sigue">Sigue</span>' : '') + txt + '</div>' + (s.kind === "lesson" ? deco(r, izq) : '') + '</li>';
     }
     function catHtml() {
       return '<span class="cv-gato" aria-hidden="true" style="background-image:url(\'assets/images/mascot/walk/' + pj.pelaje + '_sit.webp\');aspect-ratio:' + sit[0] + '/112;animation-duration:' + sit[1] + 's"></span>';
@@ -3980,7 +3980,10 @@
         + '<span class="cv-mano">Toca ' + esc(lz[6]) + '</span>'
         + '<span class="cv-paso__t">' + esc(l0.title || sc0.id) + '</span><span class="cv-paso__m">' + meta + '</span></button></div></li>';
     }
-    after.forEach(function (s, k) { items += stopHtml(s, k + 1, ''); });
+    /* MAPA CLARO: las casitas de Vocabulario y la Forja van junto a la parada
+       de hoy (a la vista al abrir), y la parada que viene después lleva «Sigue» */
+    if (cur >= 0) items += casitasHtml(selLevel, C);
+    after.forEach(function (s, k) { items += stopHtml(s, k + 1, '', k === 0); });
     if (hidAfter > 0) {
       items += '<li class="cv-paso cv-paso--resto" style="--x:44;--lado:24px"><button class="cv-losa cv-losa--mini" type="button" data-p data-cv-expand="despues" aria-label="Ver las ' + hidAfter + ' lecciones que siguen"></button>'
         + '<div class="cv-paso__tx"><button class="cv-ver" type="button" data-cv-expand="despues" tabindex="-1" aria-hidden="true">' + hidAfter + ' lecci' + (hidAfter === 1 ? 'ón' : 'ones') + ' más</button></div></li>';
@@ -3990,6 +3993,7 @@
     var bAria = bm.name + (passed ? ", guardián vencido. Repetir el examen." : ", examen del mundo disponible. Véncelo para abrir el siguiente nivel (no hace falta terminar las lecciones).");
     var bMeta = passed ? 'Vencido &middot; repítelo cuando quieras'
       : ((nextLv && WORLD_THEME[nextLv] ? 'El Duelo que abre ' + esc(WORLD_SHORT[nextLv] || WORLD_THEME[nextLv].worldName) : 'El último Duelo') + ' &middot; necesitas ' + bm.pass + '&nbsp;%');
+    if (cur < 0) items += casitasHtml(selLevel, C);
     items += '<li class="cv-paso cv-paso--jefe' + (bAqui ? ' is-aqui' : '') + (passed ? ' is-vencido' : '') + '" style="--x:50">'
       + '<span class="cv-jefe__ancla">' + (bAqui ? catHtml() : '')
       + '<button class="cv-jefe" type="button" data-p' + (bAqui ? ' data-aqui id="cvLuz"' : '') + ' data-go="' + bid + '" aria-label="' + esc(bAria) + '">'
@@ -4012,7 +4016,7 @@
       + '<feMerge><feMergeNode in="d"/><feMergeNode in="gs"/></feMerge></filter></defs>'
       + '<path class="cv-rastro__sombra" filter="url(#cvDifuso)"/>'
       + '<g class="cv-rastro__g" filter="url(#cvTierra)"><path class="cv-rastro__tierra"/><path class="cv-rastro__claro"/></g>'
-      + '<g class="cv-rastro__piedras"></g><g class="cv-rastro__huellas"></g></svg>';
+      + '<g class="cv-rastro__piedras"></g><path class="cv-rastro__falta" filter="url(#cvDifuso)"/><g class="cv-rastro__huellas"></g></svg>';
 
     var html = '<section class="cv" data-world="' + selLevel + '" style="--il-road:' + C.road[0] + ';--il-road-hi:' + C.road[1] + '">'
       + cvSuelo(C) + '<div class="cv__sueltos" id="cvSueltos" aria-hidden="true"></div>'
@@ -4020,6 +4024,40 @@
       + '<div class="cv-camino" id="levelView"><ol class="cv-lista" id="cvLista" aria-label="Tu camino en ' + esc(t.worldName || sh) + '">' + svg + items + '</ol></div>'
       + '</section>';
     return { html: html, aqui: aquiId };
+  }
+  /* ---- MAPA CLARO (2026-11-30): las casitas del Vocabulario y la Forja ----
+     Dos edificios del mundo a los lados del sendero, junto a la parada de hoy.
+     Abren el mismo cajón que abría la burbuja (data-cv-drawer → openDrawer).
+     La Forja lleva su número de pendientes. Sin data-p: el sendero no pasa por
+     ellas, sólo entre ellas. */
+  function casitasHtml(selLevel, C) {
+    var cs = C.casas; if (!cs) return "";
+    var d = densData()[selLevel], hasDen = !!(d && d.branches && d.branches.length);
+    var FJ = window.VESPER_FORJA, due = FJ ? FJ.dueCount() : 0;
+    function casa(kind, p, sena, nombre, sub, aria, aviso) {
+      var h = p[3], w = Math.round(h * p[1] / p[2]);
+      return '<button class="cv-casa cv-casa--' + kind + '" type="button" data-cv-drawer="' + kind + '" aria-label="' + esc(aria) + '">'
+        + '<span class="cv-casa__dib"><img src="' + C.dir + p[0] + '.webp" width="' + w + '" height="' + h + '" alt="" loading="lazy" decoding="async"' + (p[4] ? ' class="gira"' : '') + '>'
+        + '<span class="cv-casa__sena" aria-hidden="true"><img src="' + sena + '" width="40" height="40" alt="" loading="lazy" decoding="async"></span>'
+        + (aviso ? '<span class="cv-aviso cv-casa__aviso" aria-hidden="true">' + aviso + '</span>' : '') + '</span>'
+        + '<span class="cv-casa__t">' + nombre + '</span><span class="cv-casa__m">' + sub + '</span></button>';
+    }
+    /* un paso invisible al centro: el sendero pasa ENTRE las dos casas */
+    var h = '<li class="cv-pueblo"><span class="cv-pueblo__paso" data-p aria-hidden="true"></span>';
+    if (hasDen) h += casa("vocab", cs.vocab, "assets/images/vocab/den_" + selLevel.toLowerCase() + ".webp", "Vocabulario", esc(d.name || "Tarjetas por temas"), "Vocabulario: " + (d.name || "tarjetas por temas"), "");
+    h += casa("forja", cs.forja, TAB_ART.forja, "La Forja", due ? due + " por repasar" : "Práctica sin final",
+      "La Forja: práctica sin final" + (due ? ", " + due + " pendientes" : ""), due ? (due > 99 ? "99+" : String(due)) : "");
+    return h + '</li>';
+  }
+  /* la Forja llega perezosa (need("forja")): al llegar, su número va a la casita */
+  function refreshCasaForja() {
+    var FJ = window.VESPER_FORJA, c = document.querySelector(".cv-casa--forja");
+    if (!FJ || !c) return;
+    var due = FJ.dueCount(), dib = c.querySelector(".cv-casa__dib"), av = c.querySelector(".cv-casa__aviso"), m = c.querySelector(".cv-casa__m");
+    if (due > 0 && !av && dib) { av = document.createElement("span"); av.className = "cv-aviso cv-casa__aviso"; av.setAttribute("aria-hidden", "true"); dib.appendChild(av); }
+    if (av) { if (due > 0) av.textContent = due > 99 ? "99+" : String(due); else av.remove(); }
+    if (m) m.textContent = due > 0 ? due + " por repasar" : "Práctica sin final";
+    c.setAttribute("aria-label", "La Forja: práctica sin final" + (due ? ", " + due + " pendientes" : ""));
   }
   function cvSuelo(C) {
     return '<div class="cv__suelo" aria-hidden="true" style="background-image:url(\'' + C.ground + '\');--velo:' + C.velo + '%"></div>';
@@ -4124,6 +4162,9 @@
       svg.removeChild(hecho);
     }
     svg.querySelector(".cv-rastro__huellas").innerHTML = out;
+    /* MAPA CLARO: lo que falta por andar, en penumbra (lo andado queda claro y con huellas) */
+    var falta = svg.querySelector(".cv-rastro__falta");
+    if (falta) falta.setAttribute("d", corte < pts.length ? traza(pts.slice(corte - 1)) : "");
     /* decorado suelto en los márgenes: sólo escritorio (en el celular estorbaría a los rótulos) */
     var sl = byId("cvSueltos");
     if (sl) {
@@ -4131,8 +4172,11 @@
       if (ancho) {
         var cb = cv.getBoundingClientRect(), top0 = o.top - cb.top, n = Math.max(4, Math.floor(o.height / 150));
         var ext = C.ext.filter(function (e) { return e[0] !== C.luz[0] && e[0] !== C.hito[0]; });
+        /* MAPA CLARO: ni un suelto junto a las casitas, que en escritorio viven en los márgenes */
+        var pb = lista.querySelector(".cv-pueblo"), pbTop = pb ? pb.getBoundingClientRect().top - cb.top : -1e4;
         for (i = 0; i < n; i++) {
           var p = ext[i % ext.length], H = Math.round(p[3] * 1.25), side = i % 2;
+          if (Math.abs(top0 + 40 + i * (o.height - 80) / n - (pbTop - 150)) < 230) continue;
           var xx = side ? 76 + trnd(i + 4) * 12 : 4 + trnd(i + 4) * 14;
           h += '<img class="cv-suelto' + (i % 3 === 1 ? ' gira' : '') + '" src="' + C.dir + p[0] + '.webp" alt="" loading="lazy" decoding="async" width="' + Math.round(H * p[1] / p[2]) + '" height="' + H + '"'
             + ' style="left:' + xx.toFixed(1) + '%;top:' + Math.round(top0 + 40 + i * (o.height - 80) / n) + 'px">';
@@ -4267,8 +4311,10 @@
         text: "Este botón abre el chat. Escríbeme o háblame en voz alta y practicamos inglés de verdad: preguntas, dudas de gramática o una conversación suelta." },
       { el: ".cv-mundo__t", pad: 8, title: "Un mundo = un nivel",
         text: "Ahora estás en " + wname + ". Hay seis mundos, del más básico (A1) al más avanzado (C2); toca el nombre para cambiar de uno a otro." },
-      { el: ".cv-mas", shape: "circle", pad: 10, title: "Práctica extra",
-        text: "En «···» están el Vocabulario (tarjetas por temas), la Forja (práctica sin final con lo que ya viste), la liga y los ajustes." },
+      { el: ".cv-casa", pad: 8, title: "Práctica extra",
+        text: "Estas dos casas del mundo son el Vocabulario (tarjetas por temas) y la Forja (práctica sin final con lo que ya viste). El número dice cuánto tienes por repasar." },
+      { el: ".cv-mas", shape: "circle", pad: 10, title: "Lo demás",
+        text: "En «···» están la búsqueda, la liga, Vestir a Vesper y los ajustes." },
       { el: ".cv-lista", pad: 6, title: "El sendero",
         text: "Las paradas con palomita ya las hiciste (puedes repetirlas); las grises con candado se abren al terminar la anterior. Las huellas marcan lo que llevas andado." },
       { el: ".cv-jefe", pad: 12, title: "El Guardián del mundo",
@@ -4525,6 +4571,7 @@
           announce(cvExpandTo === "antes" ? "Mostrando las lecciones anteriores" : "Mostrando el mundo completo");
         };
       });
+      var cvFirst = _indexFirst;   /* _indexFirst se apaga antes del rAF */
       bindCamino();
       requestAnimationFrame(function () { requestAnimationFrame(function () {
         paintCamino();
@@ -4532,6 +4579,11 @@
         try { ex = sessionStorage.getItem("vesper_cv_expand"); sessionStorage.removeItem("vesper_cv_expand"); } catch (e) {}
         var lz = byId("cvLuz");
         if (ex === "despues" && lz) lz.scrollIntoView({ block: "center" });
+        /* MAPA CLARO: al abrir el mapa, la parada de hoy siempre a la vista */
+        else if (lz && cvFirst && !ex) {
+          var rz = lz.getBoundingClientRect();
+          if (rz.bottom > window.innerHeight - 90 || rz.top < 0) lz.scrollIntoView({ block: "center" });
+        }
       }); });
     }
 
@@ -7007,6 +7059,7 @@
 
   /* tras llegar vesper_forja.js: los conteos reales en la tarjeta del hub */
   function refreshForjaCard() {
+    refreshCasaForja();
     var FJ = window.VESPER_FORJA, el = byId("forjaGo");
     if (!FJ || !el) return;
     var sub = el.querySelector(".hc-tx span"); if (!sub) return;

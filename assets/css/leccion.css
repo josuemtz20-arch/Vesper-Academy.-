@@ -4532,3 +4532,83 @@ dialog.cv-hoja::backdrop{background:color-mix(in srgb,var(--va-night) 70%,transp
 .cat-react{gap:6px}
 .cat-react .cr-img{display:block;width:auto;height:auto;max-width:min(100%,220px);margin:0 auto}
 .cat-react[data-kind="sleepy"] .vc-bubble{margin-top:10px}
+
+/* ===== MAPA CLARO (2026-11-30) =====
+   Encargo de Josue: «el mapa es un poco confuso en cuál lección vas y cuál
+   sigue», «que el gato no quede detrás del resplandor del farol» y «que la
+   Forja y Vocabulario aparezcan en el mapa como una casita a un lado».
+   Sólo toca el camino vivo (.cv, Ilustrado); Grabado, Pixel y Minimalista
+   siguen con su hub y sus burbujas.
+
+   1. El gato, encima de la luz. Causa: .cv-luz (y .cv-jefe) llevan
+      isolation:isolate, así que su halo (<i>, z-index:-1) y su charco de luz
+      (::before, z-index:-2) sólo quedan detrás DEL PROPIO botón; el botón
+      entero se pinta después de .cv-gato (va antes en el DOM, ambos con
+      z-index auto) y el resplandor de 168-210 px caía encima del gato, en
+      los seis mundos y junto al Guardián. Ahora hay capas explícitas: la luz
+      en 1, el rótulo de la parada en 2 (el halo no lo empaña) y el gato en
+      3, por encima de cualquier cosa del sendero. */
+.cv-paso--aqui .cv-luz,.cv-jefe{z-index:1}
+.cv-paso--aqui .cv-paso__tx{z-index:2}
+.cv-gato{z-index:3}
+
+/* 2. Dónde vas: el cartel «Estás aquí» se lee de lejos */
+.cv-cartel b{padding:5px 12px 7px;font-size:1.28rem}
+
+/* 3. Qué sigue: la parada de después lleva «Sigue» y se ve menos apagada
+   que las cerradas de más adelante. Crema sobre noche, no oro: el oro es
+   sólo la acción (la luz). */
+.cv-sigue{display:inline-block;margin:0 0 5px;padding:3px 9px 3px;border-radius:999px;
+  font:800 .7rem/1.2 Inter,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--va-night);background:var(--on-night,#f5f2eb);text-shadow:none;
+  box-shadow:0 2px 0 color-mix(in srgb,var(--va-night) 70%,transparent)}
+.cv-paso--sigue.cv-paso--cerrado .cv-hito img{filter:grayscale(.3) brightness(.86) drop-shadow(0 4px 0 color-mix(in srgb,var(--va-night) 38%,transparent))}
+.cv-paso--sigue .cv-paso__t{color:var(--on-night,#f5f2eb);font-weight:700}
+.cv-paso--cerrado:not(.cv-paso--sigue) .cv-paso__tx{opacity:.74}
+
+/* 4. Lo hecho se dice con palabra, además de la palomita */
+.cv-paso--hecho .cv-paso__t + .cv-paso__m::before{content:"Hecha \00B7  ";color:var(--va-star);font-weight:700}
+
+/* 5. Camino andado contra camino por andar: lo que falta, en penumbra */
+.cv-rastro__falta{fill:none;stroke:var(--va-night);stroke-width:30;stroke-linecap:round;opacity:.46}
+
+/* 6. Las casitas del Vocabulario y la Forja, a los lados del sendero */
+.cv-pueblo{position:relative;height:156px;margin-top:4px}
+.cv-pueblo__paso{position:absolute;left:54%;top:50%;width:2px;height:2px;pointer-events:none}
+.cv-casa{position:absolute;top:6px;display:flex;flex-direction:column;align-items:center;width:96px;min-height:44px;padding:2px 0 4px;
+  border:0;background:none;cursor:pointer;color:var(--on-night,#f5f2eb);text-shadow:var(--cv-sh);border-radius:14px;text-align:center}
+.cv-casa--vocab{left:-6px}
+.cv-casa--forja{right:-6px}
+.cv-casa__dib{position:relative;display:block;width:100%;height:96px;transition:transform .09s cubic-bezier(.2,.8,.2,1)}
+.cv-casa__dib > img{position:absolute;left:50%;bottom:0;transform:translateX(-50%);max-width:none;
+  filter:drop-shadow(0 4px 0 color-mix(in srgb,var(--va-night) 38%,transparent))}
+.cv-casa__dib > img.gira{transform:translateX(-50%) scaleX(-1)}
+.cv-casa:active .cv-casa__dib{transform:translateY(3px)}
+/* el letrero: el medallón de la sala, colgado */
+.cv-casa__sena{position:absolute;right:2px;top:2px;width:38px;height:38px;border-radius:50%;overflow:hidden;background:var(--va-night);
+  box-shadow:0 0 0 2.5px var(--va-night),0 3px 0 2.5px var(--va-night)}
+.cv-casa__sena img{display:block;width:100%;height:100%;object-fit:cover;transform:scale(1.1)}
+.cv-casa__aviso{position:absolute;left:4px;top:0;box-shadow:0 0 0 2px var(--va-night)}
+.cv-casa__t{display:block;margin-top:6px;font:700 .98rem/1.15 "Inria Serif",Georgia,serif}
+.cv-casa__m{display:block;margin-top:2px;max-width:100%;font:500 .74rem/1.25 Inter,system-ui,sans-serif;color:color-mix(in srgb,var(--on-night,#f5f2eb) 82%,transparent)}
+@media (min-width:760px){
+  .cv-pueblo{height:176px}
+  .cv-casa{width:140px}
+  .cv-casa--vocab{left:0}.cv-casa--forja{right:0}
+  .cv-casa__dib{height:112px}
+  .cv-casa__dib > img{scale:1.18;transform-origin:50% 100%}
+  .cv-casa__sena{right:calc(50% - 66px)}
+  .cv-casa__aviso{left:calc(50% - 60px)}
+  .cv-casa__t{font-size:1.08rem}
+  .cv-casa__m{font-size:.8rem}
+}
+/* escritorio ancho: las casas salen a los márgenes, a los lados de la parada
+   de hoy (a la vista sin bajar), y el sendero no se alarga por ellas */
+@media (min-width:1080px){
+  .cv-pueblo{height:0;margin:0}
+  .cv-pueblo__paso{display:none}
+  .cv-casa{top:-196px;width:150px}
+  .cv-casa--vocab{left:-180px}
+  .cv-casa--forja{right:-180px}
+}
+@media (prefers-reduced-motion:reduce){.cv-casa__dib{transition:none}}

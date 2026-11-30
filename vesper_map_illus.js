@@ -135,9 +135,24 @@ window.VESPER_MAPIL = (function () {
           dec: [["c2_5", 172, 300, 72], ["c2_4", 270, 300, 58], ["c2_7", 222, 300, 62], ["c2_5", 172, 300, 70]],
           ext: [["c2_1", 208, 300, 100], ["c2_3", 188, 300, 72], ["c2_6", 91, 300, 84], ["c2_7", 222, 300, 66]] }
   };
+  /* ---- Casitas de Vocabulario y la Forja (2026-11-30, propuesta MAPA CLARO) ----
+     Dos edificios del mundo junto al sendero, para entrar al Vocabulario y a
+     la Forja sin burbujas flotantes. Mientras no haya arte propio se usan las
+     pegatinas del mapa más parecidas a una casa de ese mundo, con el medallón
+     de la sala colgado como letrero: [archivo, ancho y alto naturales, alto en
+     pantalla, ¿reflejada?]. Nunca la misma pegatina que la luz ni el hito del
+     mundo: dos fogatas en B2 se leían como dos «lecciones de hoy». Arte propio pendiente: prompts_casitas.md. */
+  var CASAS = {
+    A1: { vocab: ["a1_1", 243, 300, 88], forja: ["a1_1", 243, 300, 80, 1] },
+    A2: { vocab: ["a2_6", 300, 222, 54], forja: ["a2_4", 171, 300, 80] },
+    B1: { vocab: ["b1_6", 257, 300, 84], forja: ["b1_1", 195, 300, 88] },
+    B2: { vocab: ["b2_4", 163, 300, 96], forja: ["b2_1", 266, 300, 84] },
+    C1: { vocab: ["c1_5", 252, 300, 84], forja: ["c1_2", 202, 300, 84] },
+    C2: { vocab: ["c2_7", 222, 300, 84], forja: ["c2_1", 208, 300, 92] }
+  };
   function camino(lv) {
     var c = CAMINO[lv] || CAMINO.A1, r = ROAD[lv] || ROAD.A1;
-    return { velo: c.velo, ox: c.ox, sx: c.sx, sy: c.sy, luz: c.luz, hito: c.hito, dec: c.dec, ext: c.ext,
+    return { velo: c.velo, ox: c.ox, sx: c.sx, sy: c.sy, luz: c.luz, hito: c.hito, dec: c.dec, ext: c.ext, casas: CASAS[lv] || CASAS.A1,
       road: r, dir: DIR, ground: DIR + "ground_" + lv.toLowerCase() + ".webp", banner: banner(lv) };
   }
 
