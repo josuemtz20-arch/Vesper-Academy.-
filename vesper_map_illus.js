@@ -106,5 +106,40 @@ window.VESPER_MAPIL = (function () {
     pr.style.left = -extra + "px"; pr.style.right = -extra + "px";
   }
 
-  return { on: on, vars: vars, banner: banner, propsLayer: propsLayer, widen: widen };
+  /* ---- Camino vivo (2026-11-30, demo aprobada arena-2026-11-30-hub-learn/opcion-c2) ----
+     Lo que cada mundo pone en la pantalla Learn: la luz encendida que es el
+     botón de continuar, el objeto de las paradas, el decorado junto a las
+     paradas y el suelto de los márgenes (escritorio). Los números son los de
+     la demo: [archivo, ancho y alto naturales, alto en pantalla] y, en la luz,
+     dónde cae el halo dentro del dibujo (fracción) y cómo se llama.
+     ox: dónde está Vesper en el banner (para encuadrarlo a la derecha del
+     título); sx/sy: dónde nace el sendero dentro del banner; velo: cuánto se
+     apaga el suelo para que manden el sendero y los rótulos. */
+  var CAMINO = {
+    A1: { velo: 22, ox: .49, sx: .527, sy: .80, luz: ["a1_2", 89, 300, 128, .5, .13, "el farol"], hito: ["a1_7", 300, 290, 54],
+          dec: [["a1_4", 246, 300, 84], ["a1_3", 299, 300, 56], ["a1_6", 300, 259, 50], ["a1_5", 222, 300, 70]],
+          ext: [["a1_1", 243, 300, 96], ["a1_6", 300, 259, 52], ["a1_8", 300, 275, 56], ["a1_3", 299, 300, 60], ["a1_4", 246, 300, 96]] },
+    A2: { velo: 22, ox: .52, sx: .66, sy: .93, luz: ["a2_7", 214, 300, 118, .74, .5, "el farol"], hito: ["a2_3", 300, 273, 54],
+          dec: [["a2_1", 173, 300, 92], ["a2_2", 260, 300, 56], ["a2_5", 300, 289, 54], ["a2_4", 171, 300, 72]],
+          ext: [["a2_2", 260, 300, 56], ["a2_8", 287, 300, 58], ["a2_6", 300, 222, 46], ["a2_1", 173, 300, 96], ["a2_4", 171, 300, 76]] },
+    B1: { velo: 34, ox: .49, sx: .62, sy: .95, luz: ["b1_3", 89, 300, 128, .5, .13, "la farola"], hito: ["b1_7", 201, 300, 62],
+          dec: [["b1_2", 122, 300, 96], ["b1_5", 296, 300, 60], ["b1_4", 232, 300, 76], ["b1_6", 257, 300, 68]],
+          ext: [["b1_1", 195, 300, 90], ["b1_2", 122, 300, 104], ["b1_4", 232, 300, 80], ["b1_8", 189, 300, 64], ["b1_6", 257, 300, 72]] },
+    B2: { velo: 34, ox: .46, sx: .62, sy: .95, luz: ["b2_6", 300, 287, 82, .5, .4, "la fogata"], hito: ["b2_7", 253, 300, 60],
+          dec: [["b2_3", 112, 300, 88], ["b2_5", 300, 264, 52], ["b2_8", 300, 204, 46], ["b2_2", 181, 300, 84]],
+          ext: [["b2_1", 266, 300, 86], ["b2_4", 163, 300, 102], ["b2_8", 300, 204, 46], ["b2_2", 181, 300, 92], ["b2_3", 112, 300, 88]] },
+    C1: { velo: 44, ox: .48, sx: .64, sy: .93, luz: ["c1_4", 225, 300, 100, .5, .42, "el cristal"], hito: ["c1_6", 265, 300, 56],
+          dec: [["c1_2", 202, 300, 84], ["c1_3", 265, 300, 60], ["c1_5", 252, 300, 72], ["c1_7", 223, 300, 74]],
+          ext: [["c1_5", 252, 300, 82], ["c1_1", 300, 230, 60], ["c1_2", 202, 300, 88], ["c1_7", 223, 300, 80], ["c1_3", 265, 300, 62]] },
+    C2: { velo: 22, ox: .47, sx: .62, sy: .95, luz: ["c2_8", 247, 300, 104, .5, .1, "la vela"], hito: ["c2_2", 126, 300, 74],
+          dec: [["c2_5", 172, 300, 72], ["c2_4", 270, 300, 58], ["c2_7", 222, 300, 62], ["c2_5", 172, 300, 70]],
+          ext: [["c2_1", 208, 300, 100], ["c2_3", 188, 300, 72], ["c2_6", 91, 300, 84], ["c2_7", 222, 300, 66]] }
+  };
+  function camino(lv) {
+    var c = CAMINO[lv] || CAMINO.A1, r = ROAD[lv] || ROAD.A1;
+    return { velo: c.velo, ox: c.ox, sx: c.sx, sy: c.sy, luz: c.luz, hito: c.hito, dec: c.dec, ext: c.ext,
+      road: r, dir: DIR, ground: DIR + "ground_" + lv.toLowerCase() + ".webp", banner: banner(lv) };
+  }
+
+  return { on: on, vars: vars, banner: banner, propsLayer: propsLayer, widen: widen, camino: camino };
 })();

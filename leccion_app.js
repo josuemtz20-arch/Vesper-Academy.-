@@ -355,17 +355,23 @@
     var L = leagueChipLabel();
     var art = UI ? UI.tierArt(L.tier, { tierArt: LIGA_ART }) : (window.VESPER_ICN ? VESPER_ICN.tier(L.tier.id) : (L.tier.icon || ""));
     try {
-      var a = byId("leagueTile");
+      var a = byId("leagueTile"), cvl = !!(a && a.hasAttribute("data-cv"));   /* camino vivo: dato suelto */
       if (a && a.tagName !== "A") {
         var slot = a;
         a = document.createElement("a");
         a.id = "leagueTile";
-        a.className = "hstat hstat--link hstat--liga"; a.href = "liga.html";   /* sin JS: la página aparte */
+        if (cvl) a.setAttribute("data-cv", "1");
+        a.className = cvl ? "cv-dato cv-dato--liga" : "hstat hstat--link hstat--liga"; a.href = "liga.html";   /* sin JS: la página aparte */
         a.setAttribute("aria-haspopup", "dialog");
         a.onclick = function (e) { e.preventDefault(); openDrawer("liga", headsPos().side, _hubLevel, a); };
         slot.replaceWith(a);
       }
-      if (a) {
+      if (a && cvl) {
+        a.setAttribute("aria-label", L.aria);
+        a.title = L.aria;
+        a.innerHTML = '<span class="cv-dato__liga" aria-hidden="true">' + art + '</span><span aria-hidden="true">' + esc(L.name)
+          + (L.rank ? ' <small class="cv-dato__rk">' + L.rank + 'º</small>' : '') + '</span>';
+      } else if (a) {
         a.setAttribute("aria-label", L.aria);
         a.title = L.aria;
         a.innerHTML = '<span class="hstat__ic hstat__ic--badge" aria-hidden="true">' + art + '</span>'
@@ -3778,6 +3784,345 @@
       + '</section>';
   }
 
+  /* ===== CAMINO VIVO (2026-11-30) ===========================================
+     La pantalla Learn del estilo Ilustrado (el de casi todos), según la demo
+     que aprobó el dueño (_propuestas/arena-2026-11-30-hub-learn/opcion-c2:
+     «Sí, súbelo a la página real»). El mundo ES la pantalla: el dibujo del
+     mundo a sangre se funde con su suelo, el sendero de tierra une paradas
+     temáticas y la parada de hoy es la luz encendida del mundo, con Vesper
+     sentado esperando al lado. Tocar la luz = continuar.
+     Se fueron la tarjeta de saludo, «Continúa donde te quedaste», la fila de
+     fichas A1–C2, el banner enmarcado, el dock flotante y las burbujas: su
+     contenido vive en dos hojas (los mundos, bajo el título; «···», lo demás).
+     Grabado, Pixel y Minimalista siguen con el hub de antes (renderIndex). */
+  function camOn() { return ilOn() && !minOn(); }
+  var CV_ICN = {
+    rep: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4.5V9h4.5M12 8v4.5l3 1.8"/></svg>',
+    mas: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
+    chev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
+    chk: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
+    lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+    star4: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z"/></svg>',
+    pen: '<svg viewBox="0 0 150 10" fill="none" aria-hidden="true"><path d="M2 6.5C22 2.5 41 8.8 62 5.4S104 2.2 122 5.6c9 1.7 17 1.2 26-1.4" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>',
+    x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+    crest: '<svg viewBox="0 0 28 30" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M14 2.4l9.6 3.7v7.7c0 6.6-4.8 10.6-9.6 13.4-4.8-2.8-9.6-6.8-9.6-13.4V6.1z"/><path d="m10.2 14.4 3 3 5.6-5.8"/></svg>',
+    search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>',
+    vocab: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5.5h9a3 3 0 0 1 3 3v10H8a3 3 0 0 1-3-3z"/><path d="M9 9.5h4M9 13h4"/></svg>',
+    brush: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>',
+    compass: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m15 9-1.8 4.2L9 15l1.8-4.2z"/></svg>',
+    sliders: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 12h3M11 12h9M4 17h12"/><circle cx="16" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="18" cy="17" r="2"/></svg>'
+  };
+  /* el orden del sendero: el mismo de worldMap() (destrezas en SKILL_ORDER y
+     el mini-reto al cerrar una destreza entera) */
+  function cvSeq(selLevel, built) {
+    var g = built.levels[selLevel], seq = [];
+    PATH.SKILL_ORDER.forEach(function (sk) {
+      var ids = g.bySkill[sk]; if (!ids || !ids.length) return;
+      var doneN = 0;
+      ids.forEach(function (id) { if (built.completed[id]) doneN++; seq.push({ kind: "lesson", id: id, sk: sk }); });
+      if (ids.length >= 2 && doneN === ids.length) seq.push({ kind: "mini", id: "review:" + selLevel + ":" + sk, sk: sk });
+    });
+    return seq;
+  }
+  /* x de cada parada (en % del sendero), contada desde la de hoy, que siempre
+     va a la izquierda con su rótulo grande a la derecha */
+  var CV_XR = [66, 60, 68, 62], CV_XL = [31, 34, 29, 33];
+  function cvX(r) { return r === 0 ? 27 : ((Math.abs(r) % 2) ? CV_XR[Math.abs(r) % 4] : CV_XL[Math.abs(r) % 4]); }
+  function cvImg(p, dir, extra) {
+    var h = p[3], w = Math.round(h * p[1] / p[2]);
+    return '<img src="' + dir + p[0] + '.webp" width="' + w + '" height="' + h + '" alt="" decoding="async"' + (extra || "") + '>';
+  }
+  function caminoHtml(selLevel, built, st, srsDue) {
+    var g = built.levels[selLevel], t = WORLD_THEME[selLevel] || {};
+    var C = VESPER_MAPIL.camino(selLevel), D = C.dir;
+    var pr = PATH.levelProgress(selLevel, built);
+    var bm = bossMeta(selLevel), nextLv = PATH.LEVELS[PATH.LEVELS.indexOf(selLevel) + 1];
+    var passed = !!(P && P.bossPassed && P.bossPassed(selLevel));
+    var pj = currentLook(), sit = SIT_ART[pj.pelaje] || SIT_ART.classic;
+    var anyDone = Object.keys(built.completed || {}).length > 0;
+
+    /* ---- encabezado: datos sueltos, sin tarjeta ---- */
+    var shLeft = (st.shieldsLeft != null) ? st.shieldsLeft : (st.shields || 0);
+    var rTitle = "Racha: " + (st.streak || 0) + " día" + ((st.streak || 0) === 1 ? "" : "s") + " seguidos" + (shLeft ? " · " + shLeft + " escudo" + (shLeft === 1 ? "" : "s") : "");
+    var hud = '<span class="cv-dato cv-dato--racha' + ((st.streak || 0) > 0 ? ' is-on' : '') + '" title="' + esc(rTitle) + '" aria-label="' + esc(rTitle) + '">' + HUB_ICN.flame
+      + '<span aria-hidden="true">' + (st.streak || 0) + ' <small>racha</small></span></span>'
+      + '<span class="cv-dato cv-dato--xp" title="Experiencia" aria-label="' + (st.xp || 0) + ' XP">' + HUB_ICN.star
+      + '<span aria-hidden="true">' + (st.xp || 0) + ' <small>XP</small></span></span>';
+    if ((st.xp || 0) > 0) hud += '<span id="leagueTile" data-cv="1" hidden></span>';
+    if (shLeft) hud += '<span class="cv-dato cv-dato--escudo" title="Escudos de racha" aria-hidden="true">' + HUB_ICN.shield + shLeft + '</span>';
+    hud += '<button class="cv-dato cv-rep" type="button" id="cvRep" aria-label="Repaso de errores: ' + (srsDue > 0 ? srsDue + ' pendientes' : 'nada pendiente') + '" title="Repaso">'
+      + CV_ICN.rep + (srsDue > 0 ? '<span class="cv-aviso" aria-hidden="true">' + (srsDue > 99 ? "99+" : srsDue) + '</span>' : '') + '</button>'
+      + '<button class="cv-mas" type="button" data-cv-sheet="cvHojaMas" aria-haspopup="dialog" aria-label="Más: buscar, vocabulario, la Forja, ajustes">' + CV_ICN.mas + '</button>';
+    var nm = "";
+    try { var pf = A && A.getProfile ? A.getProfile() : null; nm = (pf && pf.name) ? String(pf.name).trim() : ""; } catch (e) {}
+    var sh = WORLD_SHORT[selLevel] || t.worldName || selLevel;
+    var pct = Math.max(3, pr.pct);
+    var header = '<header class="cv-mundo">'
+      + '<div class="cv-mundo__fondo" aria-hidden="true"><img class="cv-mundo__art" id="cvArte" src="' + C.banner + '" width="1376" height="590" alt="" decoding="async" fetchpriority="high"></div>'
+      + '<div class="cv-mundo__in">'
+      + '<div class="cv-hud">' + hud + '</div>'
+      + '<div class="cv-hola"><p class="cv-saludo">' + esc(nm ? "¡Hola, " + nm + "!" : "¡Hola!") + CV_ICN.pen + '</p>'
+      + '<span class="hub-sync cv-sync" id="syncSlot"></span></div>'
+      + '<div class="cv-mundo__id">'
+      + '<span class="cv-mundo__ey">' + selLevel + ' &middot; ' + esc(WORLD_TAG[selLevel] || "") + '</span>'
+      + '<h1 class="cv-mundo__h' + (sh.length > 10 ? ' is-largo' : '') + '"><button class="cv-mundo__t" type="button" data-cv-sheet="cvHojaMundos" aria-haspopup="dialog" aria-label="' + esc(t.worldName || sh) + '. Cambiar de mundo">'
+      + '<span>' + esc(sh) + '</span>' + CV_ICN.chev + '</button></h1>'
+      + '<div class="cv-avance" style="--pct:' + pct + '%"><span class="cv-avance__hilo" aria-hidden="true"><i></i>' + CV_ICN.star4 + '</span>'
+      + '<span><b>' + pr.done + ' / ' + pr.total + '</b> <small>lecciones</small></span></div>'
+      + '</div></div></header>';
+
+    if (!g || !g.total) {
+      return { html: '<section class="cv" data-world="' + selLevel + '">' + cvSuelo(C) + header
+        + '<p class="cv-vacio">Próximamente más lecciones en este mundo.</p></section>', aqui: null };
+    }
+
+    /* ---- qué paradas se ven ---- */
+    var seq = cvSeq(selLevel, built), cur = -1, i;
+    for (i = 0; i < seq.length; i++) {
+      var s0 = seq[i];
+      if (s0.kind === "lesson" && !built.completed[s0.id] && PATH.status(s0.id, built) === "open") { cur = i; break; }
+    }
+    var before = cur < 0 ? seq : seq.slice(0, cur), after = cur < 0 ? [] : seq.slice(cur + 1);
+    var hidBefore = 0, hidAfter = 0, AHEAD = 3;
+    if (!_mapExpanded) {
+      hidBefore = Math.max(0, before.length - 1); before = before.slice(hidBefore);
+      hidAfter = Math.max(0, after.length - AHEAD); after = after.slice(0, AHEAD);
+    }
+    var hito = C.hito, hh = hito[3], hw = Math.round(hh * hito[1] / hito[2]), hbw = Math.max(56, hw);
+    var decN = 0;
+    function deco(r, izq) {
+      var p = C.dec[decN % C.dec.length], wide = (decN % 4) >= 2; decN++;
+      return '<img class="cv-dec' + (wide ? ' cv-dec--ancho' : '') + (r % 3 === 2 ? ' gira' : '') + '" src="' + D + p[0] + '.webp" width="' + Math.round(p[3] * p[1] / p[2]) + '" height="' + p[3] + '" alt="" loading="lazy" decoding="async">';
+    }
+    function stopHtml(s, r, link) {
+      var x = cvX(r), izq = x > 50, lv = '--x:' + x + ';';
+      var txt, cls = "cv-paso", btn;
+      if (s.kind === "mini") {
+        var stt0 = P ? P.getState() : {}, mastered = !!((stt0.achievements || {})["master:" + selLevel + ":" + s.sk]);
+        var meta0 = PATH.SKILLS[s.sk] || {}, rsc = PATH.getScore(s.id);
+        cls += " cv-paso--mini" + (mastered ? " cv-paso--hecho" : "");
+        btn = '<button class="cv-losa" type="button" data-p data-go="' + esc(s.id) + '" aria-label="' + esc("Mini-reto de " + (meta0.label || "") + (mastered ? ", superado" + (rsc != null ? ", mejor " + rsc + " por ciento" : "") : ", disponible")) + '">' + CV_ICN.crest
+          + (mastered ? '<span class="cv-sello cv-sello--ok" aria-hidden="true">' + CV_ICN.chk + '</span>' : '') + '</button>';
+        txt = '<span class="cv-paso__t">Mini-reto: ' + esc(meta0.label || "") + '</span><span class="cv-paso__m">' + (rsc != null ? 'Tu mejor: ' + rsc + '&nbsp;%' : 'Repaso de la destreza') + '</span>' + link;
+        lv += '--lado:45px;';
+      } else {
+        var l = L[s.id] || {}, stt = PATH.status(s.id, built), skl = (PATH.SKILLS[s.sk] || {}).label || "";
+        var sc = PATH.getScore(s.id);
+        lv += '--hw:' + hbw + 'px;--hh:' + Math.max(48, hh) + 'px;--lado:' + Math.round(hbw / 2 + 14) + 'px;';
+        if (stt === "completed") {
+          cls += " cv-paso--hecho";
+          btn = '<button class="cv-hito" type="button" data-p data-go="' + esc(s.id) + '" aria-label="' + esc((l.title || s.id) + ", completada" + (sc != null ? ", " + sc + " por ciento" : "") + ". Repetir") + '">'
+            + cvImg(hito, D) + '<span class="cv-sello cv-sello--ok" aria-hidden="true">' + CV_ICN.chk + '</span></button>';
+          txt = '<span class="cv-paso__t">' + esc(l.title || s.id) + '</span><span class="cv-paso__m">' + esc(skl) + (sc != null ? ' &middot; ' + sc + '&nbsp;%' : '') + '</span>' + link;
+        } else if (stt === "open") {
+          /* abierta: la primera de otra destreza, o una ya hecha cuyo contenido se renovó (rev) */
+          var renov = !!built.completed[s.id];
+          cls += " cv-paso--abierto";
+          btn = '<button class="cv-hito" type="button" data-p data-go="' + esc(s.id) + '" aria-label="' + esc((l.title || s.id) + (renov ? ", renovada: repítela" : ", abierta")) + '">' + cvImg(hito, D) + '</button>';
+          txt = '<span class="cv-paso__t">' + esc(l.title || s.id) + '</span><span class="cv-paso__m">' + esc(skl) + (renov ? ' &middot; renovada' : ' &middot; abierta') + '</span>' + link;
+        } else {
+          cls += " cv-paso--cerrado";
+          btn = '<button class="cv-hito" type="button" data-p data-locked="1" aria-disabled="true" aria-label="' + esc((l.title || s.id) + ". Se abre al terminar la anterior") + '">'
+            + cvImg(hito, D) + '<span class="cv-sello cv-sello--no" aria-hidden="true">' + CV_ICN.lock + '</span></button>';
+          txt = '<span class="cv-paso__t">' + esc(l.title || s.id) + '</span><span class="cv-paso__m">' + esc(skl) + '</span>' + link;
+        }
+      }
+      return '<li class="' + cls + (izq ? ' cv-paso--izq' : '') + '" style="' + lv + '">' + btn
+        + '<div class="cv-paso__tx">' + txt + '</div>' + (s.kind === "lesson" ? deco(r, izq) : '') + '</li>';
+    }
+    function catHtml() {
+      return '<span class="cv-gato" aria-hidden="true" style="background-image:url(\'assets/images/mascot/walk/' + pj.pelaje + '_sit.webp\');aspect-ratio:' + sit[0] + '/112;animation-duration:' + sit[1] + 's"></span>';
+    }
+    var cartel = '<span class="cv-cartel" aria-hidden="true"><b>Estás aquí</b><span></span></span>';
+    var items = "", aquiId = null;
+    before.forEach(function (s, k) {
+      var r = k - before.length;
+      var link = (k === 0 && hidBefore > 0) ? '<span class="cv-paso__m"><button class="cv-ver" type="button" data-cv-expand="antes">Ver las ' + hidBefore + ' anteriores</button></span>' : '';
+      items += stopHtml(s, r, link);
+    });
+    if (cur >= 0) {
+      var sc0 = seq[cur], l0 = L[sc0.id] || {}, n0 = l0.exercises ? l0.exercises.length : 0, sk0 = (PATH.SKILLS[sc0.sk] || {}).label || "";
+      var lz = C.luz, lh = lz[3], lw = Math.round(lh * lz[1] / lz[2]), lbw = Math.max(72, lw);
+      var meta = (sk0 ? esc(sk0) + ' &middot; ' : '') + n0 + '&nbsp;ejercicio' + (n0 === 1 ? '' : 's') + ' &middot; unos&nbsp;' + Math.max(2, Math.round(n0 * 0.7)) + '&nbsp;min &middot; <b>+' + (l0.xpReward || 0) + '&nbsp;XP</b>';
+      aquiId = sc0.id;
+      items += '<li class="cv-paso cv-paso--aqui" style="--x:27;--iw:' + lw + 'px;--lado:' + Math.round(Math.max(lw, 48) / 2 + 14) + 'px">'
+        + catHtml()
+        + '<button class="cv-luz" type="button" id="cvLuz" data-p data-aqui data-go="' + esc(sc0.id) + '" aria-label="' + esc((anyDone ? "Continuar: " : "Empezar: ") + (l0.title || sc0.id)) + '"'
+        + ' style="--bw:' + lbw + 'px;--bh:' + lh + 'px;--hx:' + Math.round((lbw - lw) / 2 + lz[4] * lw) + 'px;--hy:' + Math.round(lz[5] * lh) + 'px"><i></i>' + cvImg(lz, D) + cartel + '</button>'
+        + '<div class="cv-paso__tx"><button class="cv-paso__go" type="button" data-go="' + esc(sc0.id) + '" tabindex="-1" aria-hidden="true">'
+        + '<span class="cv-mano">Toca ' + esc(lz[6]) + '</span>'
+        + '<span class="cv-paso__t">' + esc(l0.title || sc0.id) + '</span><span class="cv-paso__m">' + meta + '</span></button></div></li>';
+    }
+    after.forEach(function (s, k) { items += stopHtml(s, k + 1, ''); });
+    if (hidAfter > 0) {
+      items += '<li class="cv-paso cv-paso--resto" style="--x:44;--lado:24px"><button class="cv-losa cv-losa--mini" type="button" data-p data-cv-expand="despues" aria-label="Ver las ' + hidAfter + ' lecciones que siguen"></button>'
+        + '<div class="cv-paso__tx"><button class="cv-ver" type="button" data-cv-expand="despues" tabindex="-1" aria-hidden="true">' + hidAfter + ' lecci' + (hidAfter === 1 ? 'ón' : 'ones') + ' más</button></div></li>';
+    }
+    /* el Guardián: siempre se puede enfrentar (PATH.bossUnlocked); vencerlo abre el mundo siguiente */
+    var bAqui = cur < 0, bid = "boss:" + selLevel;
+    var bAria = bm.name + (passed ? ", guardián vencido. Repetir el examen." : ", examen del mundo disponible. Véncelo para abrir el siguiente nivel (no hace falta terminar las lecciones).");
+    var bMeta = passed ? 'Vencido &middot; repítelo cuando quieras'
+      : ((nextLv && WORLD_THEME[nextLv] ? 'El Duelo que abre ' + esc(WORLD_SHORT[nextLv] || WORLD_THEME[nextLv].worldName) : 'El último Duelo') + ' &middot; necesitas ' + bm.pass + '&nbsp;%');
+    items += '<li class="cv-paso cv-paso--jefe' + (bAqui ? ' is-aqui' : '') + (passed ? ' is-vencido' : '') + '" style="--x:50">'
+      + '<span class="cv-jefe__ancla">' + (bAqui ? catHtml() : '')
+      + '<button class="cv-jefe" type="button" data-p' + (bAqui ? ' data-aqui id="cvLuz"' : '') + ' data-go="' + bid + '" aria-label="' + esc(bAria) + '">'
+      + (bAqui ? '<i></i>' : '')
+      + '<img src="' + (BOSS_PORTRAIT[selLevel] || BOSS_AVATAR) + '" width="512" height="512" alt="" loading="lazy" decoding="async">'
+      + (passed ? '<span class="cv-sello cv-sello--ok" aria-hidden="true">' + CV_ICN.chk + '</span>' : '') + (bAqui ? cartel : '') + '</button></span>'
+      + (bAqui ? '<span class="cv-mano">' + (passed ? '¡Mundo completo!' : 'Te espera el Guardián') + '</span>' : '')
+      + '<span class="cv-paso__t">' + esc(bm.name) + '</span><span class="cv-paso__m">' + bMeta + '</span></li>';
+    if (bAqui) aquiId = bid;
+
+    var svg = '<svg class="cv-rastro" id="cvRastro" aria-hidden="true" focusable="false"><defs>'
+      + '<filter id="cvDifuso" filterUnits="userSpaceOnUse" x="-300" y="-500" width="2400" height="3600"><feGaussianBlur stdDeviation="5"/></filter>'
+      + '<filter id="cvTierra" filterUnits="userSpaceOnUse" x="-300" y="-500" width="2400" height="3600">'
+      + '<feTurbulence type="fractalNoise" baseFrequency=".024" numOctaves="2" seed="7" result="n"/>'
+      + '<feDisplacementMap in="SourceGraphic" in2="n" scale="13" xChannelSelector="R" yChannelSelector="G" result="d0"/>'
+      + '<feGaussianBlur in="d0" stdDeviation=".9" result="d"/>'
+      + '<feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="2" seed="3" result="g"/>'
+      + '<feColorMatrix in="g" type="matrix" values="0 0 0 0 .08  0 0 0 0 .07  0 0 0 0 .16  1.7 0 0 0 -.62" result="gm"/>'
+      + '<feComposite in="gm" in2="d" operator="in" result="gs"/>'
+      + '<feMerge><feMergeNode in="d"/><feMergeNode in="gs"/></feMerge></filter></defs>'
+      + '<path class="cv-rastro__sombra" filter="url(#cvDifuso)"/>'
+      + '<g class="cv-rastro__g" filter="url(#cvTierra)"><path class="cv-rastro__tierra"/><path class="cv-rastro__claro"/></g>'
+      + '<g class="cv-rastro__piedras"></g><g class="cv-rastro__huellas"></g></svg>';
+
+    var html = '<section class="cv" data-world="' + selLevel + '" style="--il-road:' + C.road[0] + ';--il-road-hi:' + C.road[1] + '">'
+      + cvSuelo(C) + '<div class="cv__sueltos" id="cvSueltos" aria-hidden="true"></div>'
+      + header + '%%BUSCAR%%'
+      + '<div class="cv-camino" id="levelView"><ol class="cv-lista" id="cvLista" aria-label="Tu camino en ' + esc(t.worldName || sh) + '">' + svg + items + '</ol></div>'
+      + '</section>';
+    return { html: html, aqui: aquiId };
+  }
+  function cvSuelo(C) {
+    return '<div class="cv__suelo" aria-hidden="true" style="background-image:url(\'' + C.ground + '\');--velo:' + C.velo + '%"></div>';
+  }
+  /* las dos hojas: los seis mundos (bajo el título) y «···» (lo que flotaba) */
+  function cvSheetsHtml(selLevel, built, st) {
+    var rows = PATH.LEVELS.map(function (lv) {
+      var pr = PATH.levelProgress(lv, built), t = WORLD_THEME[lv] || {};
+      var nm = t.worldName || lv, tag = WORLD_TAG[lv] || "", on = lv === selLevel;
+      var reachable = PATH.regionUnlocked(lv, built) || on;
+      if (!reachable) {
+        return '<li><button class="cv-fila is-cerrado" type="button" data-cv-locked-world="1" aria-label="' + esc(nm + ", " + tag + ". Bloqueado: vence al guardián del mundo anterior para entrar.") + '">'
+          + '<span class="cv-sigla" style="--p:0"><i>' + lv + '</i></span><span><b>' + esc(nm) + '</b><small>' + esc(tag) + ' &middot; vence al Guardián anterior</small></span>'
+          + '<span class="cv-fila__fin">' + CV_ICN.lock + '</span></button></li>';
+      }
+      return '<li><button class="cv-fila" type="button" data-cv-lvl="' + lv + '"' + (on ? ' aria-current="true"' : '') + '>'
+        + '<span class="cv-sigla" style="--p:' + pr.pct + '"><i>' + lv + '</i></span><span><b>' + esc(nm) + '</b><small>' + esc(tag) + (on ? ' &middot; estás aquí' : '') + '</small></span>'
+        + '<span class="cv-fila__fin">' + (pr.total ? pr.done + ' / ' + pr.total : 'Pronto') + '</span></button></li>';
+    }).join("");
+    var d = densData()[selLevel], hasDen = !!(d && d.branches && d.branches.length);
+    var FJ = window.VESPER_FORJA, due = FJ ? FJ.dueCount() : 0;
+    var mas = '<li><button class="cv-fila" type="button" id="cvBuscar">' + CV_ICN.search + '<span><b>Buscar lecciones</b><small>Por título, tema o nivel</small></span></button></li>';
+    if (hasDen) mas += '<li><button class="cv-fila" type="button" data-cv-drawer="vocab">' + CV_ICN.vocab + '<span><b>Vocabulario</b><small>' + esc(d.name) + '</small></span></button></li>';
+    mas += '<li><button class="cv-fila" type="button" data-cv-drawer="forja"><span class="cv-fila__art"><img src="' + TAB_ART.forja + '" alt="" decoding="async" onerror="this.outerHTML=window.__vforjaGlyph"></span><span><b>La Forja</b><small>Práctica sin final</small></span>'
+      + (due ? '<span class="cv-fila__fin"><span class="cv-aviso">' + (due > 99 ? "99+" : due) + '</span></span>' : '') + '</button></li>';
+    if ((st.xp || 0) > 0) mas += '<li><button class="cv-fila" type="button" data-cv-drawer="liga">' + LIGA_GLYPH + '<span><b>Liga semanal</b><small>Tu puesto de la semana</small></span></button></li>';
+    mas += '<li><a class="cv-fila" href="configuracion.html#apariencia">' + CV_ICN.brush + '<span><b>Vestir a Vesper</b><small>Pelaje y accesorios</small></span></a></li>'
+      + '<li><button class="cv-fila" type="button" id="cvTour">' + CV_ICN.compass + '<span><b>¿Cómo funciona el mapa?</b><small>Te lo enseño en un minuto</small></span></button></li>'
+      + '<li><a class="cv-fila" href="configuracion.html">' + CV_ICN.sliders + '<span><b>Ajustes</b></span></a></li>';
+    function sheet(id, title, body) {
+      return '<dialog class="cv-hoja" id="' + id + '" aria-labelledby="' + id + 'T"><div class="cv-hoja__asa" aria-hidden="true"></div>'
+        + '<div class="cv-hoja__cab"><h2 id="' + id + 'T">' + title + '</h2><button class="cv-hoja__x" type="button" data-cv-close aria-label="Cerrar">' + CV_ICN.x + '</button></div>'
+        + '<ul>' + body + '</ul></dialog>';
+    }
+    return sheet("cvHojaMundos", "Tus mundos", rows) + sheet("cvHojaMas", "Más", mas);
+  }
+  /* ---- el sendero: tierra del mundo que nace en el banner y une las paradas ---- */
+  var CV_PATA = "M-5.4-1.2a1.7 2.2 0 1 0 .01 0zM-2-4.2a1.8 2.4 0 1 0 .01 0zM2-4.2a1.8 2.4 0 1 0 .01 0zM5.4-1.2a1.7 2.2 0 1 0 .01 0zM0 .2c-2.5 0-4.4 1.9-4.4 3.9 0 1.5 1.1 2.5 2.6 2.5.9 0 1.4-.4 1.8-.4s.9.4 1.8.4c1.5 0 2.6-1 2.6-2.5 0-2-1.9-3.9-4.4-3.9z";
+  var _cvLevel = null, _cvBound = false;
+  function paintCamino() {
+    var lista = byId("cvLista"), arte = byId("cvArte"), cv = document.querySelector(".cv");
+    if (!lista || !arte || !cv || !_cvLevel) return;
+    var o = lista.getBoundingClientRect();
+    if (o.width < 80) { requestAnimationFrame(paintCamino); return; }
+    var C = VESPER_MAPIL.camino(_cvLevel), f = arte.getBoundingClientRect(), ancho = document.documentElement.clientWidth >= 760;
+    /* encuadre del banner: en el celular Vesper y su objeto quedan a la derecha del texto */
+    var s = Math.max(f.width / 1376, f.height / 590), dw = 1376 * s, dh = 590 * s;
+    var px = dw > f.width + 1 ? Math.min(1, Math.max(0, (C.ox * dw - .63 * f.width) / (dw - f.width))) : .5, py = ancho ? .6 : .3;
+    arte.style.objectPosition = (px * 100).toFixed(1) + "% " + (py * 100) + "%";
+    var ini = [Math.round(C.sx * dw - (dw - f.width) * px + f.left - o.left), Math.round(C.sy * dh - (dh - f.height) * py + f.top - o.top)];
+    if (!ancho) ini[0] = Math.min(ini[0], Math.round(o.width * .70));
+    var pts = [ini], corte = 1, ns = lista.querySelectorAll("[data-p]"), i;
+    for (i = 0; i < ns.length; i++) {
+      var r = ns[i].getBoundingClientRect(), aq = ns[i].hasAttribute("data-aqui"), hit = ns[i].classList.contains("cv-hito");
+      if (!r.width) continue;
+      pts.push([Math.round(r.left - o.left + r.width / 2), Math.round(r.top - o.top + r.height * (aq && !ns[i].classList.contains("cv-jefe") ? .93 : (hit ? .86 : .5)))]);
+      if (aq) corte = pts.length;
+    }
+    function traza(p) {
+      var d = "M" + p[0][0] + " " + p[0][1];
+      for (var j = 1; j < p.length; j++) { var a = p[j - 1], b = p[j], m = (a[1] + b[1]) / 2; d += " C" + a[0] + " " + Math.round(m + 6) + " " + b[0] + " " + Math.round(m - 6) + " " + b[0] + " " + b[1]; }
+      return d;
+    }
+    function circ(x, y, rr) { x = +x.toFixed(1); y = +y.toFixed(1); rr = +rr.toFixed(1); return "M" + (x - rr) + " " + y + "a" + rr + " " + rr + " 0 1 0 " + (2 * rr) + " 0a" + rr + " " + rr + " 0 1 0 " + (-2 * rr) + " 0z"; }
+    var svg = byId("cvRastro"); if (!svg || pts.length < 2) return;
+    var NS = "http://www.w3.org/2000/svg", geo = document.createElementNS(NS, "path");
+    geo.setAttribute("d", traza(pts));
+    svg.appendChild(geo);
+    var Lg = geo.getTotalLength(), A = "", B = "", Cc = "", Pp = "", sem = 20261130, t;
+    function rnd() { sem = (sem * 16807) % 2147483647; return sem / 2147483647; }
+    for (t = 0; t <= Lg; t += 5) {
+      var q = geo.getPointAtLength(t), rr = 11 + 2.8 * Math.sin(t / 43) + 1.9 * Math.sin(t / 17 + 2);
+      A += circ(q.x, q.y + 2, rr + 5); B += circ(q.x, q.y, rr); Cc += circ(q.x + 2.5, q.y - 1.5, rr * .42);
+      if (t % 20 === 0) {
+        var an = rnd() * 6.283, di = rnd() * rr * .75, cl = rnd() < .5 ? "p1" : "p2";
+        Pp += '<ellipse class="' + cl + '" cx="' + (q.x + Math.cos(an) * di).toFixed(1) + '" cy="' + (q.y + Math.sin(an) * di).toFixed(1) + '" rx="' + (1.6 + rnd() * 2.2).toFixed(1) + '" ry="' + (1.2 + rnd() * 1.3).toFixed(1) + '" transform="rotate(' + Math.round(rnd() * 180) + ' ' + q.x.toFixed(0) + ' ' + q.y.toFixed(0) + ')"/>';
+      }
+    }
+    svg.removeChild(geo);
+    /* la región de los filtros cubre todo el sendero, por largo que sea */
+    var Hh = Math.max(3600, Math.round(o.height + 1200));
+    each("#cvRastro filter", function (fl) { fl.setAttribute("height", Hh); });
+    svg.querySelector(".cv-rastro__sombra").setAttribute("d", A);
+    svg.querySelector(".cv-rastro__tierra").setAttribute("d", B);
+    svg.querySelector(".cv-rastro__claro").setAttribute("d", Cc);
+    svg.querySelector(".cv-rastro__piedras").innerHTML = Pp;
+    /* huellas de Vesper sobre lo ya andado */
+    var out = "";
+    if (corte > 1) {
+      var hecho = document.createElementNS(NS, "path"); hecho.setAttribute("d", traza(pts.slice(0, corte)));
+      svg.appendChild(hecho);
+      var Lh = hecho.getTotalLength(), k = 0;
+      for (var u = 22; u < Lh - 34; u += 28, k++) {
+        var a = hecho.getPointAtLength(u), b = hecho.getPointAtLength(u + 2);
+        var ang = Math.atan2(b.y - a.y, b.x - a.x), lado = (k % 2 ? 1 : -1) * 5.5;
+        out += '<path transform="translate(' + (a.x - Math.sin(ang) * lado).toFixed(1) + ' ' + (a.y + Math.cos(ang) * lado).toFixed(1) + ') rotate(' + (ang * 180 / Math.PI + 90).toFixed(0) + ') scale(.66)" d="' + CV_PATA + '"/>';
+      }
+      svg.removeChild(hecho);
+    }
+    svg.querySelector(".cv-rastro__huellas").innerHTML = out;
+    /* decorado suelto en los márgenes: sólo escritorio (en el celular estorbaría a los rótulos) */
+    var sl = byId("cvSueltos");
+    if (sl) {
+      var h = "";
+      if (ancho) {
+        var cb = cv.getBoundingClientRect(), top0 = o.top - cb.top, n = Math.max(4, Math.floor(o.height / 150));
+        var ext = C.ext.filter(function (e) { return e[0] !== C.luz[0] && e[0] !== C.hito[0]; });
+        for (i = 0; i < n; i++) {
+          var p = ext[i % ext.length], H = Math.round(p[3] * 1.25), side = i % 2;
+          var xx = side ? 76 + trnd(i + 4) * 12 : 4 + trnd(i + 4) * 14;
+          h += '<img class="cv-suelto' + (i % 3 === 1 ? ' gira' : '') + '" src="' + C.dir + p[0] + '.webp" alt="" loading="lazy" decoding="async" width="' + Math.round(H * p[1] / p[2]) + '" height="' + H + '"'
+            + ' style="left:' + xx.toFixed(1) + '%;top:' + Math.round(top0 + 40 + i * (o.height - 80) / n) + 'px">';
+        }
+      }
+      sl.innerHTML = h;
+    }
+  }
+  function bindCamino() {
+    if (_cvBound) return; _cvBound = true;
+    var tm = null;
+    window.addEventListener("resize", function () { clearTimeout(tm); tm = setTimeout(paintCamino, 120); });
+    window.addEventListener("load", paintCamino);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(paintCamino, function () {});
+  }
+  function cvOpenSheet(id) {
+    var d = byId(id); if (!d) return;
+    if (d.showModal) { if (!d.open) d.showModal(); } else d.setAttribute("open", "");
+  }
+  function cvCloseSheet(d) { if (!d) return; if (d.close) { if (d.open) d.close(); } else d.removeAttribute("open"); }
+
   /* ---- primera visita: traducir el mundo temático ------------------
      El hub habla de mundos, guardianes, senderos, rachas y XP sin
      explicar ninguno. Para quien llega nuevo eso es ruido, no tema.
@@ -3805,6 +4150,17 @@
   function tourStepsShort(selLevel) {
     var wt = WORLD_THEME[selLevel] || {};
     var wname = wt.worldName || "este mundo";
+    if (camOn()) return [
+      { el: "#cvLuz", pad: 14,
+        title: "Empieza siempre por aquí",
+        text: "Soy Vesper. Esta luz encendida es tu siguiente paso: tócala y te llevo a la lección que te toca. Si algún día no sabes qué hacer, vuelve aquí." },
+      { el: ".cv-mundo__t", pad: 8,
+        title: "Este es tu mundo",
+        text: "Estás en " + wname + ", el mundo de tu nivel. Toca su nombre para ver los seis mundos; al final del sendero te espera el Guardián, que abre el siguiente." },
+      { el: ".cv-mas", shape: "circle", pad: 10,
+        title: "El resto, cuando quieras",
+        text: "Aquí están el vocabulario, la Forja, la liga y «¿Cómo funciona el mapa?», que te enseña todo uno por uno. ¡Ahora vamos a tu lección!" }
+    ];
     return [
       { el: ".nextstep", pad: 10,
         title: "Empieza siempre por aquí",
@@ -3825,6 +4181,7 @@
     var wt = WORLD_THEME[selLevel] || {};
     var wname = wt.worldName || "este mundo";
     if (minOn()) return tourStepsList(wname);
+    if (camOn()) return tourStepsCamino(wname);
     return [
       { el: null,
         title: "Te enseño esto en un minuto",
@@ -3862,6 +4219,33 @@
       { el: null,
         title: "Listo, ya sabes leer el mapa",
         text: "Si se te olvida algo, el botón «Cómo funciona» te trae otra vez este paseo. ¡Vamos a tu lección!" }
+    ];
+  }
+  /* el paseo completo sobre el camino vivo (estilo Ilustrado, 2026-11-30) */
+  function tourStepsCamino(wname) {
+    return [
+      { el: null, title: "Te enseño esto en un minuto",
+        text: "Soy Vesper. Voy a señalarte una por una las cosas que necesitas para moverte por aquí. Puedes salir cuando quieras." },
+      { el: "#cvLuz", pad: 14, title: "Empieza siempre por aquí",
+        text: "La luz encendida es tu siguiente paso. Si algún día no sabes qué hacer, tócala y ya está: te lleva a la lección que te toca." },
+      { el: ".cv-hud", pad: 8, title: "Tu racha y tu XP",
+        text: "La racha son los días seguidos que practicas; el XP, los puntos que ganas en cada lección. No desbloquean el curso: miden tu constancia (y te consiguen accesorios)." },
+      { el: ".cv-rep", shape: "circle", pad: 8, title: "El repaso",
+        text: "Lo que fallas se guarda aquí. El número dice cuántos ejercicios tienes para volver a intentar." },
+      { el: ".vchat-fab", shape: "circle", pad: 10, title: "Puedes hablar conmigo",
+        text: "Este botón abre el chat. Escríbeme o háblame en voz alta y practicamos inglés de verdad: preguntas, dudas de gramática o una conversación suelta." },
+      { el: ".cv-mundo__t", pad: 8, title: "Un mundo = un nivel",
+        text: "Ahora estás en " + wname + ". Hay seis mundos, del más básico (A1) al más avanzado (C2); toca el nombre para cambiar de uno a otro." },
+      { el: ".cv-mas", shape: "circle", pad: 10, title: "Práctica extra",
+        text: "En «···» están el Vocabulario (tarjetas por temas), la Forja (práctica sin final con lo que ya viste), la liga y los ajustes." },
+      { el: ".cv-lista", pad: 6, title: "El sendero",
+        text: "Las paradas con palomita ya las hiciste (puedes repetirlas); las grises con candado se abren al terminar la anterior. Las huellas marcan lo que llevas andado." },
+      { el: ".cv-jefe", pad: 12, title: "El Guardián del mundo",
+        text: "Al final de cada mundo hay un examen con su propio personaje. Vencerlo abre el mundo siguiente — y no hace falta terminar todas las lecciones para intentarlo." },
+      { el: ".cv-gato", pad: 12, title: "Y este soy yo, contigo",
+        text: "Te espero junto a tu lección de ahora. Según avanzas vas soltando colores y accesorios para mí: cámbiamelos en «Vestir a Vesper»." },
+      { el: null, title: "Listo, ya sabes leer el mapa",
+        text: "Si se te olvida algo, «¿Cómo funciona el mapa?» en «···» te trae otra vez este paseo. ¡Vamos a tu lección!" }
     ];
   }
   /* el paseo completo, versión lista (estilo Minimalista) */
@@ -3911,7 +4295,7 @@
       key: TOUR_KEY,
       onEnd: function () {
         try { localStorage.setItem(PRIMER_KEY, "1"); } catch (e) {}
-        var go = document.querySelector(".nextstep__go");
+        var go = document.querySelector(".nextstep__go") || byId("cvLuz");
         if (go && go.focus) go.focus();
         var bar = byId("tourGo");
         if (bar) {
@@ -3998,6 +4382,22 @@
        aprendizaje. Las tarjetas de Repaso y Forja que iban aquí se fueron
        (2026-10-30): el repaso ya está en el dock con su contador, y la Forja
        y el vocabulario asoman como pestañas en los huecos del sendero. */
+    var cam = camOn();
+    if (cam) {
+      /* CAMINO VIVO: el mundo es la pantalla; lo de abajo (vitrina, examen de
+         nivel, examen de ubicación) sigue igual debajo del sendero */
+      _cvLevel = selLevel; _hubLevel = selLevel;
+      var cvb = caminoHtml(selLevel, built, st, srsDue);
+      AVATAR_LESSON = cvb.aqui;
+      var buscar = '<div class="cv-buscar">'
+        + searchUI.replace('<div class="hub-search" id="hubSearch" hidden>', '<div class="hub-search" id="hubSearch" hidden><div class="cv-buscar__cab"><b>Buscar lecciones</b><button class="cv-hoja__x" type="button" id="cvSearchX" aria-label="Cerrar la búsqueda">' + CV_ICN.x + '</button></div>')
+        + '<div id="searchResults" class="search-results" aria-live="polite" hidden></div></div>';
+      show('<div class="wrap wrap--cv">'
+        + cvb.html.replace('%%BUSCAR%%', buscar)
+        + '<div class="cv-pie">' + trophyHtml + examBanner + placementCard("leccion-hub") + '</div>'
+        + cvSheetsHtml(selLevel, built, st)
+        + '<div class="hub-toast" id="toast"></div></div>');
+    } else
     show('<div class="wrap">'
       + hudHtml(st, dg, hello, heroInfo)
       + nextStepCard(built, selLevel)
@@ -4047,6 +4447,62 @@
     if (tourGo) tourGo.onclick = function () {
       if (!startTour(true)) toast("El paseo necesita el mapa cargado");
     };
+
+    /* ---- CAMINO VIVO: hojas, repaso, pliegues y el sendero ---- */
+    var cvExpandTo = null;
+    if (cam) {
+      each("[data-cv-sheet]", function (b) { b.onclick = function () { cvOpenSheet(b.getAttribute("data-cv-sheet")); }; });
+      each(".cv-hoja", function (d) {
+        d.addEventListener("click", function (e) {
+          if (e.target !== d) return;                 /* el clic cayó fuera de la hoja (en el fondo) */
+          var r = d.getBoundingClientRect();
+          if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) cvCloseSheet(d);
+        });
+      });
+      each("[data-cv-close]", function (b) { b.onclick = function () { cvCloseSheet(b.closest("dialog")); }; });
+      each("[data-cv-lvl]", function (b) {
+        b.onclick = function () {
+          var lv = b.getAttribute("data-cv-lvl");
+          cvCloseSheet(b.closest("dialog"));
+          if (lv === selLevel) return;
+          _mapExpanded = false; renderIndex(lv);
+          announce("Mundo " + lv + ": " + ((WORLD_THEME[lv] || {}).worldName || lv));
+        };
+      });
+      each("[data-cv-locked-world]", function (b) { b.onclick = function () { toast("Vence al guardián del mundo anterior para desbloquearlo"); }; });
+      var masBtn = document.querySelector(".cv-mas");
+      each("[data-cv-drawer]", function (b) {
+        b.onclick = function () {
+          cvCloseSheet(b.closest("dialog"));
+          openDrawer(b.getAttribute("data-cv-drawer"), "r", selLevel, masBtn);
+        };
+      });
+      var cvTour = byId("cvTour");
+      if (cvTour) cvTour.onclick = function () {
+        cvCloseSheet(cvTour.closest("dialog"));
+        window.scrollTo(0, 0);
+        if (!startTour(true)) toast("El paseo necesita el mapa cargado");
+      };
+      var cvRep = byId("cvRep");
+      if (cvRep) cvRep.onclick = function () { location.search = "?id=review:srs"; };
+      each("[data-cv-expand]", function (b) {
+        b.onclick = function () {
+          cvExpandTo = b.getAttribute("data-cv-expand");
+          _mapExpanded = true;
+          try { sessionStorage.setItem("vesper_cv_expand", cvExpandTo); } catch (e) {}
+          renderIndex(selLevel);
+          announce(cvExpandTo === "antes" ? "Mostrando las lecciones anteriores" : "Mostrando el mundo completo");
+        };
+      });
+      bindCamino();
+      requestAnimationFrame(function () { requestAnimationFrame(function () {
+        paintCamino();
+        var ex = null;
+        try { ex = sessionStorage.getItem("vesper_cv_expand"); sessionStorage.removeItem("vesper_cv_expand"); } catch (e) {}
+        var lz = byId("cvLuz");
+        if (ex === "despues" && lz) lz.scrollIntoView({ block: "center" });
+      }); });
+    }
 
     /* ---- avatar: traza el sendero y decide si "camina" tras completar una lección ---- */
     (function () {
@@ -4179,6 +4635,20 @@
       sTog.setAttribute("aria-expanded", willOpen ? "true" : "false");
       if (willOpen) { var fi = byId("lessonSearch"); if (fi) setTimeout(function () { fi.focus(); }, 30); }
       else resetSearch();
+    };
+    /* camino vivo: «Buscar» vive en la hoja «···» y el cajón trae su propia ✕ */
+    var cvBuscar = byId("cvBuscar"), cvSearchX = byId("cvSearchX");
+    if (cvBuscar) cvBuscar.onclick = function () {
+      cvCloseSheet(cvBuscar.closest("dialog"));
+      var box = byId("hubSearch"); if (!box) return;
+      box.hidden = false;
+      try { box.scrollIntoView({ block: "start", behavior: reduceMotion() ? "auto" : "smooth" }); } catch (e) {}
+      var fi = byId("lessonSearch"); if (fi) setTimeout(function () { try { fi.focus({ preventScroll: true }); } catch (e) { fi.focus(); } }, 60);
+    };
+    if (cvSearchX) cvSearchX.onclick = function () {
+      var box = byId("hubSearch"); if (box) box.hidden = true;
+      resetSearch();
+      var mb = document.querySelector(".cv-mas"); if (mb) try { mb.focus({ preventScroll: true }); } catch (e) {}
     };
 
     /* burbuja flotante: "Vesper te escribe" para destacar el chat */

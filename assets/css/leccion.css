@@ -4281,3 +4281,245 @@ html[data-vesper-style="minimal"] .wdrawer[data-kind="liga"] .wlg-cel__vs p{colo
 .wlg-page .wlg-host{flex:1;display:flex}
 .wlg-page .wlg-root{height:auto}
 .wlg-page .wlg-scroll{overflow:visible;padding-top:10px}
+
+/* ===== CAMINO VIVO (2026-11-30) =====
+   La pantalla Learn del estilo Ilustrado, según la demo aprobada
+   (_propuestas/arena-2026-11-30-hub-learn/opcion-c2). El mundo es la
+   pantalla: el banner del mundo a sangre se funde con su suelo, el sendero
+   de tierra une paradas temáticas y la de hoy es la luz del mundo con
+   Vesper sentado al lado. Todo cuelga de .cv (leccion_app.js caminoHtml):
+   Grabado, Pixel y Minimalista no lo pintan. El suelo es arte nocturno en
+   los 8 temas, así que lo que va encima usa --on-night y la noche de la
+   marca; las hojas, que son superficies del tema, usan --paper/--ink.
+   Oro sólo con var(--gold) (halo, sello, progreso); el color del mundo es
+   atmósfera (tierra del sendero), nunca un borde de selección. */
+.wrap.wrap--cv{max-width:none;padding:0}
+.cv{position:relative;isolation:isolate;overflow:hidden;color:var(--on-night,#f5f2eb);padding-bottom:84px;
+  --cv-sh:0 1px 2px color-mix(in srgb,var(--va-night) 95%,transparent),0 0 5px color-mix(in srgb,var(--va-night) 75%,transparent),0 0 16px color-mix(in srgb,var(--va-night) 85%,transparent)}
+.cv__suelo{position:absolute;inset:0;z-index:-2;background-color:var(--va-night);background-size:300px 300px;
+  -webkit-mask-image:linear-gradient(#000 calc(100% - 70px),transparent);mask-image:linear-gradient(#000 calc(100% - 70px),transparent)}
+.cv__suelo::after{content:"";position:absolute;inset:0;background:
+  linear-gradient(90deg,color-mix(in srgb,var(--va-night) 40%,transparent),transparent 20%,transparent 80%,color-mix(in srgb,var(--va-night) 40%,transparent)),
+  color-mix(in srgb,var(--va-night) var(--velo,22%),transparent)}
+.cv__sueltos{position:absolute;inset:0;z-index:-1;pointer-events:none}
+.cv-suelto{position:absolute;object-fit:contain;filter:drop-shadow(0 5px 0 color-mix(in srgb,var(--va-night) 38%,transparent))}
+.cv-suelto.gira,.cv-dec.gira{scale:-1 1}
+
+/* -- 1. el mundo: el dibujo a sangre se funde con el suelo -- */
+.cv-mundo{position:relative;height:190px}
+.cv-mundo__fondo{position:absolute;inset:0 0 -70px 0;overflow:hidden;
+  -webkit-mask-image:linear-gradient(#000 calc(100% - 92px),transparent);mask-image:linear-gradient(#000 calc(100% - 92px),transparent)}
+.cv-mundo__art{position:absolute;left:0;top:44px;width:100%;height:calc(100% - 44px);max-width:none;object-fit:cover;object-position:50% 30%;
+  -webkit-mask-image:linear-gradient(transparent,#000 40px);mask-image:linear-gradient(transparent,#000 40px)}
+.cv-mundo__fondo::after{content:"";position:absolute;inset:0;pointer-events:none;background:
+  linear-gradient(180deg,color-mix(in srgb,var(--va-night) 62%,transparent) 0,transparent 34%),
+  linear-gradient(90deg,color-mix(in srgb,var(--va-night) 76%,transparent) 0,color-mix(in srgb,var(--va-night) 36%,transparent) 44%,transparent 64%)}
+.cv-mundo__in{position:relative;height:100%;max-width:1040px;margin:0 auto;padding:calc(6px + env(safe-area-inset-top)) 16px 0;display:flex;flex-direction:column}
+
+/* datos sueltos: sin tarjeta ni divisores */
+.cv-hud{display:flex;align-items:center;margin:0 -8px}
+.cv-dato{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:44px;min-width:44px;padding:0 8px;border:0;background:none;
+  font:800 1rem/1 Inter,system-ui,sans-serif;color:var(--on-night,#f5f2eb);text-decoration:none;text-shadow:0 1px 6px rgba(8,7,20,.8);border-radius:12px}
+.cv-dato small{font-weight:600;font-size:.78rem;color:color-mix(in srgb,var(--on-night,#f5f2eb) 78%,transparent)}
+.cv-dato svg{width:20px;height:20px;flex:0 0 auto;filter:drop-shadow(0 1px 3px rgba(8,7,20,.7))}
+.cv-dato--racha svg{color:color-mix(in srgb,var(--on-night,#f5f2eb) 55%,transparent)}   /* racha en 0: apagada */
+.cv-dato--racha.is-on svg{color:#ff9a4a}
+.cv-dato--xp svg{color:var(--va-star)}
+.cv-dato--escudo{gap:4px}
+.cv-dato--escudo svg{color:#9cc8ff}
+.cv-dato--liga{cursor:pointer}
+.cv-dato__liga{display:grid;place-items:center;width:26px;height:26px;flex:0 0 auto}
+.cv-dato__liga img,.cv-dato__liga svg{width:26px;height:26px;object-fit:contain;filter:drop-shadow(0 1px 3px rgba(8,7,20,.7))}
+.cv-rep{margin-left:auto;gap:5px;cursor:pointer}
+.cv-rep svg{width:23px;height:23px}
+.cv-aviso{display:inline-block;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--error,#C0392B);color:#fff;
+  font:800 .72rem/20px Inter,system-ui,sans-serif;text-align:center;text-shadow:none}
+.cv-mas{margin-right:4px;width:44px;height:44px;border-radius:50%;border:0;cursor:pointer;background:none;display:grid;place-items:center;color:var(--on-night,#f5f2eb)}
+.cv-mas svg{width:24px;height:24px;filter:drop-shadow(0 1px 3px rgba(8,7,20,.8))}
+.cv :focus-visible{outline:3px solid var(--va-star);outline-offset:3px}
+@media (max-width:430px){.cv-dato--racha small,.cv-dato__rk{display:none}}
+@media (max-width:559px){.cv-dato--escudo{display:none}}
+@media (max-width:359px){.cv-dato--xp small{display:none}.cv-dato{padding:0 6px}}
+
+/* Vesper saluda con su letra */
+.cv-saludo{margin:0;font:700 1.4rem/1 var(--hand,"Caveat",cursive);color:var(--va-star);transform:rotate(-2deg);transform-origin:left;
+  text-shadow:0 2px 8px rgba(8,7,20,.85);width:max-content;max-width:54%}
+.cv-saludo svg{display:block;width:104px;height:9px;margin-top:1px}
+.cv-hola{display:flex;align-items:center;gap:12px;min-width:0}
+.cv-hola .cv-saludo{flex:0 1 auto;max-width:none;min-width:0}
+.cv-sync:empty{display:none}
+.cv-sync{flex:0 0 auto;margin-top:-6px}
+.cv-sync .vsync-chip{position:static;padding:5px 10px;font-size:11.5px}
+.cv-mundo__h:focus{outline:none}
+
+/* el título del mundo, sin caja: tocarlo abre «Tus mundos» */
+.cv-mundo__id{margin-top:auto}
+.cv-mundo__ey{display:block;font:700 .74rem/1.2 Inter,system-ui,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--va-star);text-shadow:0 1px 6px rgba(8,7,20,.9)}
+.cv-mundo__h{margin:0;font:inherit}
+.cv-mundo__t{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin:0 0 0 -6px;padding:0 6px;border:0;background:none;cursor:pointer;
+  color:var(--on-night,#f5f2eb);border-radius:12px;text-align:left;font:700 2rem/1.05 "Inria Serif",Georgia,serif;text-shadow:0 2px 14px rgba(8,7,20,.85)}
+.cv-mundo__h.is-largo .cv-mundo__t{font-size:1.66rem}
+.cv-mundo__t svg{width:22px;height:22px;margin-top:8px;flex:0 0 auto;color:var(--va-star);filter:drop-shadow(0 1px 3px rgba(8,7,20,.8))}
+/* avance: un hilo con una estrella en la punta */
+.cv-avance{display:flex;flex-direction:column;align-items:flex-start;gap:4px;font:700 .84rem/1.3 Inter,system-ui,sans-serif;text-shadow:0 1px 6px rgba(8,7,20,.9)}
+.cv-avance b{font-weight:700}
+.cv-avance__hilo{position:relative;width:128px;height:2px;border-radius:2px;background:color-mix(in srgb,var(--on-night,#f5f2eb) 30%,transparent)}
+.cv-avance__hilo i{position:absolute;left:0;top:0;bottom:0;width:var(--pct,3%);background:var(--va-star)}
+.cv-avance__hilo svg{position:absolute;left:var(--pct,3%);top:50%;width:15px;height:15px;transform:translate(-50%,-50%);color:var(--va-star);filter:drop-shadow(0 0 4px var(--gold))}
+.cv-avance small{font-weight:500;font-size:.8rem;color:color-mix(in srgb,var(--on-night,#f5f2eb) 82%,transparent)}
+
+/* -- búsqueda: el cajón de siempre, sobre una hoja del tema -- */
+.cv-buscar{position:relative;max-width:600px;margin:0 auto;padding:0 16px;color:var(--ink)}
+.cv-buscar #hubSearch:not([hidden]),.cv-buscar #searchResults:not([hidden]){margin-top:14px;padding:12px;border-radius:18px;background:var(--paper);border:1px solid var(--line);box-shadow:0 10px 30px rgba(8,7,20,.35)}
+.cv-buscar__cab{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:-4px 0 6px}
+.cv-buscar__cab b{font:700 1.05rem/1.2 "Inria Serif",Georgia,serif}
+
+/* -- 2. el sendero: tierra del mundo dibujada, que une las paradas -- */
+.cv-camino{position:relative;max-width:600px;margin:0 auto;padding:40px 16px 0}
+.cv-lista{position:relative;list-style:none;margin:0;padding:0}
+.cv-rastro{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.cv-rastro__sombra{fill:var(--va-night);opacity:.36}
+.cv-rastro__tierra{fill:color-mix(in srgb,var(--il-road) 84%,var(--va-night))}
+.cv-rastro__claro{fill:var(--il-road-hi);opacity:.34}
+.cv-rastro .p1{fill:var(--il-road-hi);opacity:.85}
+.cv-rastro .p2{fill:color-mix(in srgb,var(--il-road) 50%,var(--va-night));opacity:.75}
+.cv-rastro__huellas path{fill:var(--va-night);opacity:.5}    /* las huellas de Vesper: lo ya andado */
+.vesper-lite .cv-rastro__g,.vesper-lite .cv-rastro__sombra{filter:none}
+
+.cv-paso{position:relative;height:108px}
+.cv-paso--aqui{height:150px}
+.cv-paso--resto{height:56px}
+
+/* las paradas: el objeto pintado del mundo (pegatinas del mapa ilustrado) */
+.cv-hito{position:absolute;left:calc(var(--x)*1% - var(--hw,56px)/2);bottom:20px;width:var(--hw,56px);height:var(--hh,56px);
+  border:0;background:none;padding:0;cursor:pointer;display:block;border-radius:14px;transition:transform .09s cubic-bezier(.2,.8,.2,1)}
+.cv-hito:active{transform:translateY(3px)}
+.cv-hito img,.cv-luz img{position:absolute;left:50%;bottom:0;transform:translateX(-50%);max-width:none;filter:drop-shadow(0 4px 0 color-mix(in srgb,var(--va-night) 38%,transparent))}
+.cv-paso--cerrado .cv-hito{cursor:default}
+.cv-paso--cerrado .cv-hito img{filter:grayscale(.85) brightness(.58) drop-shadow(0 4px 0 color-mix(in srgb,var(--va-night) 38%,transparent))}
+.cv-sello{position:absolute;right:-5px;bottom:-7px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;box-shadow:0 0 0 2px var(--va-night)}
+.cv-sello svg{width:14px;height:14px}
+.cv-sello--ok{background:var(--va-star);color:var(--va-night)}
+.cv-sello--no{background:var(--va-twilight);color:var(--on-night,#f5f2eb)}
+/* losas: el mini-reto y «N lecciones más» (pegatina de piedra en dos tonos) */
+.cv-losa{position:absolute;left:calc(var(--x)*1% - 31px);top:calc(50% - 30px);width:62px;height:54px;border:3px solid var(--va-night);padding:0;cursor:pointer;
+  display:grid;place-items:center;color:var(--va-night);border-radius:48% 52% 50% 50% / 56% 50% 50% 44%;transform:rotate(-6deg);
+  background:linear-gradient(165deg,var(--il-road-hi) 0 48%,var(--il-road) 48%);box-shadow:0 5px 0 var(--va-night)}
+.cv-losa > svg{width:26px;height:26px;transform:rotate(6deg)}
+.cv-losa:active{transform:rotate(-6deg) translateY(4px);box-shadow:0 1px 0 var(--va-night)}
+.cv-losa--mini{left:calc(var(--x)*1% - 11px);top:calc(50% - 10px);width:22px;height:18px;border-width:2.5px;box-shadow:0 3px 0 var(--va-night);transform:rotate(12deg);
+  background:linear-gradient(165deg,color-mix(in srgb,var(--il-road) 34%,var(--va-twilight)) 0 48%,color-mix(in srgb,var(--il-road) 18%,var(--va-twilight)) 48%)}
+.cv-losa--mini::before{content:"";position:absolute;inset:-14px}   /* el toque llega a 44 px */
+
+/* la parada de hoy: la luz encendida del mundo; el oro vive en su halo */
+.cv-luz{position:absolute;left:calc(var(--x)*1% - var(--bw,72px)/2);bottom:12px;width:var(--bw,72px);height:var(--bh,128px);display:block;
+  border:0;background:none;padding:0;cursor:pointer;isolation:isolate;border-radius:16px;transition:transform .09s cubic-bezier(.2,.8,.2,1)}
+.cv-luz:active{transform:translateY(3px)}
+.cv-luz > i,.cv-jefe > i{position:absolute;left:var(--hx,50%);top:var(--hy,14%);width:168px;height:168px;margin:-84px 0 0 -84px;border-radius:50%;pointer-events:none;z-index:-1;
+  background:radial-gradient(circle,color-mix(in srgb,var(--va-star) 62%,transparent) 0,color-mix(in srgb,var(--gold) 34%,transparent) 30%,transparent 66%);
+  animation:cvLumbre 2.8s ease-in-out infinite}
+@keyframes cvLumbre{0%,100%{opacity:.5;transform:scale(.9)}50%{opacity:1;transform:scale(1.08)}}
+.cv-luz::before{content:"";position:absolute;left:50%;bottom:-16px;width:190px;height:58px;margin-left:-95px;border-radius:50%;pointer-events:none;z-index:-2;
+  background:radial-gradient(closest-side,color-mix(in srgb,var(--va-star) 55%,transparent),color-mix(in srgb,var(--gold) 28%,transparent) 55%,transparent);
+  animation:cvLumbre 2.8s ease-in-out infinite}
+/* cartelito de madera «Estás aquí» */
+.cv-cartel{position:absolute;left:50%;bottom:calc(100% - 6px);display:flex;flex-direction:column;align-items:center;pointer-events:none;transform:translateX(-72%) rotate(-4deg);transform-origin:50% 100%;z-index:2}
+.cv-cartel b{display:block;padding:4px 9px 5px;border-radius:5px;white-space:nowrap;font:700 .98rem/1 var(--hand,"Caveat",cursive);color:#3a2410;
+  background:linear-gradient(180deg,#d9a86a,#b07a40);box-shadow:inset 0 -2px 0 #8a5a2b,inset 0 1px 0 #f0c98f,0 3px 4px color-mix(in srgb,var(--va-night) 55%,transparent)}
+.cv-cartel span{display:block;align-self:flex-start;margin-left:calc(72% - 2.5px);width:5px;height:14px;border-radius:0 0 2px 2px;background:linear-gradient(90deg,#8a5a2b,#6b431f)}
+/* Vesper sentado esperando: la tira de 24 cuadros del mapa (la de .wsitter) */
+.cv-gato{position:absolute;right:calc(100% - var(--x)*1% + var(--iw,40px)/2 + 1px);bottom:8px;height:60px;scale:-1 1;pointer-events:none;
+  background-repeat:no-repeat;background-size:2400% 100%;animation:cvSienta 2.79s steps(24) infinite;
+  filter:drop-shadow(0 3px 3px color-mix(in srgb,var(--va-night) 45%,transparent))}
+.cv-gato::after{content:"";position:absolute;left:8%;right:8%;bottom:-2px;height:10px;z-index:-1;border-radius:50%;
+  background:radial-gradient(closest-side,color-mix(in srgb,var(--va-night) 55%,transparent),transparent)}
+@keyframes cvSienta{from{background-position-x:0%}to{background-position-x:104.3478%}}
+
+/* rótulos sobre el suelo: Inter e Inria con sombra suave, sin contorno */
+.cv-paso__tx{position:absolute;top:50%;transform:translateY(-50%);left:calc(var(--x)*1% + var(--lado,45px));right:0;min-width:0;text-shadow:var(--cv-sh)}
+.cv-paso--izq .cv-paso__tx{left:0;right:calc(100% - var(--x)*1% + var(--lado,45px));text-align:right}
+.cv-paso__t{display:block;font:700 1rem/1.25 Inter,system-ui,sans-serif;color:var(--on-night,#f5f2eb);text-wrap:balance}
+.cv-paso__m{display:block;margin-top:2px;font:500 .82rem/1.35 Inter,system-ui,sans-serif;color:color-mix(in srgb,var(--on-night,#f5f2eb) 84%,transparent)}
+.cv-paso__m b{color:var(--va-star);font-weight:700}
+.cv-paso--cerrado .cv-paso__t{font-weight:600;color:color-mix(in srgb,var(--on-night,#f5f2eb) 80%,transparent)}
+.cv-ver{display:inline-flex;align-items:center;min-height:44px;margin:-10px 0 -12px;padding:0;border:0;background:none;cursor:pointer;
+  font:600 .82rem/1.2 Inter,system-ui,sans-serif;color:inherit;text-decoration:underline;text-underline-offset:3px;text-shadow:inherit}
+.cv-paso--resto .cv-ver{margin:0;font-size:.84rem;color:color-mix(in srgb,var(--on-night,#f5f2eb) 80%,transparent);text-decoration:none}
+.cv-paso--aqui .cv-paso__tx{top:54%}
+.cv-paso__go{display:block;width:100%;padding:0;border:0;background:none;cursor:pointer;text-align:inherit;color:inherit;font:inherit;text-shadow:inherit}
+.cv-paso--aqui .cv-paso__t{font:700 1.34rem/1.14 "Inria Serif",Georgia,serif}
+.cv-paso--aqui .cv-paso__m{margin-top:5px}
+.cv-mano{display:inline-block;font:700 1.38rem/1 var(--hand,"Caveat",cursive);color:var(--va-star);transform:rotate(-3deg);margin-bottom:11px}
+
+/* decorado junto a las paradas, del lado vacío */
+.cv-dec{position:absolute;top:50%;left:0;transform:translateY(-52%);max-width:none;object-fit:contain;pointer-events:none;filter:drop-shadow(0 5px 0 color-mix(in srgb,var(--va-night) 38%,transparent))}
+.cv-paso--izq .cv-dec{left:auto;right:0}
+@media (max-width:759px){.cv-dec--ancho{display:none}}   /* celular: menos adornos, que manden los rótulos */
+
+/* el Guardián: retrato en marco de puerta. Siempre se puede enfrentar. */
+.cv-paso--jefe{height:auto;padding:22px 0 6px;text-align:center;text-shadow:var(--cv-sh)}
+.cv-jefe__ancla{position:relative;display:inline-block}
+.cv-jefe{position:relative;display:block;width:100px;height:108px;padding:0;border:4px solid var(--va-night);border-radius:50px 50px 18px 18px;cursor:pointer;isolation:isolate;
+  background:var(--va-dusk);box-shadow:0 6px 0 var(--va-night),0 0 0 4px color-mix(in srgb,var(--il-road) 60%,var(--va-twilight));transition:transform .09s cubic-bezier(.2,.8,.2,1)}
+.cv-jefe:active{transform:translateY(3px)}
+.cv-jefe img{display:block;width:100%;height:100%;border-radius:46px 46px 14px 14px;object-fit:cover}
+.cv-jefe > i{--hx:50%;--hy:45%;width:210px;height:210px;margin:-105px 0 0 -105px}
+.cv-jefe .cv-sello{right:-10px;bottom:-10px;width:30px;height:30px}
+.cv-jefe .cv-sello svg{width:17px;height:17px}
+.cv-jefe .cv-cartel{transform:translateX(-50%) rotate(-4deg)}
+.cv-jefe .cv-cartel span{margin-left:calc(50% - 2.5px)}
+.cv-paso--jefe .cv-gato{right:calc(100% + 6px);bottom:0}
+.cv-paso--jefe .cv-paso__t{margin-top:16px;font:700 1.25rem/1.2 "Inria Serif",Georgia,serif}
+.cv-paso--jefe.is-aqui .cv-jefe__ancla{margin-top:34px}
+.cv-paso--jefe .cv-mano{display:block;margin:14px 0 -6px}
+.cv-vacio{position:relative;text-align:center;margin:60px 16px 30px;font-weight:600;text-shadow:var(--cv-sh)}
+
+/* -- lo de abajo del sendero (vitrina, examen de nivel), sobre el tema -- */
+.cv-pie{max-width:600px;margin:0 auto;padding:8px 16px 40px}
+
+/* -- las dos hojas (<dialog> nativo: Esc y foco incluidos) -- */
+dialog.cv-hoja{width:100%;max-width:600px;margin:auto auto 0;padding:10px 16px calc(18px + env(safe-area-inset-bottom));border:0;
+  border-radius:22px 22px 0 0;background:var(--paper);color:var(--ink);max-height:86vh;overflow:auto;box-shadow:0 -10px 40px rgba(8,7,20,.35)}
+dialog.cv-hoja::backdrop{background:color-mix(in srgb,var(--va-night) 70%,transparent)}
+.cv-hoja__asa{width:44px;height:5px;border-radius:999px;background:var(--line);margin:0 auto 12px}
+.cv-hoja__cab{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.cv-hoja h2{margin:0;font:700 1.3rem/1.2 "Inria Serif",Georgia,serif;color:var(--ink)}
+.cv-hoja__x{width:44px;height:44px;border:0;border-radius:50%;background:none;cursor:pointer;display:grid;place-items:center;color:var(--muted)}
+.cv-hoja__x svg{width:22px;height:22px}
+.cv-hoja ul{list-style:none;margin:6px 0 0;padding:0}
+.cv-hoja li + li{border-top:1px solid var(--line)}
+.cv-fila{display:flex;align-items:center;gap:14px;width:100%;min-height:56px;padding:6px 2px;border:0;background:none;cursor:pointer;text-align:left;text-decoration:none;
+  color:var(--ink);font:500 1rem/1.3 Inter,system-ui,sans-serif;border-radius:10px}
+.cv-fila > svg{width:24px;height:24px;flex:0 0 auto;color:var(--gold-ink,var(--ink))}
+.cv-fila__art{flex:0 0 auto;width:28px;height:28px;display:grid;place-items:center;color:var(--gold-ink,var(--ink))}
+.cv-fila__art img,.cv-fila__art svg{width:28px;height:28px;object-fit:contain}
+.cv-fila b{font-weight:700}
+.cv-fila small{display:block;font-size:.8rem;color:var(--muted)}
+.cv-fila__fin{margin-left:auto;font-size:.84rem;font-weight:700;color:var(--muted);white-space:nowrap;display:inline-flex;align-items:center}
+.cv-fila__fin svg{width:18px;height:18px}
+.cv-fila[aria-current] b{color:var(--gold-ink,var(--ink))}
+.cv-fila.is-cerrado b{color:var(--muted)}
+.cv-sigla{flex:0 0 auto;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:.9rem;
+  background:conic-gradient(var(--gold) calc(var(--p)*1%),var(--line) 0)}
+.cv-sigla i{font-style:normal;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--paper)}
+.cv-fila:focus-visible{outline:3px solid var(--focus,var(--gold));outline-offset:2px}
+
+@media (min-width:760px){
+  .cv-mundo{height:330px}
+  .cv-mundo__fondo{inset:0 0 -120px 0;-webkit-mask-image:linear-gradient(#000 calc(100% - 96px),transparent);mask-image:linear-gradient(#000 calc(100% - 96px),transparent)}
+  .cv-mundo__art{top:0;height:100%;object-position:50% 60%;-webkit-mask-image:none;mask-image:none}
+  .cv-mundo__in{padding-left:28px;padding-right:28px}
+  .cv-mundo__t,.cv-mundo__h.is-largo .cv-mundo__t{font-size:3.2rem}
+  .cv-saludo{font-size:1.9rem}
+  .cv-avance{flex-direction:row;align-items:center;gap:12px}
+  .cv-avance__hilo{width:210px}
+  .cv-camino{padding-top:120px}
+  .cv-paso--aqui{height:164px}
+  dialog.cv-hoja{margin:auto;border-radius:22px}
+}
+@media (prefers-reduced-motion:reduce){
+  .cv-luz > i,.cv-jefe > i,.cv-luz::before,.cv-gato{animation:none}
+  .cv-hito,.cv-luz,.cv-jefe{transition:none}
+}
+.vesper-reduce-motion .cv-luz > i,.vesper-reduce-motion .cv-jefe > i,.vesper-reduce-motion .cv-luz::before,.vesper-reduce-motion .cv-gato,
+.vesper-lite .cv-luz > i,.vesper-lite .cv-jefe > i,.vesper-lite .cv-luz::before,.vesper-lite .cv-gato{animation:none}
