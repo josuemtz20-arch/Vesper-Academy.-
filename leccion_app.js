@@ -3795,7 +3795,8 @@
      fichas A1–C2, el banner enmarcado, el dock flotante y las burbujas: su
      contenido vive en dos hojas (los mundos, bajo el título; «···», lo demás).
      Grabado, Pixel y Minimalista siguen con el hub de antes (renderIndex). */
-  function camOn() { return ilOn() && !minOn(); }
+  /* camino(): si el SW sirve un vesper_map_illus.js viejo sin camino(), cae al hub de antes en vez de quedarse en «Preparando tu mapa…» */
+  function camOn() { return ilOn() && !minOn() && typeof VESPER_MAPIL.camino === "function"; }
   var CV_ICN = {
     rep: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4.5V9h4.5M12 8v4.5l3 1.8"/></svg>',
     mas: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
@@ -4036,7 +4037,11 @@
     var lista = byId("cvLista"), arte = byId("cvArte"), cv = document.querySelector(".cv");
     if (!lista || !arte || !cv || !_cvLevel) return;
     var o = lista.getBoundingClientRect();
-    if (o.width < 80) { requestAnimationFrame(paintCamino); return; }
+    if (o.width < 80) {
+      var lv = byId("levelView");
+      if (lv && lv.offsetParent === null) return;   /* oculto por la búsqueda: se repinta al cerrarla */
+      requestAnimationFrame(paintCamino); return;
+    }
     var C = VESPER_MAPIL.camino(_cvLevel), f = arte.getBoundingClientRect(), ancho = document.documentElement.clientWidth >= 760;
     /* encuadre del banner: en el celular Vesper y su objeto quedan a la derecha del texto */
     var s = Math.max(f.width / 1376, f.height / 590), dw = 1376 * s, dh = 590 * s;
@@ -4567,7 +4572,11 @@
       var active = !!fQuery.trim() || fSkill !== "all" || fState !== "all" || fTipo !== "all";
       var lvView = byId("levelView"), res = byId("searchResults");
       if (!res) return;
-      if (!active) { if (lvView) lvView.hidden = false; res.hidden = true; res.innerHTML = ""; return; }
+      if (!active) {
+        if (lvView) lvView.hidden = false; res.hidden = true; res.innerHTML = "";
+        if (lvView && lvView.classList.contains("cv-camino")) requestAnimationFrame(paintCamino);   /* paintCamino dejó de reintentar mientras estaba oculto */
+        return;
+      }
       if (lvView) lvView.hidden = true;
       res.hidden = false;
       var q = fQuery.trim().toLowerCase();
