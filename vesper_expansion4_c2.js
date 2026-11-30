@@ -1,5 +1,5 @@
 /* =====================================================================
- * VESPER · EXPANSION 4 · C2  (propuesta 2026-11-30, sin publicar)
+ * VESPER · EXPANSION 4 · C2  (10 lecciones, 2026-11-30)
  * ---------------------------------------------------------------------
  * C2 era el mundo más flaco (29 lecciones). Este paquete suma 10 que
  * llenan huecos sin repetir temas que ya existen:
@@ -16,8 +16,9 @@
  * leccion_app.js); los campos "es" y "pq" son glosas en inglés, como en
  * vesper_advanced_pack.js. Inglés americano. Sin audio (no hay listening).
  *
- * Se fusiona en VESPER_LESSONS vía VESPER_EXPANSION4_C2.merge(); va al final
- * de cada escalera (nivel + destreza) de vesper_path.js.
+ * Se fusiona en VESPER_LESSONS vía VESPER_EXPANSION4_C2.merge(); cada
+ * lección entra en su escalera (nivel + destreza) de vesper_path.js donde
+ * dice PLACE (abajo).
  * ===================================================================== */
 window.VESPER_EXPANSION4_C2 = (function () {
 
@@ -57,7 +58,7 @@ window.VESPER_EXPANSION4_C2 = (function () {
         ]
       },
       exercises: [
-        { type: "multiple_choice", question: "I didn't forget your birthday — ___ who forgot it.", options: ["there was Diego", "Diego was", "was it Diego", "it was Diego"], correctIndex: 3, explanation: "It-cleft: It + was + focus (Diego) + who + rest." },
+        { type: "multiple_choice", question: "I didn't forget your birthday — ___ who forgot it.", options: ["it was Diego", "there was Diego", "Diego was", "was it Diego"], correctIndex: 0, explanation: "It-cleft: It + was + focus (Diego) + who + rest." },
         { type: "multiple_choice", question: "Make a wh-cleft from: \"I need a long weekend in Oaxaca.\"", options: ["What I need it is a long weekend in Oaxaca.", "What I need is a long weekend in Oaxaca.", "That I need is a long weekend in Oaxaca.", "What do I need is a long weekend in Oaxaca."], correctIndex: 1, explanation: "What + subject + verb + is + focus. No extra 'it', no question word order." },
         { type: "fill_blank", sentence: "All I did ___ ask for a receipt, and the waiter got offended.", answers: ["was"], hint: "All… did + ___ + base verb", explanation: "All-cleft: All I did was ask." },
         { type: "fill_blank", sentence: "It was only when the bank called ___ I realized my card had been cloned.", answers: ["that"], hint: "The linking word of an it-cleft.", explanation: "It was only when… that… — the it-cleft uses 'that'." },
@@ -66,9 +67,9 @@ window.VESPER_EXPANSION4_C2 = (function () {
           correctIndex: 1, correction: "is (no 'it')",
           explanation: "The what-clause is the subject, so don't add 'it': What really annoys me is the noise." },
         { type: "word_order", words: ["It", "was", "my", "boss", "who", "suggested", "the", "change"], correctOrder: ["It", "was", "my", "boss", "who", "suggested", "the", "change"], hint: "It + was + focus + who…" },
-        { type: "multiple_choice", question: "Which sentence puts the focus on WHEN?", options: ["It was the contract that we signed in March.", "What we signed in March was the contract.", "It was in March that we signed the contract.", "We were the ones who signed the contract."], correctIndex: 2, explanation: "The time phrase 'in March' is in the focus slot of the it-cleft." },
+        { type: "multiple_choice", question: "Which sentence puts the focus on WHEN?", options: ["It was the contract that we signed in March.", "What we signed in March was the contract.", "We were the ones who signed the contract.", "It was in March that we signed the contract."], correctIndex: 3, explanation: "The time phrase 'in March' is in the focus slot of the it-cleft." },
         { type: "true_false", statement: "\"The reason I called is that I need your tax ID\" is a cleft frame that puts the focus on the reason.", answer: true, explanation: "The reason… is that… works like a cleft: the reason comes after 'is'." },
-        { type: "multiple_choice", question: "A: \"So the delay was the supplier's fault?\" B: \"No, ___\"", options: ["it was our own team that missed the deadline.", "our own team it was who missed the deadline.", "was our own team that missed the deadline.", "what missed the deadline it was our own team."], correctIndex: 0, explanation: "Correcting someone is a classic use of the it-cleft: It was X (not Y) that…" },
+        { type: "multiple_choice", question: "A: \"So the delay was the supplier's fault?\" B: \"No, ___\"", options: ["our own team it was who missed the deadline.", "was our own team that missed the deadline.", "it was our own team that missed the deadline.", "what missed the deadline it was our own team."], correctIndex: 2, explanation: "Correcting someone is a classic use of the it-cleft: It was X (not Y) that…" },
         { type: "translate", prompt: "Rewrite as a wh-cleft starting with \"What\": \"We need a clear plan.\"", answers: ["What we need is a clear plan."], explanation: "What + we need + is + a clear plan." }
       ]
     },
@@ -344,7 +345,7 @@ window.VESPER_EXPANSION4_C2 = (function () {
         { type: "fill_blank", sentence: "The two partners held talks, but their differences proved ___. (RECONCILE)", answers: ["irreconcilable"], hint: "Negative adjective: prefix + verb + -able.", explanation: "ir + reconcil + able = impossible to reconcile." },
         { type: "fill_blank", sentence: "The pandemic caused ___ disruption to small businesses in the city. (PRECEDENT)", answers: ["unprecedented"], hint: "Never seen before.", explanation: "un + precedent + ed = never happened before." },
         { type: "multiple_choice", question: "Her ___ to detail makes her the best accountant in the office. (ATTEND)", options: ["attendance", "attentive", "attention", "attending"], correctIndex: 2, explanation: "attention to detail — attendance is being present at an event." },
-        { type: "multiple_choice", question: "Don't ___ the problem: it could cost us our biggest client. (ESTIMATE)", options: ["misestimate", "overestimate", "disestimate", "underestimate"], correctIndex: 3, explanation: "underestimate = think something is smaller or less serious than it is." },
+        { type: "multiple_choice", question: "Don't ___ the problem: it could cost us our biggest client. (ESTIMATE)", options: ["misestimate", "underestimate", "overestimate", "disestimate"], correctIndex: 1, explanation: "underestimate = think something is smaller or less serious than it is." },
         { type: "fill_blank", sentence: "The new highway will ___ the trip from Toluca to the airport. (SHORT)", answers: ["shorten"], hint: "Adjective → verb with -en.", explanation: "short → shorten (make shorter)." },
         { type: "fill_blank", sentence: "Most of the criticism in the review was completely ___. (JUSTIFY)", answers: ["unjustified"], hint: "Negative + past participle adjective.", explanation: "un + justified = without a good reason." },
         { type: "multiple_choice", question: "The audit exposed the ___ of public funds by two officials. (APPROPRIATE)", options: ["misappropriation", "inappropriation", "disappropriation", "unappropriation"], correctIndex: 0, explanation: "misappropriation = using money dishonestly for the wrong purpose." },
@@ -467,7 +468,7 @@ window.VESPER_EXPANSION4_C2 = (function () {
 
   };
 
-  /* Orden de aparición: se anexa al final de cada escalera (nivel + destreza). */
+  /* Orden de fusión. El lugar de cada una en el mapa lo da PLACE. */
   var ORDER = [
     "x4-c2-grammar-cleft", "x4-c2-grammar-remote", "x4-c2-grammar-ellipsis",
     "x4-c2-func-disagree", "x4-c2-practical-email", "x4-c2-use-nominalization",
@@ -475,15 +476,51 @@ window.VESPER_EXPANSION4_C2 = (function () {
     "x4-c2-read-opinion"
   ];
 
-  /* Botón «siguiente lección» dentro del paquete (la última no tiene). */
-  ORDER.forEach(function (id, i) { L[id].nextLessonId = ORDER[i + 1] || null; });
+  /* Botón «Siguiente lección»: la que sigue en su misma escalera del mapa
+     (nivel + destreza), con PLACE ya aplicado. La última de C2 no tiene. */
+  var NEXT = {
+    "x4-c2-grammar-ellipsis":     "adv-c2-conditional-inversion",
+    "x4-c2-grammar-remote":       "adv-c2-fronting",
+    "x4-c2-grammar-cleft":        "adv-c2-reduced-clauses",
+    "x4-c2-read-opinion":         "toefl-c2-read-neuroscience",
+    "x4-c2-func-disagree":        "x2-use-c2-inversion",
+    "x4-c2-practical-email":      "toefl-c2-integrated-writing",
+    "x4-c2-use-nominalization":   "x4-c2-use-word-formation",
+    "x4-c2-use-word-formation":   "adv-c2-formal-linking",
+    "x4-c2-use-collocations":     "x4-c2-practical-negotiation",
+    "x4-c2-practical-negotiation": null
+  };
+  Object.keys(NEXT).forEach(function (id) { L[id].nextLessonId = NEXT[id]; });
 
+  /* Dónde entra cada lección en VESPER_LESSONS_ORDER. El mapa (vesper_path.js)
+     muestra cada mundo por destreza en el orden del ORDER, y cada lección se
+     abre al completar la anterior de su escalera (nivel + destreza). Por eso
+     cada una va después (o antes) de una lección concreta, por id. Si ese id
+     no existe, va al final, como antes. */
+  var PLACE = {
+    "x4-c2-grammar-cleft":        { after: "adv-c2-fronting" },  // otra forma de dar énfasis, tras «Fronting and inversion»
+    "x4-c2-grammar-remote":       { after: "adv-c2-conditional-inversion" },  // should / were to, tras los condicionales invertidos
+    "x4-c2-grammar-ellipsis":     { after: "x3-c2-grammar-discourse" },  // cohesión, tras «Discourse markers»
+    "x4-c2-func-disagree":        { after: "use-c2-hedging" },  // usa el hedging de la lección anterior
+    "x4-c2-practical-email":      { after: "x3-c2-use-register" },  // registro formal aplicado a un correo
+    "x4-c2-use-nominalization":   { after: "toefl-c2-integrated-writing" },  // estilo escrito formal
+    "x4-c2-use-word-formation":   { after: "x4-c2-use-nominalization" },  // la nominalización es la base del word formation
+    "x4-c2-use-collocations":     { after: "adv-c2-formal-linking" },  // colocaciones de reuniones…
+    "x4-c2-practical-negotiation": { after: "x4-c2-use-collocations" },  // …que se usan al negociar
+    "x4-c2-read-opinion":         { after: "x3-c2-read-philosophy" }  // otra columna de ideas, antes de las lecturas TOEFL
+  };
+
+  /* Fusiona estas lecciones en el catálogo principal (VESPER_LESSONS). */
   function merge(targetL, targetOrder) {
     targetL = targetL || (window.VESPER_LESSONS = window.VESPER_LESSONS || {});
     targetOrder = targetOrder || (window.VESPER_LESSONS_ORDER = window.VESPER_LESSONS_ORDER || []);
     ORDER.forEach(function (id) {
       if (!targetL[id]) { targetL[id] = L[id]; }
-      if (targetOrder.indexOf(id) < 0) targetOrder.push(id);
+      if (targetOrder.indexOf(id) >= 0) return;
+      var p = PLACE[id] || {}, at = -1;
+      if (p.after && targetOrder.indexOf(p.after) >= 0) at = targetOrder.indexOf(p.after) + 1;
+      else if (p.before && targetOrder.indexOf(p.before) >= 0) at = targetOrder.indexOf(p.before);
+      if (at < 0) targetOrder.push(id); else targetOrder.splice(at, 0, id);
     });
     return { L: targetL, order: targetOrder };
   }

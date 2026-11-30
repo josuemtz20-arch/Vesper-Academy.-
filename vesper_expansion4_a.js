@@ -5,14 +5,16 @@
  * (track "Uso del inglés") y 5 de A2 (track "Inglés práctico").
  * Mezcla tipo "aprende" (explicación completa en sections) y
  * "practica" (sections breves y más ejercicios de uso).
- * Solo ejercicios multiple_choice y word_order; sin audio.
+ * Ejercicios: multiple_choice, word_order y, en cada lección, dos de
+ * otro tipo (fill_blank, true_false, matching o find_error); sin audio.
  *
  * Mismo esquema que vesper_lessons.js y mismo patrón que
  * vesper_themes_pack3.js:  window.VESPER_EXPANSION4_A = { lessons, order, merge }
  * Prefijo de id "x4-a-" para no chocar con ningún otro pack.
  * Inglés americano (check, to go, cell phone, traveling).
- * Las posiciones de la respuesta correcta se repartieron con
- * rebalance_answers.rebalance() (semilla 2026).
+ * La respuesta correcta está repartida entre las posiciones y ninguna
+ * lección repite la secuencia de otra (preflight F: < 40 %).
+ * Cada lección entra en su escalera del mapa donde dice PLACE (abajo).
  * ============================================================ */
 window.VESPER_EXPANSION4_A = (function () {
 
@@ -22,7 +24,7 @@ window.VESPER_EXPANSION4_A = (function () {
 
     "x4-a-a1-spell-name": {
       lessonId: "x4-a-a1-spell-name", level: "A1", track: "Uso del inglés", topic: "dailylife", skill: "use", tipo: "aprende",
-      title: "Presentarte y deletrear tu nombre", xpReward: 42, mascotState: "explaining", nextLessonId: "x4-a-a1-cafe-order",
+      title: "Presentarte y deletrear tu nombre", xpReward: 42, mascotState: "explaining", nextLessonId: "act-a1-daily-routine",
       explanation: {
         body: "En un hotel, en una llamada o en una oficina te van a pedir tu nombre y te van a preguntar \"How do you spell that?\" (¿cómo se escribe?). Di My first name is... (nombre) y My last name is... (apellido), y deletrea letra por letra. Si hay dos letras iguales juntas, di double: Carrillo = C-A-double R-I-double L-O.",
         examples: [
@@ -74,17 +76,17 @@ window.VESPER_EXPANSION4_A = (function () {
         { type: "multiple_choice", question: "Tu apellido es Carrillo. ¿Cómo lo deletreas?", options: ["C-A-double R-Y-double L-O", "C-A-double R-I-double L-O", "C-A-two R-I-two L-O"], correctIndex: 1, explanation: "Dos letras iguales juntas = double: double R, double L." },
         { type: "multiple_choice", question: "La recepcionista dice: \"How do you spell that?\" ¿Qué quiere?", options: ["Que digas tu nombre letra por letra", "Que hables más despacio, por favor", "Que firmes el registro con tu nombre"], correctIndex: 0, explanation: "spell = deletrear, decir cómo se escribe." },
         { type: "multiple_choice", question: "¿Cómo dices el correo maria.lopez@mail.com?", options: ["maria point lopez arroba mail point com", "maria dot lopez at mail dot com", "maria dot lopez at mail point com"], correctIndex: 1, explanation: "@ = at y el punto = dot." },
-        { type: "multiple_choice", question: "¿Qué letra suena como \"yei\" en inglés?", options: ["Y", "G", "J"], correctIndex: 2, explanation: "La J suena \"yei\". La G suena \"yi\" y la Y suena \"uai\"." },
+        { type: "true_false", statement: "The letter G sounds like \"yei\".", answer: false, explanation: "La G suena \"yi\". La que suena \"yei\" es la J, y la Y suena \"uai\"." },
         { type: "word_order", words: ["spell", "your", "How", "name", "do", "last", "you"], correctOrder: ["How", "do", "you", "spell", "your", "last", "name"], hint: "¿Cómo se escribe tu apellido?" },
         { type: "word_order", words: ["name", "Guadalupe", "My", "is", "first"], correctOrder: ["My", "first", "name", "is", "Guadalupe"], hint: "Mi nombre (de pila) es Guadalupe." },
-        { type: "multiple_choice", question: "No entendiste una letra. ¿Qué dices?", options: ["Sorry, is that G or J?", "Sorry, you are G?", "Sorry, what letter you say?"], correctIndex: 0, explanation: "Is that G or J? = ¿Es G o J? Es la forma natural de confirmar una letra." },
-        { type: "multiple_choice", question: "Completa: \"My ___ name is Hernández.\" (apellido)", options: ["first", "last", "full"], correctIndex: 1, explanation: "last name = apellido. full name sería el nombre completo." }
+        { type: "multiple_choice", question: "No entendiste una letra. ¿Qué dices?", options: ["Sorry, you are G?", "Sorry, what letter you say?", "Sorry, is that G or J?"], correctIndex: 2, explanation: "Is that G or J? = ¿Es G o J? Es la forma natural de confirmar una letra." },
+        { type: "fill_blank", sentence: "My ___ name is Hernández.", answers: ["last"], hint: "apellido = ___ name", explanation: "last name = apellido. first name = nombre de pila." }
       ]
     },
 
     "x4-a-a1-cafe-order": {
       lessonId: "x4-a-a1-cafe-order", level: "A1", track: "Uso del inglés", topic: "food", skill: "use", tipo: "practica",
-      title: "Pedir en una cafetería", xpReward: 38, mascotState: "explaining", nextLessonId: "x4-a-a1-time-appointments",
+      title: "Pedir en una cafetería", xpReward: 38, mascotState: "explaining", nextLessonId: "x4-a-a1-shop-prices",
       explanation: {
         body: "En una cafetería te hacen casi siempre las mismas preguntas: qué quieres (What can I get you?), de qué tamaño (small, medium, large), si es para aquí o para llevar (For here or to go?) y si quieres algo más (Anything else?). Pide con Can I get a..., please? o I'd like a..., please.",
         examples: [
@@ -121,13 +123,13 @@ window.VESPER_EXPANSION4_A = (function () {
         ]
       },
       exercises: [
-        { type: "multiple_choice", question: "El barista pregunta: \"For here or to go?\" Quieres llevártelo. ¿Qué dices?", options: ["For here, please.", "To take, please.", "To go, please."], correctIndex: 2, explanation: "To go = para llevar. For here = para tomar aquí." },
+        { type: "multiple_choice", question: "El barista pregunta: \"For here or to go?\" Quieres llevártelo. ¿Qué dices?", options: ["For here, please.", "To go, please.", "To take, please."], correctIndex: 1, explanation: "To go = para llevar. For here = para tomar aquí." },
         { type: "multiple_choice", question: "¿Cuál es la forma más amable de pedir?", options: ["Can I get a small tea, please?", "Give me a small tea, right now.", "I want tea. Small. Quickly."], correctIndex: 0, explanation: "Can I get..., please? es amable y muy común." },
         { type: "multiple_choice", question: "El barista dice: \"That's six fifty.\" ¿Cuánto pagas?", options: ["$60.50", "$6.50", "$6.15"], correctIndex: 1, explanation: "six fifty = 6 dólares con 50 centavos." },
-        { type: "multiple_choice", question: "\"Anything else?\" significa…", options: ["¿Algo más?", "¿Algo frío?", "¿Es todo tuyo?"], correctIndex: 0, explanation: "Anything else? = ¿Algo más? Si ya terminaste: That's it, thanks." },
+        { type: "matching", instruction: "Une cada frase del barista o tuya con su significado.", pairs: [ { l: "What can I get you?", r: "¿Qué te sirvo?" }, { l: "For here or to go?", r: "¿Para aquí o para llevar?" }, { l: "Anything else?", r: "¿Algo más?" }, { l: "That's it, thanks.", r: "Es todo, gracias." } ], explanation: "Son las cuatro frases que oyes o dices en casi cualquier cafetería." },
         { type: "word_order", words: ["get", "coffee", "Can", "please", "a", "I", "medium"], correctOrder: ["Can", "I", "get", "a", "medium", "coffee", "please"], hint: "¿Me das un café mediano, por favor?" },
         { type: "multiple_choice", question: "Ya no quieres nada más. ¿Qué dices?", options: ["That's all of it, no.", "It's finish, thanks.", "That's it, thanks."], correctIndex: 2, explanation: "That's it, thanks. = Es todo, gracias." },
-        { type: "multiple_choice", question: "Quieres tu café con leche. ¿Qué agregas?", options: ["In milk, please.", "With milk, please.", "And milk with, please."], correctIndex: 1, explanation: "con = with: with milk, with sugar." },
+        { type: "fill_blank", sentence: "A medium coffee ___ milk, please.", answers: ["with"], hint: "con leche = ___ milk", explanation: "con = with: with milk, with sugar." },
         { type: "word_order", words: ["iced", "I'd", "a", "please", "large", "like", "tea"], correctOrder: ["I'd", "like", "a", "large", "iced", "tea", "please"], hint: "Quisiera un té helado grande, por favor." },
         { type: "multiple_choice", question: "Escuchas: \"What can I get you?\" ¿Qué te preguntan?", options: ["Qué quieres pedir", "Cómo te llamas", "Cuánto vas a pagar"], correctIndex: 0, explanation: "What can I get you? = ¿Qué te sirvo?" },
         { type: "multiple_choice", question: "Te preguntan: \"Can I get a name for the order?\" ¿Qué contestas?", options: ["I'm fine, thanks.", "Yes, a coffee.", "It's Luis."], correctIndex: 2, explanation: "Quieren tu nombre para el vaso: It's Luis. (Y si no lo entienden, ¡ya sabes deletrearlo!)" }
@@ -184,21 +186,21 @@ window.VESPER_EXPANSION4_A = (function () {
       },
       exercises: [
         { type: "multiple_choice", question: "Son las 3:30. ¿Cómo lo dices?", options: ["It's three thirty.", "They are three thirty.", "Is three and thirty."], correctIndex: 0, explanation: "Para la hora siempre: It's + hora." },
-        { type: "multiple_choice", question: "Completa: \"My appointment is ___ Friday.\"", options: ["in", "on", "at"], correctIndex: 1, explanation: "Los días de la semana van con on." },
+        { type: "fill_blank", sentence: "My appointment is ___ Friday.", answers: ["on"], hint: "Con los días de la semana: in, on o at.", explanation: "on + día (on Friday). at + hora (at 9 a.m.)." },
         { type: "multiple_choice", question: "Completa: \"The meeting is ___ 9 a.m.\"", options: ["in", "on", "at"], correctIndex: 2, explanation: "Las horas van con at." },
         { type: "multiple_choice", question: "Tu cita es a las 18:00. ¿Cómo lo dices en inglés?", options: ["six p.m.", "six a.m.", "eighteen o'clock"], correctIndex: 0, explanation: "18:00 = six p.m. (p.m. = de la tarde o la noche)." },
         { type: "word_order", words: ["make", "I'd", "appointment", "to", "an", "like"], correctOrder: ["I'd", "like", "to", "make", "an", "appointment"], hint: "Quisiera hacer una cita." },
         { type: "multiple_choice", question: "Te proponen las 10, pero no puedes. ¿Qué respondes?", options: ["No. Ten is bad for me, no.", "Sorry, I can't. How about eleven?", "Sorry, I don't can at ten, no."], correctIndex: 1, explanation: "Sorry, I can't. How about...? cambia la hora con amabilidad. Nunca \"don't can\"." },
-        { type: "multiple_choice", question: "\"What time is it?\" significa…", options: ["¿A qué hora llegas?", "¿Cuánto tiempo tienes?", "¿Qué hora es?"], correctIndex: 2, explanation: "What time is it? = ¿Qué hora es?" },
+        { type: "true_false", statement: "\"What time is it?\" means \"¿Qué hora es?\".", answer: true, explanation: "What time is it? = ¿Qué hora es? Para preguntar a qué hora es algo: What time is the meeting?" },
         { type: "word_order", words: ["four", "OK", "Is", "at", "Tuesday"], correctOrder: ["Is", "Tuesday", "at", "four", "OK"], hint: "¿Está bien el martes a las cuatro?" },
-        { type: "multiple_choice", question: "Son las 7:00 en punto. ¿Cuál es correcto?", options: ["It's seven o'clock.", "It's seven point.", "It's seven exactly o'clock."], correctIndex: 0, explanation: "o'clock = en punto. Solo se usa con horas exactas." },
+        { type: "multiple_choice", question: "Son las 7:00 en punto. ¿Cuál es correcto?", options: ["It's seven point.", "It's seven exactly o'clock.", "It's seven o'clock."], correctIndex: 2, explanation: "o'clock = en punto. Solo se usa con horas exactas." },
         { type: "multiple_choice", question: "La recepcionista dice: \"See you on Thursday at two.\" ¿Cuándo es tu cita?", options: ["El martes a las dos", "El jueves a las dos", "El jueves a las doce"], correctIndex: 1, explanation: "Thursday = jueves (Tuesday es martes). two = 2." }
       ]
     },
 
     "x4-a-a1-routine": {
       lessonId: "x4-a-a1-routine", level: "A1", track: "Uso del inglés", topic: "dailylife", skill: "use", tipo: "practica",
-      title: "Tu rutina: un día normal", xpReward: 38, mascotState: "explaining", nextLessonId: "x4-a-a1-shop-prices",
+      title: "Tu rutina: un día normal", xpReward: 38, mascotState: "explaining", nextLessonId: "act-a1-food",
       explanation: {
         body: "Para contar tu rutina usa el presente simple: I get up at six. I take the metro. Con he, she o it el verbo lleva -s: She gets up at six. He takes the bus. Have cambia a has: She has breakfast. Para preguntar: What time do you get up? / What time does she start work?",
         examples: [
@@ -236,21 +238,21 @@ window.VESPER_EXPANSION4_A = (function () {
       },
       exercises: [
         { type: "multiple_choice", question: "\"Me levanto a las seis.\" ¿Cuál es correcto?", options: ["I get up at six.", "I get me up at six.", "I up get at six."], correctIndex: 0, explanation: "levantarse = get up, sin \"me\"." },
-        { type: "multiple_choice", question: "Completa: \"My wife ___ the metro to work.\"", options: ["taking", "take", "takes"], correctIndex: 2, explanation: "My wife = she, así que el verbo lleva -s: takes." },
+        { type: "find_error", question: "Encuentra el error.", segments: ["My wife ", { u: "take" }, " ", { u: "the metro" }, " ", { u: "to" }, " work ", { u: "every day" }, "."], correctIndex: 0, correction: "takes (he/she/it + -s)", explanation: "Con my wife (= she) el verbo lleva -s: My wife takes the metro." },
         { type: "multiple_choice", question: "Desayunar en inglés es…", options: ["do breakfast", "have breakfast", "take breakfast"], correctIndex: 1, explanation: "Las comidas van con have: have breakfast, have lunch, have dinner." },
         { type: "word_order", words: ["get", "time", "you", "What", "up", "do"], correctOrder: ["What", "time", "do", "you", "get", "up"], hint: "¿A qué hora te levantas?" },
         { type: "multiple_choice", question: "Comes a las 3 de la tarde, la comida fuerte del día. ¿Qué dices?", options: ["I have lunch at three.", "I have breakfast at three p.m.", "I eat the food at three."], correctIndex: 0, explanation: "La comida del mediodía o de la tarde = lunch. La cena = dinner." },
         { type: "multiple_choice", question: "Completa: \"What time ___ your son go to school?\"", options: ["do", "is", "does"], correctIndex: 2, explanation: "your son = he, así que la pregunta lleva does." },
         { type: "word_order", words: ["at", "home", "seven", "I", "thirty", "get"], correctOrder: ["I", "get", "home", "at", "seven", "thirty"], hint: "Llego a casa a las siete y media." },
-        { type: "multiple_choice", question: "\"I go to bed at eleven.\" ¿Qué significa?", options: ["Me levanto a las once.", "Me acuesto a las once.", "Salgo del trabajo a las once."], correctIndex: 1, explanation: "go to bed = acostarse. get up = levantarse." },
-        { type: "multiple_choice", question: "Un compañero pregunta: \"How do you get to work?\" ¿Qué respondes?", options: ["I take the bus.", "I get up at six.", "I work in an office."], correctIndex: 0, explanation: "How do you get to work? pregunta cómo llegas: en camión, en metro, en coche." },
+        { type: "matching", instruction: "Une cada acción con su significado.", pairs: [ { l: "get up", r: "levantarse" }, { l: "take a shower", r: "bañarse" }, { l: "get home", r: "llegar a casa" }, { l: "go to bed", r: "acostarse" } ], explanation: "Verbos de rutina de la lección: get up, take a shower, get home, go to bed." },
+        { type: "multiple_choice", question: "Un compañero pregunta: \"How do you get to work?\" ¿Qué respondes?", options: ["I get up at six.", "I work in an office.", "I take the bus."], correctIndex: 2, explanation: "How do you get to work? pregunta cómo llegas: en camión, en metro, en coche." },
         { type: "multiple_choice", question: "¿Cuál oración está bien?", options: ["She have breakfast at seven.", "She has breakfast at seven.", "She haves breakfast at seven."], correctIndex: 1, explanation: "Con she, have cambia a has." }
       ]
     },
 
     "x4-a-a1-shop-prices": {
       lessonId: "x4-a-a1-shop-prices", level: "A1", track: "Uso del inglés", topic: "shopping", skill: "use", tipo: "practica",
-      title: "En la tienda: precios y pagar", xpReward: 38, mascotState: "explaining", nextLessonId: null,
+      title: "En la tienda: precios y pagar", xpReward: 38, mascotState: "explaining", nextLessonId: "use-a1-can",
       explanation: {
         body: "Para preguntar el precio de una cosa: How much is this? Para varias cosas: How much are these? Te contestan: It's ten dollars. / They're two dollars each. Para pagar: Can I pay by card? / I'll pay in cash. Y para el comprobante: Can I have a receipt, please?",
         examples: [
@@ -287,15 +289,15 @@ window.VESPER_EXPANSION4_A = (function () {
         ]
       },
       exercises: [
-        { type: "multiple_choice", question: "Quieres saber el precio de unos lentes de sol (sunglasses). ¿Qué preguntas?", options: ["How many cost these sunglasses?", "How much is these sunglasses?", "How much are these sunglasses?"], correctIndex: 2, explanation: "sunglasses es plural, así que: How much are...?" },
+        { type: "multiple_choice", question: "Quieres saber el precio de unos lentes de sol (sunglasses). ¿Qué preguntas?", options: ["How many cost these sunglasses?", "How much are these sunglasses?", "How much is these sunglasses?"], correctIndex: 1, explanation: "sunglasses es plural, así que: How much are...?" },
         { type: "multiple_choice", question: "El cajero dice: \"Cash or card?\" ¿Qué te pregunta?", options: ["Si pagas en efectivo o con tarjeta", "Si quieres una bolsa para tus cosas", "Si ya es todo lo que vas a llevar"], correctIndex: 0, explanation: "cash = efectivo, card = tarjeta." },
-        { type: "multiple_choice", question: "Completa: \"Can I pay ___ card?\"", options: ["for", "by", "in"], correctIndex: 1, explanation: "pay by card = pagar con tarjeta; pay in cash = pagar en efectivo." },
+        { type: "fill_blank", sentence: "Can I pay ___ card?", answers: ["by"], hint: "pagar con tarjeta = pay ___ card", explanation: "pay by card (con tarjeta) · pay in cash (en efectivo)." },
         { type: "multiple_choice", question: "El precio es $3.99. ¿Cómo lo dice el cajero?", options: ["three nine nine", "three point ninety-nine", "three ninety-nine"], correctIndex: 2, explanation: "Los precios se dicen en dos números: three / ninety-nine." },
         { type: "word_order", words: ["is", "water", "How", "this", "much"], correctOrder: ["How", "much", "is", "this", "water"], hint: "¿Cuánto cuesta esta agua?" },
         { type: "multiple_choice", question: "Quieres el comprobante de tu compra. ¿Qué dices?", options: ["Can I have a receipt, please?", "Can I have a recipe, please?", "Can I have a ticket of money?"], correctIndex: 0, explanation: "receipt = recibo, comprobante. ¡Cuidado! recipe es una receta de cocina." },
-        { type: "multiple_choice", question: "\"They're two dollars each.\" ¿Qué significa each?", options: ["en total", "cada uno", "más o menos"], correctIndex: 1, explanation: "each = cada uno: cada uno cuesta dos dólares." },
+        { type: "true_false", statement: "\"They're two dollars each\" means they cost two dollars in total.", answer: false, explanation: "each = cada uno: cada uno cuesta dos dólares." },
         { type: "word_order", words: ["a", "please", "I", "bag", "Can", "have"], correctOrder: ["Can", "I", "have", "a", "bag", "please"], hint: "¿Me da una bolsa, por favor?" },
-        { type: "multiple_choice", question: "La cajera dice: \"Here's your change.\" ¿Qué te da?", options: ["Tu cambio", "Tu recibo", "Tu tarjeta"], correctIndex: 0, explanation: "change = cambio (el dinero que te regresan)." },
+        { type: "multiple_choice", question: "La cajera dice: \"Here's your change.\" ¿Qué te da?", options: ["Tu recibo", "Tu cambio", "Tu tarjeta"], correctIndex: 1, explanation: "change = cambio (el dinero que te regresan)." },
         { type: "multiple_choice", question: "Quieres pagar con billetes. ¿Qué dices?", options: ["I'll pay by cash card.", "I pay with the papers.", "I'll pay in cash."], correctIndex: 2, explanation: "in cash = en efectivo. I'll pay = voy a pagar (lo decides en ese momento)." }
       ]
     },
@@ -353,20 +355,20 @@ window.VESPER_EXPANSION4_A = (function () {
       exercises: [
         { type: "multiple_choice", question: "Quieres una mesa para 4 personas. ¿Qué dices?", options: ["I'd like to book a table for four.", "I'd like to book a table to four.", "I'd like to book four tables, please."], correctIndex: 0, explanation: "Para cuántas personas: for + número." },
         { type: "multiple_choice", question: "Te preguntan: \"Under what name?\" ¿Qué quieren saber?", options: ["Debajo de qué mesa quieres sentarte", "A nombre de quién es la reservación", "Cuántas personas van a llegar"], correctIndex: 1, explanation: "Under what name? = ¿A nombre de quién?" },
-        { type: "multiple_choice", question: "Completa: \"Do you have a room ___ on Friday?\"", options: ["booked", "included", "available"], correctIndex: 2, explanation: "available = disponible." },
+        { type: "fill_blank", sentence: "Do you have a room ___ on Friday?", answers: ["available"], hint: "disponible", explanation: "available = disponible, libre para reservar." },
         { type: "word_order", words: ["the", "included", "Is", "price", "breakfast", "in"], correctOrder: ["Is", "breakfast", "included", "in", "the", "price"], hint: "¿El desayuno está incluido en el precio?" },
         { type: "multiple_choice", question: "\"check out\" en un hotel significa…", options: ["Entregar la habitación al irte", "Revisar la cuenta del restaurante", "Llegar al hotel y registrarte"], correctIndex: 0, explanation: "check out = entregar la habitación. check in = registrarte al llegar." },
-        { type: "multiple_choice", question: "¿Cuál oración es correcta?", options: ["We are six persons.", "We are six people.", "We are six peoples."], correctIndex: 1, explanation: "El plural normal de person es people." },
+        { type: "find_error", question: "Encuentra el error.", segments: ["We ", { u: "are" }, " six ", { u: "persons" }, ", and we ", { u: "need" }, " a table ", { u: "for" }, " Saturday."], correctIndex: 1, correction: "people", explanation: "El plural normal de person es people: We are six people." },
         { type: "multiple_choice", question: "Quieres saber si puedes cancelar sin pagar. ¿Qué preguntas?", options: ["Can I cancel gratis?", "Can I cancel without pay?", "Can I cancel for free?"], correctIndex: 2, explanation: "for free = sin costo, gratis." },
         { type: "word_order", words: ["for", "double", "I'd", "two", "book", "room", "nights", "to", "a", "like"], correctOrder: ["I'd", "like", "to", "book", "a", "double", "room", "for", "two", "nights"], hint: "Quisiera reservar una habitación doble por dos noches." },
-        { type: "multiple_choice", question: "El hotel dice: \"We need a deposit of fifty dollars.\" ¿Qué te piden?", options: ["Un anticipo de 50 dólares", "Un descuento de 50 dólares", "Una propina de 50 dólares"], correctIndex: 0, explanation: "deposit = anticipo o depósito." },
+        { type: "multiple_choice", question: "El hotel dice: \"We need a deposit of fifty dollars.\" ¿Qué te piden?", options: ["Un descuento de 50 dólares", "Un anticipo de 50 dólares", "Una propina de 50 dólares"], correctIndex: 1, explanation: "deposit = anticipo o depósito." },
         { type: "multiple_choice", question: "En el restaurante te preguntan: \"For what time?\" ¿Qué respondes?", options: ["For four people, please.", "For Saturday night, Martínez.", "For eight thirty, please."], correctIndex: 2, explanation: "What time = qué hora. La respuesta es una hora." }
       ]
     },
 
     "x4-a-a2-doctor": {
       lessonId: "x4-a-a2-doctor", level: "A2", track: "Inglés práctico", topic: "health", skill: "use", tipo: "practica",
-      title: "En el consultorio: explicar qué te pasa", xpReward: 40, mascotState: "explaining", nextLessonId: "x4-a-a2-weekend-past",
+      title: "En el consultorio: explicar qué te pasa", xpReward: 40, mascotState: "explaining", nextLessonId: "x3-a2-grammar-adverbs-freq",
       explanation: {
         body: "Para decir qué te pasa: I have a headache / a sore throat / a fever / a cough. Para decir qué te duele, la parte del cuerpo va primero: My back hurts. Desde cuándo: It started two days ago, o I've had it since Monday. Para la medicina: Take one pill twice a day (dos veces al día).",
         examples: [
@@ -406,20 +408,20 @@ window.VESPER_EXPANSION4_A = (function () {
       exercises: [
         { type: "multiple_choice", question: "\"Me duele la espalda.\" ¿Cómo lo dices?", options: ["I have hurt back.", "My back hurts.", "It hurts me the back."], correctIndex: 1, explanation: "La parte del cuerpo va primero: My back hurts." },
         { type: "multiple_choice", question: "Completa: \"I have ___ fever.\"", options: ["a", "the", "(nada)"], correctIndex: 0, explanation: "Se dice a fever, igual que a cough o a headache." },
-        { type: "multiple_choice", question: "El doctor pregunta: \"When did it start?\" ¿Qué respondes?", options: ["Since three days.", "For three days ago.", "Three days ago."], correctIndex: 2, explanation: "ago = hace: three days ago = hace tres días." },
+        { type: "find_error", question: "Encuentra el error.", segments: ["My ", { u: "headache" }, " ", { u: "started" }, " ", { u: "since" }, " three days ago."], correctIndex: 2, correction: "quita since: It started three days ago.", explanation: "Con ago no va since: three days ago. since va con un momento (since Monday)." },
         { type: "multiple_choice", question: "La receta dice: \"Take one pill twice a day.\" ¿Cuántas pastillas tomas al día?", options: ["Una", "Dos", "Tres"], correctIndex: 1, explanation: "twice a day = dos veces al día, una pastilla cada vez." },
         { type: "word_order", words: ["penicillin", "allergic", "I'm", "to"], correctOrder: ["I'm", "allergic", "to", "penicillin"], hint: "Soy alérgico a la penicilina." },
         { type: "multiple_choice", question: "Tu hijo tiene tos. ¿Qué le dices al doctor?", options: ["My son has a cough.", "My son is cough.", "My son have a cough."], correctIndex: 0, explanation: "My son = he, así que has. Y a cough lleva a." },
-        { type: "multiple_choice", question: "\"sore throat\" es…", options: ["dolor de oído", "dolor de muelas", "dolor de garganta"], correctIndex: 2, explanation: "throat = garganta. Dolor de muelas = toothache; de oído = earache." },
+        { type: "matching", instruction: "Une cada malestar con su significado.", pairs: [ { l: "headache", r: "dolor de cabeza" }, { l: "sore throat", r: "dolor de garganta" }, { l: "cough", r: "tos" }, { l: "fever", r: "fiebre" } ], explanation: "I have a headache / a sore throat / a cough / a fever." },
         { type: "word_order", words: ["bad", "I", "a", "headache", "have"], correctOrder: ["I", "have", "a", "bad", "headache"], hint: "Tengo un dolor de cabeza fuerte." },
-        { type: "multiple_choice", question: "El doctor dice: \"You need a prescription for this medicine.\" ¿Qué necesitas?", options: ["Una receta médica", "Una cita nueva", "Un seguro de viaje"], correctIndex: 0, explanation: "prescription = receta médica." },
-        { type: "multiple_choice", question: "Tienes fiebre desde el lunes y sigues así. ¿Cuál es correcto?", options: ["I have a fever for Monday.", "I've had a fever since Monday.", "I am having fever since the Monday."], correctIndex: 1, explanation: "Algo que empezó antes y sigue hoy: I've had... since + momento." }
+        { type: "multiple_choice", question: "El doctor dice: \"You need a prescription for this medicine.\" ¿Qué necesitas?", options: ["Una cita nueva", "Un seguro de viaje", "Una receta médica"], correctIndex: 2, explanation: "prescription = receta médica." },
+        { type: "multiple_choice", question: "Tienes fiebre desde el lunes y sigues así. ¿Cuál es correcto?", options: ["I have a fever for Monday.", "I am having fever since the Monday.", "I've had a fever since Monday."], correctIndex: 2, explanation: "Algo que empezó antes y sigue hoy: I've had... since + momento." }
       ]
     },
 
     "x4-a-a2-weekend-past": {
       lessonId: "x4-a-a2-weekend-past", level: "A2", track: "Inglés práctico", topic: "social", skill: "use", tipo: "aprende",
-      title: "Contar tu fin de semana", xpReward: 44, mascotState: "explaining", nextLessonId: "x4-a-a2-compare-products",
+      title: "Contar tu fin de semana", xpReward: 44, mascotState: "explaining", nextLessonId: "x4-a-a2-whatsapp-plans",
       explanation: {
         body: "El lunes la pregunta clásica es \"How was your weekend?\". Contesta corto (It was great / OK / boring) y después cuenta qué hiciste en pasado: verbos regulares con -ed (visited, watched, stayed) e irregulares de memoria (went, had, saw, ate). Para preguntar usa did + verbo normal: What did you do? Did you go out? Negativo: I didn't go out.",
         examples: [
@@ -468,18 +470,18 @@ window.VESPER_EXPANSION4_A = (function () {
         { type: "multiple_choice", question: "Completa: \"On Saturday I ___ to the movies.\"", options: ["goed", "go", "went"], correctIndex: 2, explanation: "go es irregular: su pasado es went." },
         { type: "multiple_choice", question: "Completa: \"Did you ___ tacos al pastor?\"", options: ["ate", "eat", "eating"], correctIndex: 1, explanation: "Después de did, el verbo va normal: eat." },
         { type: "word_order", words: ["on", "you", "did", "What", "Sunday", "do"], correctOrder: ["What", "did", "you", "do", "on", "Sunday"], hint: "¿Qué hiciste el domingo?" },
-        { type: "multiple_choice", question: "No hiciste nada interesante. ¿Qué dices?", options: ["Nothing special. I stayed home.", "Nothing special. I stay home yesterday.", "I didn't nothing, I was in home."], correctIndex: 0, explanation: "Nothing special + pasado: I stayed home." },
-        { type: "multiple_choice", question: "¿Cuál es el pasado de see?", options: ["seen", "seed", "saw"], correctIndex: 2, explanation: "see → saw (I saw a movie). seen se usa con have: I have seen." },
+        { type: "multiple_choice", question: "No hiciste nada interesante. ¿Qué dices?", options: ["Nothing special. I stay home yesterday.", "I didn't nothing, I was in home.", "Nothing special. I stayed home."], correctIndex: 2, explanation: "Nothing special + pasado: I stayed home." },
+        { type: "fill_blank", sentence: "On Sunday we ___ a movie at home. (see)", answers: ["saw"], hint: "Pasado de see", explanation: "see es irregular: see → saw." },
         { type: "multiple_choice", question: "\"I stayed home and relaxed.\" significa…", options: ["Me quedé en casa y limpié.", "Me quedé en casa y descansé.", "Estoy en casa descansando."], correctIndex: 1, explanation: "stayed = me quedé; relaxed = descansé." },
         { type: "word_order", words: ["Friday", "go", "I", "on", "out", "didn't"], correctOrder: ["I", "didn't", "go", "out", "on", "Friday"], hint: "No salí el viernes." },
         { type: "multiple_choice", question: "Tu amiga dice: \"I went to a concert on Saturday.\" ¿Qué respondes para seguir la plática?", options: ["Sounds fun! Who did you go with?", "Sounds fun! Who you went with?", "Fun sound! With who you go there?"], correctIndex: 0, explanation: "Pregunta en pasado con did + verbo normal: Who did you go with?" },
-        { type: "multiple_choice", question: "¿Cuál oración está bien?", options: ["We have a party at my sister's house last night.", "We haved a party at my sister's house.", "We had a party at my sister's house."], correctIndex: 2, explanation: "have es irregular: su pasado es had." }
+        { type: "find_error", question: "Encuentra el error.", segments: ["We ", { u: "have" }, " a party at ", { u: "my sister's" }, " house ", { u: "last night" }, "."], correctIndex: 0, correction: "had (pasado de have)", explanation: "last night pide pasado: have → had." }
       ]
     },
 
     "x4-a-a2-compare-products": {
       lessonId: "x4-a-a2-compare-products", level: "A2", track: "Inglés práctico", topic: "shopping", skill: "use", tipo: "practica",
-      title: "Comparar productos al comprar", xpReward: 40, mascotState: "explaining", nextLessonId: "x4-a-a2-whatsapp-plans",
+      title: "Comparar productos al comprar", xpReward: 40, mascotState: "explaining", nextLessonId: "use-a2-prepositions",
       explanation: {
         body: "Para comparar dos cosas: adjetivo corto + -er + than (This phone is cheaper than that one) o more + adjetivo largo + than (more expensive than). Para el número uno: the cheapest / the most expensive. Irregulares: good → better → the best; bad → worse → the worst. Para no repetir el producto: this one, that one, the black one.",
         examples: [
@@ -517,21 +519,21 @@ window.VESPER_EXPANSION4_A = (function () {
       },
       exercises: [
         { type: "multiple_choice", question: "Completa: \"This TV is ___ than that one.\" (más barata)", options: ["cheaper", "more cheap", "cheapest"], correctIndex: 0, explanation: "cheap es corto: cheaper than." },
-        { type: "multiple_choice", question: "Completa: \"These shoes are ___ comfortable than my old ones.\"", options: ["than", "more", "most"], correctIndex: 1, explanation: "comfortable es largo: more comfortable than." },
-        { type: "multiple_choice", question: "¿Cuál es correcto?", options: ["This camera is gooder than the other one.", "This camera is more better than the other one.", "This camera is better than the other one."], correctIndex: 2, explanation: "good → better. Nunca \"more better\" ni \"gooder\"." },
+        { type: "fill_blank", sentence: "These shoes are ___ comfortable than my old ones.", answers: ["more"], hint: "Adjetivo largo + than", explanation: "Adjetivos largos: more + adjetivo + than (more comfortable than)." },
+        { type: "find_error", question: "Encuentra el error.", segments: ["This camera is ", { u: "more better" }, " ", { u: "than" }, " ", { u: "the other one" }, "."], correctIndex: 0, correction: "better (good → better, sin more)", explanation: "good → better: no lleva more ni -er." },
         { type: "word_order", words: ["have", "one", "you", "a", "Do", "cheaper"], correctOrder: ["Do", "you", "have", "a", "cheaper", "one"], hint: "¿Tiene uno más barato?" },
         { type: "multiple_choice", question: "Quieres el mismo modelo, pero en negro. ¿Qué preguntas?", options: ["Do you have it in black?", "Do you have it of black?", "Have you black it, please?"], correctIndex: 0, explanation: "Colores con in: in black, in red." },
         { type: "multiple_choice", question: "Completa: \"It's the ___ phone in the store.\" (el mejor)", options: ["goodest", "best", "better"], correctIndex: 1, explanation: "good → better → the best." },
         { type: "multiple_choice", question: "Ya decidiste. ¿Qué le dices al vendedor?", options: ["I take it this.", "I will to take this one.", "I'll take this one."], correctIndex: 2, explanation: "I'll take this one. = Me llevo este." },
         { type: "word_order", words: ["for", "Which", "lighter", "is", "traveling", "one"], correctOrder: ["Which", "one", "is", "lighter", "for", "traveling"], hint: "¿Cuál es más ligero para viajar?" },
-        { type: "multiple_choice", question: "Lees una reseña: \"The red blender is more expensive, but it's stronger and quieter.\" ¿Qué ventaja tiene la licuadora roja?", options: ["Es más fuerte y hace menos ruido", "Es más barata que las otras", "Es más pequeña y más ligera"], correctIndex: 0, explanation: "stronger = más fuerte; quieter = más silenciosa. Pero es más cara." },
+        { type: "multiple_choice", question: "Lees una reseña: \"The red blender is more expensive, but it's stronger and quieter.\" ¿Qué ventaja tiene la licuadora roja?", options: ["Es más barata que las otras", "Es más pequeña y más ligera", "Es más fuerte y hace menos ruido"], correctIndex: 2, explanation: "stronger = más fuerte; quieter = más silenciosa. Pero es más cara." },
         { type: "multiple_choice", question: "\"It's a little too expensive.\" significa…", options: ["Es un poco más caro que el otro.", "Está un poco caro para mí.", "Es el más caro de todos."], correctIndex: 1, explanation: "too = demasiado: cuesta más de lo que quieres pagar." }
       ]
     },
 
     "x4-a-a2-whatsapp-plans": {
       lessonId: "x4-a-a2-whatsapp-plans", level: "A2", track: "Inglés práctico", topic: "social", skill: "use", tipo: "practica",
-      title: "Mensajes y planes por WhatsApp", xpReward: 40, mascotState: "explaining", nextLessonId: null,
+      title: "Mensajes y planes por WhatsApp", xpReward: 40, mascotState: "explaining", nextLessonId: "lvl-a2-vocab-routines",
       explanation: {
         body: "Los planes por mensaje son cortos. Para invitar: Are you free on Friday? / Do you want to...? Para planes ya decididos: be going to (I'm going to visit my mom) o el presente continuo (I'm working on Saturday). Si vas tarde: Running late, sorry! I'm on my way. Abreviaturas solo con amigos: u = you, pls = please, thx = thanks, btw = por cierto, ASAP = lo antes posible.",
         examples: [
@@ -571,25 +573,43 @@ window.VESPER_EXPANSION4_A = (function () {
       exercises: [
         { type: "multiple_choice", question: "Un amigo escribe: \"Are u free on Fri?\" ¿Qué te pregunta?", options: ["Si estás libre el viernes", "Si trabajas gratis el viernes", "Si te gustan los viernes"], correctIndex: 0, explanation: "u = you, Fri = Friday. free = libre, sin planes." },
         { type: "multiple_choice", question: "Vas tarde a la cita. ¿Qué escribes?", options: ["I'm late running, sorry! I'm in my way.", "Sorry, I go late, I'm in the way now.", "Running late, sorry! I'm on my way."], correctIndex: 2, explanation: "Running late = voy tarde. I'm on my way = voy en camino." },
-        { type: "multiple_choice", question: "\"btw\" significa…", options: ["nos vemos", "por cierto", "lo antes posible"], correctIndex: 1, explanation: "btw = by the way = por cierto. ASAP = lo antes posible." },
+        { type: "matching", instruction: "Une cada abreviatura con su significado.", pairs: [ { l: "btw", r: "por cierto" }, { l: "ASAP", r: "lo antes posible" }, { l: "thx", r: "gracias" }, { l: "pls", r: "por favor" } ], explanation: "btw = by the way · ASAP = as soon as possible · thx = thanks · pls = please. Solo con amigos." },
         { type: "word_order", words: ["Saturday", "free", "you", "night", "Are", "on"], correctOrder: ["Are", "you", "free", "on", "Saturday", "night"], hint: "¿Estás libre el sábado en la noche?" },
         { type: "multiple_choice", question: "Completa: \"I can't on Sunday. I ___ my parents in Toluca.\" (ya está planeado)", options: ["am visiting", "visited", "was visit"], correctIndex: 0, explanation: "Un plan ya decidido: presente continuo, I'm visiting." },
         { type: "multiple_choice", question: "Tu jefa te pide un reporte por mensaje. ¿Cuál es la mejor respuesta?", options: ["k", "thx!! will send it asap, np, ttyl lol :)", "Thank you, I'll send it as soon as possible."], correctIndex: 2, explanation: "Con tu jefa o con clientes, escribe completo y sin abreviaturas." },
         { type: "word_order", words: ["there", "going", "I'm", "eight", "be", "to", "at"], correctOrder: ["I'm", "going", "to", "be", "there", "at", "eight"], hint: "Voy a estar ahí a las ocho." },
         { type: "multiple_choice", question: "Tu amiga escribe: \"Let me know if you can come.\" ¿Qué quiere?", options: ["Que la dejes en paz un rato", "Que le avises si puedes ir", "Que le digas cómo llegar"], correctIndex: 1, explanation: "Let me know = avísame." },
-        { type: "multiple_choice", question: "Quieres proponer un plan. ¿Qué escribes?", options: ["Do you want to get tacos after work?", "Do you want get tacos after work?", "You want to getting tacos after work?"], correctIndex: 0, explanation: "Do you want to + verbo normal?" },
-        { type: "multiple_choice", question: "Recibes: \"See you there!\" ¿Qué significa?", options: ["¡Mira hacia allá!", "¡Te veo desde aquí!", "¡Nos vemos allá!"], correctIndex: 2, explanation: "See you there! = ¡Nos vemos allá!" }
+        { type: "multiple_choice", question: "Quieres proponer un plan. ¿Qué escribes?", options: ["Do you want get tacos after work?", "Do you want to get tacos after work?", "You want to getting tacos after work?"], correctIndex: 1, explanation: "Do you want to + verbo normal?" },
+        { type: "true_false", statement: "\"See you there!\" means \"¡Nos vemos allá!\".", answer: true, explanation: "See you there! = ¡Nos vemos allá! Lo dices cuando ya quedaron en un lugar." }
       ]
     }
 
   };
 
-  /* Orden: A1 primero (5), después A2 (5). La progresión real dentro de
-     cada mundo la calcula vesper_path.js por destreza ("use"). */
+  /* Orden de fusión: A1 primero (5), después A2 (5). El lugar de cada una
+     en el mapa lo da PLACE. */
   var ORDER = [
     /* A1 */ "x4-a-a1-spell-name", "x4-a-a1-cafe-order", "x4-a-a1-time-appointments", "x4-a-a1-routine", "x4-a-a1-shop-prices",
     /* A2 */ "x4-a-a2-reservation", "x4-a-a2-doctor", "x4-a-a2-weekend-past", "x4-a-a2-compare-products", "x4-a-a2-whatsapp-plans"
   ];
+
+  /* Dónde entra cada lección en VESPER_LESSONS_ORDER. El mapa (vesper_path.js)
+     muestra cada mundo por destreza en el orden del ORDER, y cada lección se
+     abre al completar la anterior de su escalera (nivel + destreza). Por eso
+     cada una va después (o antes) de una lección concreta, por id. Si ese id
+     no existe, va al final, como antes. */
+  var PLACE = {
+    "x4-a-a1-spell-name":       { before: "act-a1-daily-routine" },  // lo primero que se dice en inglés: abre la escalera de Uso A1
+    "x4-a-a1-cafe-order":       { after: "act-a1-food" },  // practica lo de «En la cafetería: pedir algo»
+    "x4-a-a1-time-appointments": { after: "act-a1-daily-routine" },  // la hora, justo después de «Rutina diaria»
+    "x4-a-a1-routine":          { after: "x4-a-a1-time-appointments" },  // practica la rutina con horas
+    "x4-a-a1-shop-prices":      { after: "x4-a-a1-cafe-order" },  // de pagar el café a pagar en la tienda
+    "x4-a-a2-reservation":      { after: "use-a2-prepositions" },  // reservar por teléfono, después de «Llamar por teléfono»
+    "x4-a-a2-doctor":           { after: "x4-a-a2-reservation" },  // pedir cita y explicar qué te pasa
+    "x4-a-a2-weekend-past":     { after: "x3-a2-use-restaurant" },  // contar el fin de semana pasado…
+    "x4-a-a2-compare-products": { after: "act-a2-shopping" },  // practica lo de «Compras»
+    "x4-a-a2-whatsapp-plans":   { after: "x4-a-a2-weekend-past" }  // …y planear el próximo
+  };
 
   /* Fusiona estas lecciones en el catálogo principal (VESPER_LESSONS). */
   function merge(targetL, targetOrder) {
@@ -597,7 +617,11 @@ window.VESPER_EXPANSION4_A = (function () {
     targetOrder = targetOrder || (window.VESPER_LESSONS_ORDER = window.VESPER_LESSONS_ORDER || []);
     ORDER.forEach(function (id) {
       if (!targetL[id]) { targetL[id] = L[id]; }
-      if (targetOrder.indexOf(id) < 0) targetOrder.push(id);
+      if (targetOrder.indexOf(id) >= 0) return;
+      var p = PLACE[id] || {}, at = -1;
+      if (p.after && targetOrder.indexOf(p.after) >= 0) at = targetOrder.indexOf(p.after) + 1;
+      else if (p.before && targetOrder.indexOf(p.before) >= 0) at = targetOrder.indexOf(p.before);
+      if (at < 0) targetOrder.push(id); else targetOrder.splice(at, 0, id);
     });
     return { L: targetL, order: targetOrder };
   }
