@@ -813,6 +813,32 @@
   function mePlay(img, pel, act) {
     clipPlay(meActor, img, meSrc(pel, act), meSrc(pel, act === "fall" ? "down" : "idle"), ME_CLIP_MS[act] || 1500);
   }
+  /* Reacciones del gordito del mapa (su pelaje) en las pantallas de resultado:
+     complete/perfect = lección superada, oops = no alcanzó el mínimo, sleepy =
+     sin vidas. Clips de Grok sobre verde → _scripts/map_walk/key_react.py →
+     assets/images/mascot/react/<pelaje>_<reacción>.webp; se reproducen UNA vez
+     y se quedan en el último cuadro. Con «reducir movimiento», o si el WebP
+     falla, queda la mascota de siempre. Va por blob (clipPlay explica por qué)
+     para que la segunda vez en la misma página vuelva a empezar. */
+  var REACT_KINDS = { complete: 1, perfect: 1, oops: 1, sleepy: 1 };
+  function reactSrc(kind) { return "assets/images/mascot/react/" + (currentLook().pelaje || "classic") + "_" + kind + ".webp"; }
+  function reactPreload(kinds) {
+    if (reduceMotion()) return;
+    clipPreload(kinds.map(reactSrc));
+  }
+  function catReact(kind, state, line) {
+    if (reduceMotion() || !REACT_KINDS[kind]) return mascot(state, line);
+    var src = reactSrc(kind), blob = clipBlobs[src], url = src;
+    if (blob && blob !== "pending") url = URL.createObjectURL(blob);
+    else clipPreload([src]);
+    return '<div class="vesper-mascot cat-react" data-kind="' + kind + '">'
+      + '<img class="cr-img" src="' + url + '" alt="" decoding="async" data-state="' + esc(state) + '" data-line="' + esc(line || "") + '"'
+      + ' onerror="window.__vreactFallback(this)">'
+      + (line ? '<div class="vc-bubble">' + esc(line) + '</div>' : '') + '</div>';
+  }
+  window.__vreactFallback = function (img) {
+    try { img.closest(".cat-react").outerHTML = mascot(img.getAttribute("data-state"), img.getAttribute("data-line")); } catch (e) {}
+  };
   /* anim=true: el duelo y la portada VS usan el reposo animado; el mapa no */
   function bossPortrait(lv, anim) {
     var src = BOSS_PORTRAIT[lv];
@@ -5004,6 +5030,12 @@
     var total = lesson.exercises.length;
     var pct = 22 + Math.round(58 * (exIdx / total));
     var ex = lesson.exercises[exIdx];
+    /* en el último ejercicio ya se baja el festejo (~150 KB, luego queda en
+       caché), para que arranque en cuanto salga la pantalla; el de «perfecta»
+       solo si todavía no hay errores */
+    if (exIdx === total - 1 && !lesson.isBoss && !lesson.isExam) {
+      reactPreload(results.indexOf(false) === -1 ? ["complete", "perfect"] : ["complete"]);
+    }
     if (ex.type === "multiple_choice") renderMCQ(ex, pct, total);
     else if (ex.type === "word_order") renderWordOrder(ex, pct, total);
     else if (ex.type === "true_false") renderTrueFalse(ex, pct, total);
@@ -5397,7 +5429,7 @@
     var mins = Math.max(1, Math.ceil(secs / 60));
     var cost = 50, canBuy = E && E.gems() >= cost;
     show('<div class="wrap">' + topbar(86) + '<div class="card center">'
-      + mascot("incorrect", "Te quedaste sin vidas. Recupera fuerzas y vuelve.")
+      + catReact("sleepy", "incorrect", "Te quedaste sin vidas. Recupera fuerzas y vuelve.")
       + '<div class="flame">' + ic('heartBroken') + '</div>'
       + '<h1>Sin vidas</h1>'
       + '<p class="muted">Una vida nueva en ~' + mins + ' min &middot; ' + ic('gem') + ' ' + (E ? E.gems() : 0) + '</p>'
@@ -6139,7 +6171,7 @@
           : (perfect ? T("¡Lección perfecta!", "Perfect lesson!") : T("¡Lección completada!", "Lesson complete!")));
     var cheer = perfect ? T("Ni un solo error. Brillas.", "Not a single mistake. You shine.") : T("Un paso más en tu camino.", "One more step on your path.");
     show('<div class="wrap lc-done">' + topbar(100) + '<div class="card center">'
-      + mascot((perfect || (lesson.isReview && pct >= 80)) ? "milestone" : "correct", cheer)
+      + catReact(perfect ? "perfect" : "complete", (perfect || (lesson.isReview && pct >= 80)) ? "milestone" : "correct", cheer)
       + '<h1 class="lc-title">' + head + '</h1>'
       + statTiles(earnedXp, pct)
       + (comboBonus > 0 ? '<div class="xp-bonus">' + ic('flame') + ' +' + comboBonus + T(' XP por ', ' XP for ') + maxCombo + T(' seguidas', ' in a row') + '</div>' : '')
@@ -6171,7 +6203,7 @@
   function renderRetry(correct, total, pct) {
     sfx("fail");
     show('<div class="wrap lc-done">' + topbar(86) + '<div class="card center">'
-      + mascot("incorrect", T("¡Casi! Repasa y vuelve a intentarlo.", "Almost! Review it and try again."))
+      + catReact("oops", "incorrect", T("¡Casi! Repasa y vuelve a intentarlo.", "Almost! Review it and try again."))
       + '<h1 class="lc-title">' + T('Te faltó poco', 'So close') + '</h1>'
       + statTiles(null, pct)
       + '<p class="muted">' + correct + T(' de ', ' of ') + total + T(' correctos &middot; necesitas ', ' correct &middot; you need ') + PASS_PCT + T('% para continuar', '% to continue') + '</p>'
