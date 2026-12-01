@@ -3915,7 +3915,7 @@
     var g = built.levels[selLevel], t = WORLD_THEME[selLevel] || {};
     var C = VESPER_MAPIL.camino(selLevel), D = C.dir;
     var pr = PATH.levelProgress(selLevel, built);
-    var bm = bossMeta(selLevel), nextLv = PATH.LEVELS[PATH.LEVELS.indexOf(selLevel) + 1];
+    var bm = bossMeta(selLevel);
     var passed = !!(P && P.bossPassed && P.bossPassed(selLevel));
     var pj = currentLook(), sit = SIT_ART[pj.pelaje] || SIT_ART.classic;
     var anyDone = Object.keys(built.completed || {}).length > 0;
@@ -3985,25 +3985,25 @@
         txt = '<span class="cv-paso__t">Mini-reto: ' + esc(meta0.label || "") + '</span><span class="cv-paso__m">' + (rsc != null ? 'Tu mejor: ' + rsc + '&nbsp;%' : 'Repaso de la destreza') + '</span>' + link;
         lv += '--lado:45px;';
       } else {
-        var l = L[s.id] || {}, stt = PATH.status(s.id, built), skl = (PATH.SKILLS[s.sk] || {}).label || "";
+        var l = L[s.id] || {}, stt = PATH.status(s.id, built);
         var sc = PATH.getScore(s.id);
         lv += '--hw:' + hbw + 'px;--hh:' + Math.max(48, hh) + 'px;--lado:' + Math.round(hbw / 2 + 14) + 'px;';
         if (stt === "completed") {
           cls += " cv-paso--hecho";
           btn = '<button class="cv-hito" type="button" data-p data-go="' + esc(s.id) + '" aria-label="' + esc((l.title || s.id) + ", completada" + (sc != null ? ", " + sc + " por ciento" : "") + ". Repetir") + '">'
             + cvImg(hito, D) + '<span class="cv-sello cv-sello--ok" aria-hidden="true">' + CV_ICN.chk + '</span></button>';
-          txt = '<span class="cv-paso__t">' + esc(l.title || s.id) + '</span><span class="cv-paso__m">' + esc(skl) + (sc != null ? ' &middot; ' + sc + '&nbsp;%' : '') + '</span>' + link;
+          txt = '<span class="cv-paso__t">' + esc(l.title || s.id) + '</span>' + link;
         } else if (stt === "open") {
           /* abierta: la primera de otra destreza, o una ya hecha cuyo contenido se renovó (rev) */
           var renov = !!built.completed[s.id];
           cls += " cv-paso--abierto";
           btn = '<button class="cv-hito" type="button" data-p data-go="' + esc(s.id) + '" aria-label="' + esc((l.title || s.id) + (renov ? ", renovada: repítela" : ", abierta")) + '">' + cvImg(hito, D) + '</button>';
-          txt = '<span class="cv-paso__t">' + esc(l.title || s.id) + '</span><span class="cv-paso__m">' + esc(skl) + (renov ? ' &middot; renovada' : ' &middot; abierta') + '</span>' + link;
+          txt = '<span class="cv-paso__t">' + esc(l.title || s.id) + '</span>' + link;
         } else {
           cls += " cv-paso--cerrado";
           btn = '<button class="cv-hito" type="button" data-p data-locked="1" aria-disabled="true" aria-label="' + esc((l.title || s.id) + ". Se abre al terminar la anterior") + '">'
             + cvImg(hito, D) + '<span class="cv-sello cv-sello--no" aria-hidden="true">' + CV_ICN.lock + '</span></button>';
-          txt = '<span class="cv-paso__t">' + esc(l.title || s.id) + '</span><span class="cv-paso__m">' + esc(skl) + '</span>' + link;
+          txt = '<span class="cv-paso__t">' + esc(l.title || s.id) + '</span>' + link;
         }
       }
       return '<li class="' + cls + (izq ? ' cv-paso--izq' : '') + '" style="' + lv + '">' + btn
@@ -4020,17 +4020,15 @@
       items += stopHtml(s, r, link);
     });
     if (cur >= 0) {
-      var sc0 = seq[cur], l0 = L[sc0.id] || {}, n0 = l0.exercises ? l0.exercises.length : 0, sk0 = (PATH.SKILLS[sc0.sk] || {}).label || "";
+      var sc0 = seq[cur], l0 = L[sc0.id] || {};
       var lz = C.luz, lh = lz[3], lw = Math.round(lh * lz[1] / lz[2]), lbw = Math.max(72, lw);
-      var meta = (sk0 ? esc(sk0) + ' &middot; ' : '') + n0 + '&nbsp;ejercicio' + (n0 === 1 ? '' : 's') + ' &middot; unos&nbsp;' + Math.max(2, Math.round(n0 * 0.7)) + '&nbsp;min &middot; <b>+' + (l0.xpReward || 0) + '&nbsp;XP</b>';
       aquiId = sc0.id;
       items += '<li class="cv-paso cv-paso--aqui" style="--x:27;--iw:' + lw + 'px;--lado:' + Math.round(Math.max(lw, 48) / 2 + 14) + 'px">'
         + catHtml()
         + '<button class="cv-luz" type="button" id="cvLuz" data-p data-aqui data-go="' + esc(sc0.id) + '" aria-label="' + esc((anyDone ? "Continuar: " : "Empezar: ") + (l0.title || sc0.id)) + '"'
         + ' style="--bw:' + lbw + 'px;--bh:' + lh + 'px;--hx:' + Math.round((lbw - lw) / 2 + lz[4] * lw) + 'px;--hy:' + Math.round(lz[5] * lh) + 'px"><i></i>' + cvImg(lz, D) + cartel + '</button>'
         + '<div class="cv-paso__tx"><button class="cv-paso__go" type="button" data-go="' + esc(sc0.id) + '" tabindex="-1" aria-hidden="true">'
-        + '<span class="cv-mano">Toca ' + esc(lz[6]) + '</span>'
-        + '<span class="cv-paso__t">' + esc(l0.title || sc0.id) + '</span><span class="cv-paso__m">' + meta + '</span></button></div></li>';
+        + '<span class="cv-paso__t">' + esc(l0.title || sc0.id) + '</span></button></div></li>';
     }
     /* MAPA CLARO: la parada que viene después de la de hoy lleva «Sigue», y
        las casitas de Vocabulario y la Forja van DESPUÉS de ella: entre las dos
@@ -4048,16 +4046,13 @@
     /* el Guardián: siempre se puede enfrentar (PATH.bossUnlocked); vencerlo abre el mundo siguiente */
     var bAqui = cur < 0, bid = "boss:" + selLevel;
     var bAria = bm.name + (passed ? ", guardián vencido. Repetir el examen." : ", examen del mundo disponible. Véncelo para abrir el siguiente nivel (no hace falta terminar las lecciones).");
-    var bMeta = passed ? 'Vencido &middot; repítelo cuando quieras'
-      : ((nextLv && WORLD_THEME[nextLv] ? 'El Duelo que abre ' + esc(WORLD_SHORT[nextLv] || WORLD_THEME[nextLv].worldName) : 'El último Duelo') + ' &middot; necesitas ' + bm.pass + '&nbsp;%');
     items += '<li class="cv-paso cv-paso--jefe' + (bAqui ? ' is-aqui' : '') + (passed ? ' is-vencido' : '') + '" style="--x:50">'
       + '<span class="cv-jefe__ancla">' + (bAqui ? catHtml() : '')
       + '<button class="cv-jefe" type="button" data-p' + (bAqui ? ' data-aqui id="cvLuz"' : '') + ' data-go="' + bid + '" aria-label="' + esc(bAria) + '">'
       + (bAqui ? '<i></i>' : '')
       + '<img src="' + (BOSS_PORTRAIT[selLevel] || BOSS_AVATAR) + '" width="512" height="512" alt="" loading="lazy" decoding="async">'
       + (passed ? '<span class="cv-sello cv-sello--ok" aria-hidden="true">' + CV_ICN.chk + '</span>' : '') + (bAqui ? cartel : '') + '</button></span>'
-      + (bAqui ? '<span class="cv-mano">' + (passed ? '¡Mundo completo!' : 'Te espera el Guardián') + '</span>' : '')
-      + '<span class="cv-paso__t">' + esc(bm.name) + '</span><span class="cv-paso__m">' + bMeta + '</span></li>';
+      + '<span class="cv-paso__t">' + esc(bm.name) + '</span></li>';
     if (bAqui) aquiId = bid;
     /* mundo terminado: el Guardián es la parada de hoy; las casitas van después, sin alargar el sendero */
     if (cur < 0) items += casitasHtml(selLevel, C, false);
@@ -4098,7 +4093,7 @@
         + '<span class="cv-casa__dib"><img src="' + C.dir + p[0] + '.webp" width="' + w + '" height="' + h + '" alt="" loading="lazy" decoding="async"' + (p[4] ? ' class="gira"' : '') + '>'
         + '<span class="cv-casa__sena" aria-hidden="true"><img src="' + sena + '" width="40" height="40" alt="" loading="lazy" decoding="async"></span>'
         + (aviso ? '<span class="cv-aviso cv-casa__aviso" aria-hidden="true">' + aviso + '</span>' : '') + '</span>'
-        + '<span class="cv-casa__t">' + nombre + '</span><span class="cv-casa__m">' + sub + '</span></button>';
+        + '<span class="cv-casa__t">' + nombre + '</span></button>';
     }
     /* un paso invisible al centro: el sendero pasa ENTRE las dos casas
        (después del Guardián no hay sendero que alargar) */
@@ -4112,10 +4107,9 @@
   function refreshCasaForja() {
     var FJ = window.VESPER_FORJA, c = document.querySelector(".cv-casa--forja");
     if (!FJ || !c) return;
-    var due = FJ.dueCount(), dib = c.querySelector(".cv-casa__dib"), av = c.querySelector(".cv-casa__aviso"), m = c.querySelector(".cv-casa__m");
+    var due = FJ.dueCount(), dib = c.querySelector(".cv-casa__dib"), av = c.querySelector(".cv-casa__aviso");
     if (due > 0 && !av && dib) { av = document.createElement("span"); av.className = "cv-aviso cv-casa__aviso"; av.setAttribute("aria-hidden", "true"); dib.appendChild(av); }
     if (av) { if (due > 0) av.textContent = due > 99 ? "99+" : String(due); else av.remove(); }
-    if (m) m.textContent = due > 0 ? due + " por repasar" : "Práctica sin final";
     c.setAttribute("aria-label", "La Forja: práctica sin final" + (due ? ", " + due + " pendientes" : ""));
   }
   function cvSuelo(C) {
@@ -4138,14 +4132,20 @@
     }).join("");
     var d = densData()[selLevel], hasDen = !!(d && d.branches && d.branches.length);
     var FJ = window.VESPER_FORJA, due = FJ ? FJ.dueCount() : 0;
-    var mas = '<li><button class="cv-fila" type="button" id="cvBuscar">' + CV_ICN.search + '<span><b>Buscar lecciones</b><small>Por título, tema o nivel</small></span></button></li>';
-    if (hasDen) mas += '<li><button class="cv-fila" type="button" data-cv-drawer="vocab">' + CV_ICN.vocab + '<span><b>Vocabulario</b><small>' + esc(d.name) + '</small></span></button></li>';
-    mas += '<li><button class="cv-fila" type="button" data-cv-drawer="forja"><span class="cv-fila__art"><img src="' + TAB_ART.forja + '" alt="" decoding="async" onerror="this.outerHTML=window.__vforjaGlyph"></span><span><b>La Forja</b><small>Práctica sin final</small></span>'
+    /* «Más»: cada fila lleva el mismo medallón redondo que cuelga de las
+       casitas del mapa. Vocabulario y la Forja con su dibujo; el resto con su
+       ícono dorado dentro, para que ninguna se vea más pobre que otra. */
+    function med(ic) { return '<span class="cv-med" aria-hidden="true">' + ic + '</span>'; }
+    function medArt(src, glyph) { return '<span class="cv-med cv-med--art" aria-hidden="true"><img src="' + src + '" alt="" decoding="async" onerror="this.outerHTML=' + glyph + '"></span>'; }
+    var mas = '<li><button class="cv-fila" type="button" id="cvBuscar">' + med(CV_ICN.search) + '<span><b>Buscar lecciones</b></span></button></li>';
+    if (hasDen) mas += '<li><button class="cv-fila" type="button" data-cv-drawer="vocab">' + medArt("assets/images/vocab/den_" + selLevel.toLowerCase() + ".webp", "window.__vvocabGlyph") + '<span><b>Vocabulario</b></span></button></li>';
+    mas += '<li><button class="cv-fila" type="button" data-cv-drawer="forja">' + medArt(TAB_ART.forja, "window.__vforjaGlyph") + '<span><b>La Forja</b></span>'
       + (due ? '<span class="cv-fila__fin"><span class="cv-aviso">' + (due > 99 ? "99+" : due) + '</span></span>' : '') + '</button></li>';
-    if ((st.xp || 0) > 0) mas += '<li><button class="cv-fila" type="button" data-cv-drawer="liga">' + LIGA_GLYPH + '<span><b>Liga semanal</b><small>Tu puesto de la semana</small></span></button></li>';
-    mas += '<li><a class="cv-fila" href="configuracion.html#apariencia">' + CV_ICN.brush + '<span><b>Vestir a Vesper</b><small>Pelaje y accesorios</small></span></a></li>'
-      + '<li><button class="cv-fila" type="button" id="cvTour">' + CV_ICN.compass + '<span><b>¿Cómo funciona el mapa?</b><small>Te lo enseño en un minuto</small></span></button></li>'
-      + '<li><a class="cv-fila" href="configuracion.html">' + CV_ICN.sliders + '<span><b>Ajustes</b></span></a></li>';
+    if ((st.xp || 0) > 0) mas += '<li><button class="cv-fila" type="button" data-cv-drawer="liga">' + med(LIGA_GLYPH) + '<span><b>Liga semanal</b></span></button></li>';
+    mas += '<li><a class="cv-fila" href="configuracion.html#apariencia">' + med(CV_ICN.brush) + '<span><b>Vestir a Vesper</b></span></a></li>'
+      + '<li><button class="cv-fila" type="button" id="cvTour">' + med(CV_ICN.compass) + '<span><b>¿Cómo funciona el mapa?</b></span></button></li>'
+      + '<li><a class="cv-fila" href="configuracion.html">' + med(CV_ICN.sliders) + '<span><b>Ajustes</b></span></a></li>';
+    window.__vvocabGlyph = CV_ICN.vocab;
     function sheet(id, title, body) {
       return '<dialog class="cv-hoja" id="' + id + '" aria-labelledby="' + id + 'T"><div class="cv-hoja__asa" aria-hidden="true"></div>'
         + '<div class="cv-hoja__cab"><h2 id="' + id + 'T">' + title + '</h2><button class="cv-hoja__x" type="button" data-cv-close aria-label="Cerrar">' + CV_ICN.x + '</button></div>'
