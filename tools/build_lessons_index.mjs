@@ -87,7 +87,9 @@ export function buildIndex(root = ROOT) {
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  const text = buildIndex();
+  let text;
+  try { text = buildIndex(); }
+  catch (e) { console.error(`✗ ${e.message}`); process.exit(1); }   /* mensaje limpio, sin la pila */
   const path = join(ROOT, OUT);
   if (process.argv.includes("--check")) {
     const cur = existsSync(path) ? readFileSync(path, "utf8").replace(/\r\n/g, "\n") : "";

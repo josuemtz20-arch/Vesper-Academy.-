@@ -1014,7 +1014,9 @@
     var il = !pxOn() && ilOn() && !!line;
     var src = (il && window.VESPER_MAPIL) ? VESPER_MAPIL.banner(lv) : th.file;
     return '<figure class="lw-plate' + (il ? ' is-illus' : '') + '" style="' + worldVars(th) + '">'
-      + '<img class="lw-plate__img" src="' + src + '" alt="" width="1376" height="590" decoding="async" fetchpriority="high">'
+      + '<img class="lw-plate__img" src="' + src + '"'
+      + ((il && BANNER_800[lv]) ? ' srcset="' + BANNER_800[lv] + ' 800w, ' + src + ' 1376w" sizes="(min-width: 760px) 688px, 100vw"' : '')
+      + ' alt="" width="1376" height="590" decoding="async" fetchpriority="high">'
       + '<figcaption class="lw-plate__tx"><span class="lw-ey">' + (EN_UI_LEVELS[lv] ? 'World ' : 'Mundo ') + n + ' &middot; ' + lv + '</span>'
       + '<span class="lw-nm">' + esc(th.worldName) + '</span></figcaption></figure>'
       + ((il && line) ? '<p class="lw-plate__say">' + esc(line) + '</p>' : '');
@@ -4041,7 +4043,7 @@
     var sh = WORLD_SHORT[selLevel] || t.worldName || selLevel;
     var pct = Math.max(3, pr.pct);
     var header = '<header class="cv-mundo">'
-      + '<div class="cv-mundo__fondo" aria-hidden="true"><img class="cv-mundo__art" id="cvArte" src="' + C.banner + '" width="1376" height="590" alt="" decoding="async" fetchpriority="high"></div>'
+      + '<div class="cv-mundo__fondo" aria-hidden="true"><img class="cv-mundo__art" id="cvArte" src="' + C.banner + '"' + (BANNER_800[selLevel] ? ' srcset="' + BANNER_800[selLevel] + ' 800w, ' + C.banner + ' 1376w" sizes="100vw"' : '') + ' width="1376" height="590" alt="" decoding="async" fetchpriority="high"></div>'
       + '<div class="cv-mundo__in">'
       + '<div class="cv-hud">' + hud + '</div>'
       + '<div class="cv-hola"><p class="cv-saludo">' + esc(nm ? "¡Hola, " + nm + "!" : "¡Hola!") + CV_ICN.pen + '</p>'
@@ -4202,8 +4204,8 @@
     /* un paso invisible al centro: el sendero pasa ENTRE las dos casas
        (después del Guardián no hay sendero que alargar) */
     var h = enSendero ? '<li class="cv-pueblo"><span class="cv-pueblo__paso" data-p aria-hidden="true"></span>' : '<li class="cv-pueblo cv-pueblo--fin">';
-    if (hasDen) h += casa("vocab", cs.vocab, "assets/images/vocab/den_" + selLevel.toLowerCase() + ".webp", "Vocabulario", esc(d.name || "Tarjetas por temas"), "Vocabulario: " + (d.name || "tarjetas por temas"), "");
-    h += casa("forja", cs.forja, TAB_ART.forja, "La Forja", due ? due + " por repasar" : "Práctica sin final",
+    if (hasDen) h += casa("vocab", cs.vocab, (DEN_EMBLEM_SM[selLevel] || "assets/images/vocab/den_" + selLevel.toLowerCase() + ".webp"), "Vocabulario", esc(d.name || "Tarjetas por temas"), "Vocabulario: " + (d.name || "tarjetas por temas"), "");
+    h += casa("forja", cs.forja, TAB_ART.forjaSm, "La Forja", due ? due + " por repasar" : "Práctica sin final",
       "La Forja: práctica sin final" + (due ? ", " + due + " pendientes" : ""), due ? (due > 99 ? "99+" : String(due)) : "");
     return h + '</li>';
   }
@@ -4242,8 +4244,8 @@
     function med(ic) { return '<span class="cv-med" aria-hidden="true">' + ic + '</span>'; }
     function medArt(src, glyph) { return '<span class="cv-med cv-med--art" aria-hidden="true"><img src="' + src + '" alt="" decoding="async" onerror="this.outerHTML=' + glyph + '"></span>'; }
     var mas = '<li><button class="cv-fila" type="button" id="cvBuscar">' + med(CV_ICN.search) + '<span><b>Buscar lecciones</b></span></button></li>';
-    if (hasDen) mas += '<li><button class="cv-fila" type="button" data-cv-drawer="vocab">' + medArt("assets/images/vocab/den_" + selLevel.toLowerCase() + ".webp", "window.__vvocabGlyph") + '<span><b>Vocabulario</b></span></button></li>';
-    mas += '<li><button class="cv-fila" type="button" data-cv-drawer="forja">' + medArt(TAB_ART.forja, "window.__vforjaGlyph") + '<span><b>La Forja</b></span>'
+    if (hasDen) mas += '<li><button class="cv-fila" type="button" data-cv-drawer="vocab">' + medArt((DEN_EMBLEM_SM[selLevel] || "assets/images/vocab/den_" + selLevel.toLowerCase() + ".webp"), "window.__vvocabGlyph") + '<span><b>Vocabulario</b></span></button></li>';
+    mas += '<li><button class="cv-fila" type="button" data-cv-drawer="forja">' + medArt(TAB_ART.forjaSm, "window.__vforjaGlyph") + '<span><b>La Forja</b></span>'
       + (due ? '<span class="cv-fila__fin"><span class="cv-aviso">' + (due > 99 ? "99+" : due) + '</span></span>' : '') + '</button></li>';
     if ((st.xp || 0) > 0) mas += '<li><button class="cv-fila" type="button" data-cv-drawer="liga">' + med(LIGA_GLYPH) + '<span><b>Liga semanal</b></span></button></li>';
     mas += '<li><a class="cv-fila" href="configuracion.html#apariencia">' + med(CV_ICN.brush) + '<span><b>Vestir a Vesper</b></span></a></li>'
