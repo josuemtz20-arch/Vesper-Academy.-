@@ -13,7 +13,8 @@
  *        -> {pages, ver, vk, u, e, s}. Valida la sesión (Identity Toolkit),
  *           aplica la MISMA regla que firestore.rules para studentbooks/
  *           (alumno con el libro en `books` o sin `books`, profesor, admin) y
- *           firma un permiso de BOOK_TTL_S atado a ese libro y esa versión.
+ *           firma un permiso de BOOK_TTL_S (30 min) atado a ese libro y esa
+ *           versión. El permiso se revisa ANTES de leer nada de R2.
  *           Si `ver` no coincide con la de R2 responde 409 ("stale"): el libro
  *           se volvió a publicar en Firestore y R2 aún no, y la carcasa usa
  *           Firestore como antes.
@@ -32,9 +33,13 @@
 "use strict";
 
 import { saAccessToken, fsBase, lookupUser } from "./exam_grader.js";
+import { getIdentityDoc, cleanEmail } from "./identity.js";
 
 const FOUNDER = "josuemtz20@gmail.com";   // igual que bootstrapAdmin() en las reglas
-const BOOK_TTL_S = 2 * 3600;              // permiso firmado: 2 horas (decisión 2026-11-20)
+/* permiso firmado: 30 min (2026-11-30; antes 2 h). Una baja o revocación deja
+   de valer en media hora; si caduca a mitad de lectura, la carcasa lee esa
+   página de Firestore como siempre (fsNet). */
+const BOOK_TTL_S = 30 * 60;
 const ID_RE = /^[a-z0-9_]{1,64}$/;
 const VK_RE = /^[0-9A-Za-z]{1,64}$/;
 const MAX_PAGES = 1000;
@@ -73,13 +78,9 @@ function safeEqual(a, b) {
 
 /* ---------- permiso: espejo de studentbooks/ en firestore.rules ----------
  *   studentBookAllowed(id) || isTeacherUser() || isAdmin()
- * Se lee en ese orden (los alumnos son la mayoría): casi siempre 1 lectura. */
-async function getDocFields(token, path) {
-  const r = await fetch(fsBase() + "/" + path, { headers: { Authorization: "Bearer " + token } });
-  if (r.status === 404) return null;
-  if (!r.ok) throw new Error(path.split("/")[0] + " " + r.status);
-  return (await r.json()).fields || {};
-}
+ * Se lee en ese orden (los alumnos son la mayoría): casi siempre 1 lectura.
+ * getIdentityDoc (identity.js) exige correo estricto, que la respuesta sea
+ * ESE documento (j.name) y que no esté revocado; si no, null = sin acceso. */
 
 export function studentAllows(fields, id) {
   if (!fields) return false;
@@ -88,7 +89,8 @@ export function studentAllows(fields, id) {
   return vals.some((v) => v && v.stringValue === id);
 }
 
-async function bookAllowed(env, email, id) {
+export async function bookAllowed(env, email, id) {
+  if (!cleanEmail(email) || cleanEmail(email) !== email) return false;
   if (email === FOUNDER) return true;
   if (isDev(env)) {
     /* local: BOOK_DEV_ACCESS = {"correo": ["libro", ...] | "*" | "teacher"} */
@@ -98,10 +100,9 @@ async function bookAllowed(env, email, id) {
     return a === "*" || a === "teacher" || (Array.isArray(a) && a.indexOf(id) !== -1);
   }
   const token = await saAccessToken(env);
-  const enc = encodeURIComponent(email);
-  if (studentAllows(await getDocFields(token, "students/" + enc), id)) return true;
-  if (await getDocFields(token, "teachers/" + enc)) return true;
-  const role = await getDocFields(token, "roles/" + enc);
+  if (studentAllows(await getIdentityDoc(fsBase(), token, "students", email, ["books"]), id)) return true;
+  if (await getIdentityDoc(fsBase(), token, "teachers", email, [])) return true;
+  const role = await getIdentityDoc(fsBase(), token, "roles", email, ["role"]);
   return !!(role && role.role && role.role.stringValue === "admin");
 }
 
@@ -121,6 +122,12 @@ export async function handleBookOpen(body, env, rate, limitOf) {
   if (!user) return [401, { error: "Sesión inválida o caducada.", code: "auth" }];
   if (!user.verified || !user.email) return [403, { error: "Correo sin verificar.", code: "unverified" }];
 
+  /* permiso ANTES de mirar R2 (2026-11-30): si no, 404/409 frente a 403
+     decía a cualquiera qué libros existen y en qué versión */
+  if (!(await bookAllowed(env, user.email, id))) {
+    return [403, { error: "Tu cuenta no tiene acceso a este libro.", code: "forbidden" }];
+  }
+
   const metaObj = await env.BOOKS.get("books/" + id + "/meta.json");
   if (!metaObj) return [404, { error: "Este libro aún no está en el almacén nuevo.", code: "no_r2" }];
   let meta;
@@ -130,10 +137,6 @@ export async function handleBookOpen(body, env, rate, limitOf) {
   if (!pages || pages > MAX_PAGES || !VK_RE.test(vk)) return [500, { error: "Meta dañada.", code: "bad_meta" }];
   if (body.ver && String(body.ver) !== String(meta.ver)) {
     return [409, { error: "El libro cambió y el almacén nuevo aún no.", code: "stale" }];
-  }
-
-  if (!(await bookAllowed(env, user.email, id))) {
-    return [403, { error: "Tu cuenta no tiene acceso a este libro.", code: "forbidden" }];
   }
 
   const e = Math.floor(Date.now() / 1000) + BOOK_TTL_S;
@@ -174,6 +177,7 @@ export async function handleBookPage(url, env) {
  * R2: docs/{kind}/{id}/meta.json {ver, vk, bytes} + docs/{kind}/{id}/{vk}.html
  * ============================================================ */
 async function teacherOrAdmin(env, email) {
+  if (!cleanEmail(email) || cleanEmail(email) !== email) return false;
   if (email === FOUNDER) return true;
   if (isDev(env)) {
     let m = {};
@@ -181,9 +185,8 @@ async function teacherOrAdmin(env, email) {
     return m[email] === "teacher";
   }
   const token = await saAccessToken(env);
-  const enc = encodeURIComponent(email);
-  if (await getDocFields(token, "teachers/" + enc)) return true;
-  const role = await getDocFields(token, "roles/" + enc);
+  if (await getIdentityDoc(fsBase(), token, "teachers", email, [])) return true;
+  const role = await getIdentityDoc(fsBase(), token, "roles", email, ["role"]);
   return !!(role && role.role && role.role.stringValue === "admin");
 }
 
@@ -200,6 +203,10 @@ export async function handleDocGet(body, env, rate, limitOf) {
   if (!user) return [401, { error: "Sesión inválida o caducada.", code: "auth" }];
   if (!user.verified || !user.email) return [403, { error: "Correo sin verificar.", code: "unverified" }];
 
+  /* permiso antes de leer la meta de R2 o comparar `ver` (ver /book/open) */
+  const allowed = kind === "manual" ? await teacherOrAdmin(env, user.email) : await bookAllowed(env, user.email, id);
+  if (!allowed) return [403, { error: "Tu cuenta no tiene acceso.", code: "forbidden" }];
+
   const dir = "docs/" + kind + "/" + id + "/";
   const metaObj = await env.BOOKS.get(dir + "meta.json");
   if (!metaObj) return [404, { error: "Aún no está en el almacén nuevo.", code: "no_r2" }];
@@ -210,9 +217,6 @@ export async function handleDocGet(body, env, rate, limitOf) {
   if (!body.ver || String(body.ver) !== String(meta.ver)) {
     return [409, { error: "El documento cambió y el almacén nuevo aún no.", code: "stale" }];
   }
-
-  const allowed = kind === "manual" ? await teacherOrAdmin(env, user.email) : await bookAllowed(env, user.email, id);
-  if (!allowed) return [403, { error: "Tu cuenta no tiene acceso.", code: "forbidden" }];
 
   const obj = await env.BOOKS.get(dir + vk + ".html");
   if (!obj) return [404, { error: "Falta el archivo.", code: "no_r2" }];

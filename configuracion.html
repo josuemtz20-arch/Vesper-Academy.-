@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <!-- CSP: generada por _scripts/apply_csp.py (edita alli, no aqui) -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com https://challenges.cloudflare.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://vesper-academy.firebaseapp.com https://patient-feather-4364.josuemtz20.workers.dev https://formsubmit.co https://challenges.cloudflare.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com; frame-src 'self' https://vesper-academy.firebaseapp.com https://www.youtube.com https://www.youtube-nocookie.com https://challenges.cloudflare.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://formsubmit.co; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com https://challenges.cloudflare.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://vesper-academy.firebaseapp.com https://patient-feather-4364.josuemtz20.workers.dev https://challenges.cloudflare.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com; frame-src 'self' https://vesper-academy.firebaseapp.com https://www.youtube.com https://www.youtube-nocookie.com https://challenges.cloudflare.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Configuración · Vesper Academy</title>
@@ -149,6 +149,8 @@
 <script src="vesper_style.js"></script>
 <script src="vesper_app_mode.js"></script>
 <script src="vesper_prefs.js"></script>
+<!-- en publicPages (sin puerta): solo para preguntar al Worker si las vidas son ilimitadas -->
+<script src="vesper_auth.js"></script>
 </head>
 <body>
 <main class="wrap">
@@ -338,13 +340,19 @@
   <!-- ===== MODO DESAFÍO Y TIENDA ===== -->
   <section class="card" aria-labelledby="h-challenge">
     <div class="sec-h"><span class="em" data-ic="swords"></span><h2 id="h-challenge">Modo desafío y tienda</h2><span class="sec-tag sec-tag--app">Ajuste de la app</span></div>
-    <div class="field">
+    <!-- El interruptor solo se monta para inscritos, profesores y staff (lo
+         dice el Worker vía vesper_economy.js). Los demás ven la explicación. -->
+    <div class="field" id="lives-field">
+      <span class="label" style="margin:0">Vidas
+        <span class="hint">Tienes 5 corazones; cada fallo resta uno. Recuperas uno cada 30 minutos o los recargas con gemas en la tienda.</span></span>
+    </div>
+    <template id="tpl-challenge">
       <div class="row" style="justify-content:space-between">
         <span class="label" id="lab-challenge" style="margin:0">Modo desafío (vidas)
-          <span class="hint">Cada fallo resta un corazón; al quedarte sin vidas, esperas o las recargas con gemas. Apagado = reintentos infinitos, sin presión.</span></span>
+          <span class="hint">Cada fallo resta un corazón; al quedarte sin vidas, esperas o las recargas con gemas. Apagado = reintentos infinitos, sin presión (incluido en tu inscripción).</span></span>
         <button class="switch" id="sw-challenge" role="switch" aria-checked="false" aria-labelledby="lab-challenge"></button>
       </div>
-    </div>
+    </template>
     <div class="field">
       <div class="row" style="justify-content:space-between;align-items:center">
         <span class="label" style="margin:0">Tus gemas
@@ -378,8 +386,8 @@
 <script src="vesper_opticons.js"></script>
 <script src="vesper_economy.js"></script>
 <script src="vesper_sfx.js"></script>
-<!-- solo para el filtro del alias (aliasProblem); sin vesper_auth.js no conecta nada -->
-<script src="vesper_league_cloud.js"></script>
+<!-- solo para el filtro del alias (aliasProblem): data-solo-filtro evita que se conecte a la liga -->
+<script src="vesper_league_cloud.js" data-solo-filtro="1"></script>
 <script>
 /* rellena los iconos SVG de marca en los encabezados de sección (sin emojis) */
 (function () {
@@ -667,14 +675,24 @@
   /* ---------- modo desafío (vidas) + gemas ---------- */
   (function () {
     var E = window.VESPER_ECONOMY; if (!E) return;
-    var sw = $("sw-challenge");
-    if (sw) {
+    var field = $("lives-field"), tpl = $("tpl-challenge"), plain = field ? field.innerHTML : "";
+    function paintLives() {
+      if (!field || !tpl) return;
+      var can = !!(E.canToggleLives && E.canToggleLives());
+      var sw = $("sw-challenge");
+      if (!can) { if (sw) field.innerHTML = plain; return; }
+      if (sw) { setSwitch(sw, E.livesActive()); return; }
+      field.innerHTML = "";
+      field.appendChild(tpl.content.cloneNode(true));
+      sw = $("sw-challenge");
       setSwitch(sw, E.livesActive());
       sw.addEventListener("click", function () {
         var on = sw.getAttribute("aria-checked") !== "true";
-        setSwitch(sw, on); E.setChallenge(on); flash();
+        E.setChallenge(on); setSwitch(sw, E.livesActive()); flash();
       });
     }
+    paintLives();
+    window.addEventListener("vesper:entitlements", paintLives);
     var gc = $("gem-count"); if (gc) gc.innerHTML = (window.VESPER_ICN ? '<span class="gi">' + VESPER_ICN.gem + '</span>' : '') + E.gems();
   })();
 

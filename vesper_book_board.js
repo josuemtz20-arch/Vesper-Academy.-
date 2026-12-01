@@ -74,6 +74,10 @@
 
   /* ── almacenamiento ─────────────────────────────────────────────── */
   function key() { return "vesper_book_notes:" + state.bookId; }
+  // Lo guardado puede venir editado a mano: un color solo pasa si es #hex.
+  var HEX_RE = /^#[0-9a-f]{3,8}$/i;
+  function safeColor(v, def) { return (typeof v === "string" && HEX_RE.test(v)) ? v : def; }
+  function num(v) { v = +v; return isFinite(v) ? v : 0; }
   function load() {
     try {
       var raw = localStorage.getItem(key());
@@ -782,15 +786,15 @@
     // La primera linea se apoya en el punto tocado: se sube una linea.
     el.style.setProperty("margin-top", "-1.08em", "important");
     var s = el.__vbbEd.style;
-    s.setProperty("color", t.c || "#1e5fa8", "important");
+    s.setProperty("color", safeColor(t.c, "#1e5fa8"), "important");
     s.setProperty("font-size", fs, "important");
     s.setProperty("font-family", f.css, "important");
     s.setProperty("font-weight", t.b ? "700" : "500", "important");
     s.setProperty("font-style", t.i ? "italic" : "normal", "important");
     var deco = (t.u ? "underline " : "") + (t.st ? "line-through" : "");
     s.setProperty("text-decoration", deco.trim() || "none", "important");
-    s.setProperty("text-align", t.al || "left", "important");
-    s.setProperty("background-color", t.hl || "transparent", "important");
+    s.setProperty("text-align", /^(left|center|right)$/.test(t.al) ? t.al : "left", "important");
+    s.setProperty("background-color", safeColor(t.hl, "transparent"), "important");
     if (f.g) loadFonts();
   }
   function removeText(layer, t, el) {
@@ -1080,8 +1084,8 @@
   // flecha no se deforman cuando la forma es alargada.
   function layoutShape(layer, el) {
     var s = el.__vbbShape, W = layer.w || 1, H = layer.h || 1;
-    var k = W / REF_W, sw = Math.max(1.2, (s.sw || 4) * k * .9), c = s.c || "#1e5fa8";
-    var bx, by, bw, bh, d = "", fillHit = false, extra = "";
+    var k = W / REF_W, sw = Math.max(1.2, num(s.sw || 4) * k * .9), c = safeColor(s.c, "#1e5fa8");
+    var bx, by, bw, bh, d = "", fillHit = false;
     if (isLine(s.k)) {
       bx = Math.min(s.x1, s.x2); by = Math.min(s.y1, s.y2);
       bw = Math.abs(s.x2 - s.x1); bh = Math.abs(s.y2 - s.y1);
@@ -1127,11 +1131,16 @@
     var ns = "http://www.w3.org/2000/svg";
     var g = document.createElementNS(ns, "svg");
     g.setAttribute("aria-hidden", "true");
-    g.innerHTML =
-      '<path d="' + d + '" fill="' + fill + '" fill-opacity=".22" stroke="' + c + '" stroke-width="' + sw +
-        '" stroke-linecap="round" stroke-linejoin="round"/>' + extra +
-      '<path class="vbb-hitp' + (fillHit ? " vbb-fillhit" : "") + '" d="' + d +
-        '" fill="transparent" stroke="transparent" stroke-width="' + Math.max(16, sw + 12) + '"/>';
+    // createElementNS + setAttribute: ningun dato guardado se interpreta como marcado
+    function path(attrs) {
+      var p = document.createElementNS(ns, "path");
+      for (var a in attrs) p.setAttribute(a, String(attrs[a]));
+      g.appendChild(p);
+    }
+    path({ d:d, fill:fill, "fill-opacity":".22", stroke:c, "stroke-width":sw,
+           "stroke-linecap":"round", "stroke-linejoin":"round" });
+    path({ "class":"vbb-hitp" + (fillHit ? " vbb-fillhit" : ""), d:d,
+           fill:"transparent", stroke:"transparent", "stroke-width":Math.max(16, sw + 12) });
     el.insertBefore(g, el.firstChild);
   }
 

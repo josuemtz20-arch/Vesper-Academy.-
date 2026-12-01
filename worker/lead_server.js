@@ -23,6 +23,7 @@
 "use strict";
 
 import { saAccessToken, fsBase } from "./exam_grader.js";
+import { verifyTurnstile, TURNSTILE_REQUIRED } from "./turnstile.js";
 
 export const LEAD_RATE_DEFAULTS = {
   /* por IP. Un salón que termina el diagnóstico al mismo tiempo comparte IP:
@@ -131,10 +132,12 @@ const TOO_FAST = (rl) => [429, { error: "Demasiados envíos desde tu red. Intén
 
 /* `rate(key, perMin, perDay)` es el contador por IP (strictRate con la IP);
  * `rateRaw` el mismo contador sin IP (para el tope global). */
-async function write(env, rate, rateRaw, limitOf, what, col, doc) {
+async function write(env, rate, rateRaw, limitOf, what, col, doc, human) {
   const P = what === "lead" ? "RL_LEAD" : "RL_REPORT";
   const rl = await rate(what, limitOf(P + "_PER_MIN"), limitOf(P + "_PER_DAY"));
   if (!rl.ok) return TOO_FAST(rl);
+  /* antes del tope global: un bot sin reto no gasta el cupo de todos */
+  if (human && !(await human())) return TURNSTILE_REQUIRED;
   const g = await rateRaw(what + "-global", 0, limitOf(P + "_GLOBAL_PER_DAY"));
   if (!g.ok) return [429, { error: "Hoy ya no se reciben más envíos. Inténtalo mañana.", code: "rate_limited", retryAfter: g.retryAfter || 3600 }];
   if (!env.FIREBASE_SA) {
@@ -149,17 +152,40 @@ async function write(env, rate, rateRaw, limitOf, what, col, doc) {
   return [200, { ok: true }];
 }
 
-export async function handleLead(path, body, env, rate, rateRaw, limitOf) {
+/* Turnstile (2026-11-30): `turnstileToken` en el cuerpo (contrato). En
+ * /report/ai también vale la sesión firmada del chat (`session`), que chat.html
+ * y entrevista.html ya tienen tras su reto. Esos dos campos se quitan antes
+ * de validar la forma (cleanLead no acepta claves desconocidas).
+ * `opts` = { ip, sessionOk(session) -> Promise<bool> }. El reto va DESPUÉS
+ * del contador por IP (dentro de write) para no gastar siteverify en ruido. */
+function splitAuth(body) {
+  const b = Object.assign({}, body);
+  const auth = { turnstileToken: b.turnstileToken, session: b.session };
+  delete b.turnstileToken; delete b.session;
+  return [b, auth];
+}
+
+async function humanOk(env, auth, opts, allowSession) {
+  if (allowSession && opts && opts.sessionOk && auth.session) {
+    try { if (await opts.sessionOk(auth.session)) return true; } catch (e) { /* cae al token */ }
+  }
+  return verifyTurnstile(env, auth.turnstileToken, opts && opts.ip);
+}
+
+export async function handleLead(path, body, env, rate, rateRaw, limitOf, opts) {
   const ts = new Date().toISOString();
+  const [clean, auth] = splitAuth(body);
   if (path === "/lead/placement") {
-    const rec = cleanLead(body);
+    const rec = cleanLead(clean);
     if (!rec) return [400, { error: "Datos del resultado inválidos.", code: "bad_lead" }];
-    return write(env, rate, rateRaw, limitOf, "lead", "placement_results", leadDoc(rec, ts));
+    return write(env, rate, rateRaw, limitOf, "lead", "placement_results", leadDoc(rec, ts),
+      () => humanOk(env, auth, opts, false));
   }
   if (path === "/report/ai") {
-    const rec = cleanReport(body);
+    const rec = cleanReport(clean);
     if (!rec) return [400, { error: "Reporte inválido.", code: "bad_report" }];
-    return write(env, rate, rateRaw, limitOf, "report", "app_events", reportDoc(rec, ts));
+    return write(env, rate, rateRaw, limitOf, "report", "app_events", reportDoc(rec, ts),
+      () => humanOk(env, auth, opts, true));
   }
   return [404, { error: "No existe." }];
 }

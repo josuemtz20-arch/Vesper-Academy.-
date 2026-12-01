@@ -5265,8 +5265,12 @@
       /* idToken como en finish; si no hay sesión o falla, se arranca sin token (anónimo) */
       var R = window.VESPER_RESULTS, tk;
       try { tk = (R && R.idToken) ? R.idToken() : Promise.resolve(null); } catch (e) { tk = Promise.resolve(null); }
-      var p = Promise.resolve(tk).catch(function () { return null; }).then(function (tok) {
+      /* Turnstile frena a los bots que cosechan el banco; sin clave da "" y sigue igual */
+      var ts = (window.VesperTurnstile && window.VesperTurnstile.token) ? window.VesperTurnstile.token() : Promise.resolve("");
+      var p = Promise.all([Promise.resolve(tk).catch(function () { return null; }), ts]).then(function (v) {
+        var tok = v[0];
         return examPost("start", {
+          turnstileToken: v[1] || undefined,
           kind: lesson.examKind, level: lesson.isBoss ? lesson.bossLevel : lesson.examLevel,
           version: window.VESPER_EXAM_VERSION || "",
           ids: lesson.exercises.map(function (e) { return e.id; }),
@@ -5346,8 +5350,13 @@
       var label = btn.innerHTML;
       btn.disabled = true; btn.textContent = T("Calificando…", "Checking…");
       var fb = byId("fb"); if (fb) fb.innerHTML = "";
+      /* el Worker exige el idToken del dueño si el intento se abrió con sesión */
       examAttempt().then(function (att) {
-        return examPost("answer", { attemptId: att, id: ex.id, response: resp });
+        var R = window.VESPER_RESULTS, tk;
+        try { tk = (R && R.idToken) ? R.idToken() : null; } catch (e) { tk = null; }
+        return Promise.resolve(tk).catch(function () { return null; }).then(function (tok) {
+          return examPost("answer", { attemptId: att, id: ex.id, response: resp, idToken: tok || undefined });
+        });
       }).then(function (r) {
         ex._graded = true; ex._pending = false;
         btn.disabled = false; btn.innerHTML = label;
@@ -5582,7 +5591,8 @@
         else if (!wasOk && !lesson.isBoss) VESPER_SRS.record(lesson.lessonId, lesson.exercises[exIdx], { level: lesson.level });
       }
     } catch (e) {}
-    /* Vidas (modo desafío, opcional): un fallo resta corazón. */
+    /* Vidas: un fallo resta corazón. Obligatorias salvo para quien el Worker
+       deja apagarlas (inscritos, profesores, staff); ver vesper_economy.js. */
     var blocked = false;
     if (!wasOk && window.VESPER_ECONOMY && VESPER_ECONOMY.livesActive && VESPER_ECONOMY.livesActive()) {
       VESPER_ECONOMY.loseHeart();
@@ -5597,7 +5607,7 @@
   function resumeRun() {
     if (exIdx < lesson.exercises.length) renderExercise(); else renderFeedback();
   }
-  /* Pantalla "sin vidas" (solo en modo desafío). Recarga con gemas o espera. */
+  /* Pantalla "sin vidas". Recarga con gemas o espera. */
   function renderNoHearts() {
     var E = window.VESPER_ECONOMY;
     var secs = E ? E.secsToNextHeart() : 0;
@@ -5610,7 +5620,9 @@
       + '<p class="muted">Una vida nueva en ~' + mins + ' min &middot; ' + ic('gem') + ' ' + (E ? E.gems() : 0) + '</p>'
       + (canBuy ? '<button class="btn btn-gold" id="buyH">Recargar vidas (50 ' + ic('gem') + ')</button>' : '')
       + '<button class="btn btn-ghost" id="backHome">Salir al mapa</button>'
-      + '<p class="hint" style="margin-top:10px">Puedes desactivar el modo desafío en Configuración.</p>'
+      /* solo inscritos, profesores y staff pueden apagar las vidas (lo dice el Worker) */
+      + (E && E.canToggleLives && E.canToggleLives()
+          ? '<p class="hint" style="margin-top:10px">Puedes desactivar el modo desafío en Configuración.</p>' : '')
       + '</div></div>');
     var bh = byId("buyH");
     if (bh) bh.onclick = function () { var r = E.buy("hearts"); if (r.ok) resumeRun(); else toast2(r.msg); };
@@ -6553,7 +6565,7 @@
         examType: "exam", examId: "exam:" + lesson.examLevel, level: lesson.level,
         score: correct, total: total, percent: pct,
         threshold: pass, passed: passed, detail: detail || [],
-        cloud: !!cloud   /* con Worker, la nota de la nube la escribe él */
+        cloud: false   /* la nota de la nube la escribe el Worker; las reglas niegan examType "exam" desde aquí */
       });
     } catch (e) {}
     var SK_LABEL = enUI()
@@ -7258,7 +7270,7 @@
   /* el admin se conoce cuando Firebase resuelve la sesión, a veces DESPUÉS de
      pintar el mapa: si acaba de resultar admin, se repinta ya abierto */
   var adminSeen = false;
-  try { adminSeen = sessionStorage.getItem("vesper_is_admin") === "1"; } catch (e) {}
+  try { adminSeen = !!(window.VESPER_AUTH && window.VESPER_AUTH.isAdmin); } catch (e) {}
   window.addEventListener("vesper:auth", function (e) {
     if (!e.detail || !e.detail.isAdmin || adminSeen) return;
     adminSeen = true;

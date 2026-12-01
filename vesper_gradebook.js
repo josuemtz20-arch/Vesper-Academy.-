@@ -43,9 +43,9 @@
  *   MATRÍCULA: roster/{sid}.matricula y students/{correo}.matricula (formato
  *   VA<aa>-<nnnn>); la asigna portal_escuela.html; el alumno la ve vía
  *   vesper_profile (myMatricula()).
- * Reglas: daily_progress no valida campos; gradebook solo valida participacion/
- * examsGrade/lessonsGrade SI vienen en el nivel superior (cycles pasa). No hay
- * que republicar reglas para este modelo (revisado 2026-11-21 en firestore.rules).
+ * Reglas (2026-11-30): gradebook y daily_progress validan esquema, notas 0-100,
+ * updatedBy == correo del profesor, un ciclo por escritura y ciclos de periodos
+ * cerrados intocables para profesores. Si agregas un campo, agrégalo también en firestore.rules.
  *
  * DATOS VIEJOS (el curso empieza el 23 nov 2026: casi no hay). Se leen sin
  * romper y se convierten al leer (readDay); la próxima vez que el profe guarde

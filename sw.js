@@ -1,10 +1,10 @@
 /* ============================================================
    VESPER ACADEMY — Service Worker (Vesper Engine PWA)
    ------------------------------------------------------------
-   App offline-first para el Vesper Engine Y las lecciones gratis:
-   cachea ambos cascarones (HTML, datos, auth, mascota e iconos)
-   para que abran sin conexión. El resto del sitio (manuales,
-   audio, Firestore) sigue yendo siempre a la red.
+   App offline-first para las lecciones gratis: cachea su cascarón
+   (HTML, datos, auth, mascota e iconos) para que abra sin conexión.
+   El resto del sitio (Vesper Engine, manuales, libros, audio,
+   Firestore) va siempre a la red y no deja copia (ver cacheable()).
 
    CACHE_VERSION ya NO se sube a mano: el sufijo es el sha256 del contenido
    de CORE y lo reescribe `python _scripts/preflight.py --fix`, que ademas
@@ -14,11 +14,11 @@
    ============================================================ */
 "use strict";
 
-var CACHE_VERSION = "vesper-v116-965624e4";
+var CACHE_VERSION = "vesper-v116-64e54aa5";
 var CORE = [
-  /* Comunes. El Vesper Engine (herramienta del profesor) ya no se precarga
-     en el teléfono de cada alumno: se guarda la primera vez que el profesor
-     lo abre con red (ver la parte de navegaciones abajo) y desde ahí funciona sin conexión. */
+  /* Comunes. El Vesper Engine (herramienta del profesor) ni se precarga ni
+     se guarda al abrirlo (2026-11-30): las páginas y datos restringidos
+     nunca entran en la caché del dispositivo. */
   "vesper_cuenta.js",          /* registro por cuenta: primer script de cada página */
   "vesper_app_mode.js",
   "vesper_auth.js",
@@ -108,6 +108,16 @@ var CORE = [
   "assets/images/apple_touch_icon.png",
   "assets/images/favicon_32.png"
 ];
+
+var CORE_SET = {};
+CORE.forEach(function (p) { CORE_SET[p] = 1; });
+function cacheable(url) {
+  var scopePath = new URL(self.registration.scope).pathname;
+  var rel = url.pathname.indexOf(scopePath) === 0 ? url.pathname.slice(scopePath.length) : url.pathname.replace(/^\//, "");
+  try { rel = decodeURIComponent(rel); } catch (e) {}
+  if (CORE_SET[rel] === 1) return true;
+  return /^assets\/(images|css|fonts)\//.test(rel) && !/\.(json|js|html?)$/i.test(rel);
+}
 
 self.addEventListener("install", function (event) {
   event.waitUntil(
@@ -214,14 +224,7 @@ self.addEventListener("fetch", function (event) {
   /* Navegaciones (abrir la app): red primero, cae al cache. */
   if (req.mode === "navigate") {
     event.respondWith(
-      fetch(req).then(function (res) {
-        /* el motor del profesor: se guarda al abrirlo, para usarlo sin red */
-        if (res && res.ok && /\/vesper_engine\.html$/.test(url.pathname)) {
-          var copy = res.clone();
-          caches.open(CACHE_VERSION).then(function (c) { c.put("vesper_engine.html", copy); });
-        }
-        return res;
-      }).catch(function () {
+      fetch(req).catch(function () {
         /* La red falló: sin internet, o el sitio no responde (caído, DNS mal
            apuntado, certificado vencido: para fetch() es el mismo rechazo).
            Se sirve la copia guardada de ESA MISMA página y nada más.
@@ -238,6 +241,11 @@ self.addEventListener("fetch", function (event) {
     );
     return;
   }
+
+  /* Solo se guarda lo público: lo de CORE y las imágenes, estilos y
+     fuentes de assets/. Todo lo demás (datos de libros, exámenes, audio,
+     páginas de profesor o de pago) va siempre a la red y no deja copia. */
+  if (!cacheable(url)) return;
 
   /* Recursos del cascaron: cache primero, refresca en segundo plano. */
   event.respondWith(

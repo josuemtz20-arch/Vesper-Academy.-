@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <!-- CSP: generada por _scripts/apply_csp.py (edita alli, no aqui) -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com https://challenges.cloudflare.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://vesper-academy.firebaseapp.com https://patient-feather-4364.josuemtz20.workers.dev https://formsubmit.co https://challenges.cloudflare.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com; frame-src 'self' https://vesper-academy.firebaseapp.com https://www.youtube.com https://www.youtube-nocookie.com https://challenges.cloudflare.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://formsubmit.co; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com https://challenges.cloudflare.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://vesper-academy.firebaseapp.com https://patient-feather-4364.josuemtz20.workers.dev https://challenges.cloudflare.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com; frame-src 'self' https://vesper-academy.firebaseapp.com https://www.youtube.com https://www.youtube-nocookie.com https://challenges.cloudflare.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta charset="UTF-8">
 <link rel="icon" href="assets/images/favicon_32.png?v=3" type="image/png" sizes="32x32">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -104,33 +104,13 @@
     </div>
     <small>Esa herramienta vive <b>fuera</b> del repositorio público
       (la <code>.gitignore</code> mantiene privados los scripts de admin); pídesela al desarrollador
-      si no la tienes. El generador de abajo es solo el <b>respaldo legado</b>.</small>
+      si no la tienes.</small>
   </div>
 
-  <h2>Respaldo legado: código de aprobación (hash)</h2>
-  <p>Solo se usa si Firestore no responde: <code>vesper_auth.js</code> cae a la lista
-     <code>approvedEmailHashes</code>. Genera aquí el código de un correo para esa lista de respaldo.</p>
-  <div class="tool">
-    <label for="email">Correo de la persona (el mismo con el que se registró)</label>
-    <input type="email" id="email" placeholder="alumno@ejemplo.com">
-    <button id="go">Generar código de aprobación</button>
-    <div class="out" id="out">
-      <div class="hash" id="hash"></div>
-      <button id="copy" class="ghost">Copiar</button><span class="copied" id="copied">¡Copiado!</span>
-    </div>
-  </div>
-
-  <h2>Cómo usar el respaldo legado</h2>
-  <ol>
-    <li>Genera el código de aprobación del correo (arriba).</li>
-    <li>Abre <code>vesper_auth.js</code> y pega el código (entre comillas y con coma) dentro de la lista
-        <code>approvedEmailHashes</code>.</li>
-    <li>Sube el cambio (<code>git push</code>). En 1-2 minutos ese respaldo estará activo.</li>
-    <li>Para <b>revocar</b>, borra su línea de la lista y vuelve a subir.</li>
-  </ol>
-  <p class="muted-note">Nota: mientras Firestore responda, la allowlist manda; esta lista
-     solo entra en juego como red de seguridad. Lo normal es autorizar con <code>upload_manuals.py</code>
-     (arriba) y no tocar esta lista.</p>
+  <p class="muted-note">(2026-11-30) Se retiró el respaldo legado de hashes
+     (<code>approvedEmailHashes</code>): si Firestore no responde, el sitio muestra un error con
+     «Reintentar» en vez de abrir la página. Esta página solo la ven el admin y quien tenga
+     un rol en <code>roles/</code>.</p>
 
   <h2>Maestros en el portal</h2>
   <p>El <a href="portal_profesores.html">Portal del Profesor</a> y el Vesper Engine <b>ya no piden
@@ -143,31 +123,7 @@
     <div class="cmd"><code>python3 _scripts/upload_manuals.py remove-teacher maestro@correo.com</code></div>
   </div>
 
-  <div class="note">
-    <b>Privacidad:</b> en el sitio solo se publica el código (hash SHA-256), nunca el correo.
-    Nadie puede deducir el correo a partir del código.
-  </div>
 </main>
 
-<script>
-(function () {
-  "use strict";
-  var out = document.getElementById("out"), hashEl = document.getElementById("hash");
-  document.getElementById("go").onclick = function () {
-    var email = document.getElementById("email").value.trim();
-    if (!email || email.indexOf("@") === -1) { alert("Escribe un correo válido."); return; }
-    VesperAuth.emailHash(email).then(function (h) {
-      hashEl.textContent = '"' + h + '",';
-      out.classList.add("show");
-      document.getElementById("copied").style.display = "none";
-    });
-  };
-  document.getElementById("copy").onclick = function () {
-    navigator.clipboard.writeText(hashEl.textContent).then(function () {
-      document.getElementById("copied").style.display = "inline";
-    });
-  };
-})();
-</script>
 </body>
 </html>

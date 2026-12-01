@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <!-- CSP: generada por _scripts/apply_csp.py (edita alli, no aqui) -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com https://challenges.cloudflare.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://vesper-academy.firebaseapp.com https://patient-feather-4364.josuemtz20.workers.dev https://formsubmit.co https://challenges.cloudflare.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com; frame-src 'self' https://vesper-academy.firebaseapp.com https://www.youtube.com https://www.youtube-nocookie.com https://challenges.cloudflare.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://formsubmit.co; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com https://challenges.cloudflare.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://vesper-academy.firebaseapp.com https://patient-feather-4364.josuemtz20.workers.dev https://challenges.cloudflare.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com; frame-src 'self' https://vesper-academy.firebaseapp.com https://www.youtube.com https://www.youtube-nocookie.com https://challenges.cloudflare.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <!-- CSP: generada por _scripts/apply_csp.py (edita alli, no aqui) -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -74,7 +74,7 @@
     <ul>
       <li>Tu cuenta de acceso (correo y contraseña).</li>
       <li>Tu progreso guardado en la nube: racha, XP, lecciones, mundos desbloqueados, la Forja, tu repaso de errores, gemas y lo que escribiste en tus libros.</li>
-      <li>Tu nombre en la liga semanal (se reemplaza por «—»).</li>
+      <li>Tus entradas en la liga semanal (se borran de todas las semanas).</li>
       <li>El progreso de esta cuenta guardado en este dispositivo.</li>
       <li>Si lo marcas abajo, también todo lo demás de Vesper en este dispositivo: preferencias, el progreso sin cuenta y el de otras cuentas.</li>
     </ul>
@@ -108,31 +108,23 @@
   var box = document.getElementById("d-msg");
   function show(kind, text) { box.className = "msg show " + kind; box.textContent = text; }
 
+  var NEUTRA = "No pudimos continuar con ese correo y esa contraseña. Revísalos; si no la recuerdas, usa «¿Olvidaste tu contraseña?» en la página de acceso.";
   var ERRORES = {
-    "auth/invalid-credential": "Correo o contraseña incorrectos.",
-    "auth/wrong-password": "Correo o contraseña incorrectos.",
-    "auth/user-not-found": "No existe ninguna cuenta con ese correo.",
+    /* misma frase neutra que login.html: no dice qué correos tienen cuenta */
+    "auth/invalid-credential": NEUTRA,
+    "auth/wrong-password": NEUTRA,
+    "auth/user-not-found": NEUTRA,
+    "auth/user-disabled": NEUTRA,
     "auth/invalid-email": "El correo no es válido.",
     "auth/too-many-requests": "Demasiados intentos. Espera unos minutos e inténtalo de nuevo.",
     "auth/network-request-failed": "Sin conexión con el servidor. Comprueba tu internet.",
     "auth/requires-recent-login": "Por seguridad, vuelve a escribir tu contraseña e inténtalo de nuevo."
   };
 
-  /* Mismo patrón REST que vesper_sync.js / vesper_league_cloud.js */
+  /* Mismo patrón REST que vesper_sync.js */
   var CFG = VesperAuth.config;
   var BASE = "https://firestore.googleapis.com/v1/projects/" + CFG.firebase.projectId +
              "/databases/" + CFG.dbId + "/documents";
-
-  /* Igual que isoWeek() de vesper_league.js: la liga vive en leagues/{AAAA-Www} */
-  function pad(n) { return (n < 10 ? "0" : "") + n; }
-  function isoWeek(d) {
-    d = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
-    var day = d.getUTCDay() || 7;
-    d.setUTCDate(d.getUTCDate() + 4 - day);
-    var yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
-    var wk = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
-    return d.getUTCFullYear() + "-W" + pad(wk);
-  }
 
   /* Borra progress/{uid}. 200 = borrado; 404 = no había doc (también vale).
      Cualquier otra cosa (403, 5xx) o un fallo de red rechaza la promesa: así
@@ -193,37 +185,24 @@
     });
   }
 
-  /* Las reglas no dejan borrar una entrada de liga (delete: if false) para que
-     nadie se quite de la tabla al ir perdiendo; lo que sí podemos es quitar el
-     nombre. Se anonimizan la semana actual y la anterior (las que se ven).
-     La máscara lleva también div y tier SIN mandarlos en el cuerpo, o sea que
-     los borra: con las reglas de divisiones (2026-11-25), si la entrada
-     guardaba una división que ya no es la de league_place (la semana pasada,
-     o tras un cierre), un PATCH solo de alias la dejaría con un div que no
-     coincide y la regla lo rechazaría. Sin div/tier queda la forma vieja
-     { alias, xp, ts }, que la regla acepta siempre.
-     Si falla, el borrado de la cuenta se detiene (como con el progreso): si
-     no, el alias seguiría visible en la tabla de otros alumnos. */
-  function anonymizeLeague(token, uid) {
-    var now = new Date();
-    var weeks = [isoWeek(now), isoWeek(new Date(now.getTime() - 7 * 86400000))];
-    var mask = "updateMask.fieldPaths=alias&updateMask.fieldPaths=div&updateMask.fieldPaths=tier";
-    return Promise.all(weeks.map(function (w) {
-      var url = BASE + "/leagues/" + encodeURIComponent(w) + "/members/" + encodeURIComponent(uid);
-      return fetch(url, { headers: { "Authorization": "Bearer " + token } }).then(function (r) {
-        /* 404: no jugó esa semana. 403: correo sin verificar, que nunca pudo
-           escribir en la liga (la regla pide email_verified para leer y escribir) */
-        if (r.status === 404 || r.status === 403) return null;
-        if (r.status !== 200) throw failData("liga " + w + " leer " + r.status);
-        return fetch(url + "?" + mask + "&currentDocument.exists=true", {
-          method: "PATCH",
-          headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json" },
-          body: JSON.stringify({ fields: { alias: { stringValue: "—" } } })
-        }).then(function (res) {
-          if (!res.ok) throw failData("liga " + w + " anonimizar " + res.status);
-        });
-      }, function () { throw failData("liga " + w + " network"); });
-    }));
+  /* Liga y revocación, en el Worker (POST /account/delete): borra las
+     entradas del uid en TODAS las semanas de leagues/ y league_place/{uid}, y
+     marca revoked: true en students/, teachers/ y roles/ (si el correo está
+     verificado) para que un re-registro con el mismo correo no herede
+     privilegios. Desde el navegador ya no se puede tocar leagues/ (reglas).
+     Si falla, el borrado se detiene: si no, el alias seguiría en la tabla. */
+  var WORKER = String((CFG && CFG.workerUrl) || "https://patient-feather-4364.josuemtz20.workers.dev").replace(/\/+$/, "");
+  function workerDelete(token) {
+    return fetch(WORKER + "/account/delete", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ idToken: token })
+    }).then(function (r) {
+      if (!r.ok) throw failData("worker account/delete " + r.status);
+      return r.json().then(function (j) {
+        if (!j || j.ok !== true) throw failData("worker account/delete sin ok");
+      });
+    }, function () { throw failData("worker account/delete network"); });
   }
 
   function clearDevice() {
@@ -242,6 +221,22 @@
     } catch (e) {}
   }
 
+  /* Firebase pide un inicio de sesión de hace menos de ~5 min para
+     user.delete(). El Worker revoca el acceso ANTES de borrar la cuenta: si
+     después user.delete() fallara por requires-recent-login, quedaría la
+     cuenta viva pero revocada. Así que, justo antes del Worker, si el inicio
+     de sesión tiene más de 3 min (red lenta, muchos libros que borrar), se
+     reautentica con la misma contraseña que se acaba de escribir. */
+  var RECENT_MS = 3 * 60 * 1000;
+  function ensureRecentLogin(user, email, pass) {
+    return user.getIdTokenResult().then(function (r) {
+      var t = Date.parse(r && r.authTime);
+      if (t && Date.now() - t < RECENT_MS) return;
+      var cred = firebase.auth.EmailAuthProvider.credential(email, pass);
+      return user.reauthenticateWithCredential(cred);
+    });
+  }
+
   VesperAuth.initFirebase().then(function (auth) {
     form.addEventListener("submit", function (ev) {
       ev.preventDefault();
@@ -254,12 +249,17 @@
 
       /* Entrar con la contraseña justo antes cumple el "inicio de sesión
          reciente" que Firebase exige para user.delete(). */
+      var revoked = false;
       auth.signInWithEmailAndPassword(email, pass).then(function (cred) {
         var user = cred.user;
         return user.getIdToken().then(function (token) {
           /* primero lo de debajo (datos/, libros/), luego progress/{uid} */
           return deleteCloudExtras(token, user.uid).then(function () {
-            return Promise.all([deleteProgress(token, user.uid), anonymizeLeague(token, user.uid)]);
+            return ensureRecentLogin(user, email, pass);
+          }).then(function () {
+            return user.getIdToken();
+          }).then(function (fresh) {
+            return Promise.all([deleteProgress(fresh, user.uid), workerDelete(fresh).then(function () { revoked = true; })]);
           });
         }).then(function () {
           try { if (window.VA && VA.track) VA.track("account_deleted", {}); } catch (e) {}
@@ -276,6 +276,13 @@
       }).catch(function (e) {
         if (e && e.vesperDataError) {
           show("err", "No pudimos borrar tus datos de progreso, así que tu cuenta NO se eliminó todavía. Revisa tu internet e inténtalo de nuevo con el mismo botón; si sigue fallando, escríbenos a contacto@vesperacademy.com.");
+          btn.disabled = false;
+          return;
+        }
+        if (revoked) {
+          /* datos y accesos ya borrados, falta la cuenta: el mismo botón lo
+             termina (el Worker no repite nada que ya hizo) */
+          show("err", "Ya borramos tus datos, pero falta eliminar la cuenta. Vuelve a tocar el botón con la misma contraseña para terminar; si sigue fallando, escríbenos a contacto@vesperacademy.com.");
           btn.disabled = false;
           return;
         }

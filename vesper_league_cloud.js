@@ -1,18 +1,23 @@
 /* ============================================================
- * vesper_league_cloud.js — Leaderboard REAL de la liga (Firestore REST).
+ * vesper_league_cloud.js — Leaderboard REAL de la liga (vía el Worker).
  *
  * Convierte la liga semanal de rivales simulados (vesper_league.js) en una
- * tabla con usuarios REALES cuando el alumno tiene sesión verificada. Reusa el
- * mismo patrón REST que vesper_sync.js (DB "teachermanuals", token de
- * VesperAuth) sobre la colección semanal `leagues/{weekId}/members/{uid}`:
- *   - cada quien escribe SOLO su propia entrada { alias, xp, ts }
- *   - cualquier usuario autenticado puede leer la tabla
+ * tabla con usuarios REALES cuando el alumno tiene sesión verificada.
+ * Desde la remediación de seguridad (2026-11-30) la colección
+ * leagues/{week}/members ya no se lee ni se escribe desde el navegador
+ * (reglas: read, write: if false). Todo pasa por el Worker:
+ *   POST /league/board { idToken } -> { week, division, tier, rows: [{ rank,
+ *        alias, xp, isMe, real, zone }], me, place: { status, tier, div,
+ *        week, last } }   (solo la división actual, sin uid ni correo)
+ *   POST /league/xp    { idToken, add, alias } -> { week, xp, accepted,
+ *        aliasRejected? }  (add = lo que se SUMA; semana ISO y topes del
+ *        servidor: 3000 la primera suma de la semana, 600 después, 20000)
+ * La colocación también llega en /league/board: ya no se lee league_place.
  * Privacidad: se publica un ALIAS (editable en Configuración) o un código
  * anónimo derivado del uid; NUNCA el correo.
  *
- * Degrada en silencio: sin Firebase, sin sesión, o si falta publicar la regla
- * de Firestore (403), el llamador (liga.html / vesper_league.js) usa la liga
- * simulada. Ver FIRESTORE_LEAGUE_RULES.md para activar la nube.
+ * Degrada en silencio: sin Firebase, sin sesión o si el Worker falla, el
+ * llamador (liga.html / vesper_league.js) usa la liga simulada.
  *
  * window.VESPER_LEAGUE_CLOUD:
  *   available()            -> ¿hay Firebase configurado?
@@ -21,22 +26,35 @@
  *   uid()                  -> uid de la sesión ("" sin sesión)
  *   fetchPlacement()       -> Promise<{status,tier,div,week,last}> (ver abajo)
  *   pushScore(weekId, xp)  -> sube tu XP semanal (PATCH, con rebote)
- *   fetchBoard(weekId[, div]) -> Promise<[{uid,alias,xp,div,tier,rank,isMe}]|null>
+ *   fetchBoard(weekId[, div]) -> Promise<[{uid,alias,xp,rank,isMe,real}]|null>
+ *                            (uid: el tuyo en tu fila; en las demás un id
+ *                            opaco por puesto, solo para desempates locales)
  *   aliasProblem(texto)    -> "" si el alias se puede usar; si no, el motivo
  * ============================================================ */
 window.VESPER_LEAGUE_CLOUD = (function () {
-  var DB_ID = "teachermanuals";
 
   function available() { return !!(window.VesperAuth && window.VesperAuth.isConfigured); }
-  function projectId() { try { return window.VesperAuth.config.firebase.projectId; } catch (e) { return null; } }
-  function base() { return "https://firestore.googleapis.com/v1/projects/" + projectId() + "/databases/" + DB_ID + "/documents"; }
-  function membersPath(weekId) { return base() + "/leagues/" + encodeURIComponent(weekId) + "/members"; }
-  function memberDoc(weekId, uid) { return membersPath(weekId) + "/" + encodeURIComponent(uid); }
+  var WORKER_FALLBACK = "https://patient-feather-4364.josuemtz20.workers.dev";
+  function workerUrl(path) {
+    var u = "";
+    try { u = (window.VesperAuth && VesperAuth.config && VesperAuth.config.workerUrl) || ""; } catch (e) {}
+    return String(u || WORKER_FALLBACK).replace(/\/+$/, "") + path;
+  }
+  function postWorker(path, body) {
+    return fetch(workerUrl(path), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    });
+  }
+  /* configuracion.html carga este archivo solo por aliasProblem() */
+  var SOLO_FILTRO = false;
+  try { SOLO_FILTRO = !!(document.currentScript && document.currentScript.getAttribute("data-solo-filtro") === "1"); } catch (e) {}
 
   var authInst = null, currentUser = null, pushTimer = null, started = false;
 
   function start() {
-    if (started || !available()) return;
+    if (started || SOLO_FILTRO || !available()) return;
     started = true;
     try {
       window.VesperAuth.initFirebase().then(function (auth) {
@@ -55,15 +73,13 @@ window.VESPER_LEAGUE_CLOUD = (function () {
   function signedIn() { return !!currentUser; }
   function uid() { return currentUser ? currentUser.uid : ""; }
 
-  /* ---- colocación: league_place/{uid} (la escribe _scripts/league_admin.py) ----
+  /* ---- colocación (la escribe _scripts/league_admin.py; llega en /league/board) ----
      Resuelve { status, tier, div, week, last }:
-       "ok"    200: la colocación de la nube.
-       "none"  404: aún sin colocar -> bronce-1, tier 0 (lo que la regla acepta).
-       "old"   403: las reglas nuevas no están publicadas -> lo de siempre
-               (tabla global, escritura { alias, xp, ts }).
-       "error" sin red o sin sesión: no se cachea; se reintenta la próxima vez.
+       "ok"    la colocación de la nube.
+       "none"  aún sin colocar -> bronce-1, tier 0.
+       "error" sin red, sin sesión o el Worker falló: no se cachea.
      Se cachea en la sesión del navegador (sessionStorage, por uid y semana,
-     3 h) para no gastar una lectura por página. */
+     3 h) para no llamar al Worker en cada página. */
   var PLACE_TTL = 3 * 3600000;
   var placeMem = null, placeInflight = null;
   function placeKey() { return "vesper_league_place:" + uid(); }
@@ -92,40 +108,57 @@ window.VESPER_LEAGUE_CLOUD = (function () {
     placeMem = null;
     try { sessionStorage.removeItem(placeKey()); } catch (e) {}
   }
-  function intOf(v) { var n = parseInt((v || {}).integerValue, 10); return isNaN(n) ? null : n; }
   var NO_PLACE = { status: "none", tier: 0, div: "bronce-1", week: "", last: null };
-  function readPlacement(doc) {
-    var f = (doc && doc.fields) || {};
-    var tier = intOf(f.tier), div = (f.div || {}).stringValue || "";
-    /* 0..5 (Bronce..Soberana), igual que leagueDivOk en firestore.rules */
+  function intOrNull(v) { var n = parseInt(v, 10); return isNaN(n) ? null : n; }
+  /* place de /league/board -> la forma de siempre { status, tier, div, week, last } */
+  function readPlacement(pl) {
+    if (!pl || typeof pl !== "object") return NO_PLACE;
+    var tier = intOrNull(pl.tier), div = typeof pl.div === "string" ? pl.div : "";
+    /* 0..5 (Bronce..Soberana) */
     if (tier == null || tier < 0 || tier > 5 || !div) return NO_PLACE;
-    var last = null, lf = ((f.last || {}).mapValue || {}).fields;
-    /* result "idle" = no jugó esa semana (league_admin.py): no hay nada que contar */
-    var lres = lf ? (lf.result || {}).stringValue : "";
-    if (lf && (lf.week || {}).stringValue && (lres === "up" || lres === "down" || lres === "stay")) {
-      last = { week: lf.week.stringValue, rank: intOf(lf.rank),
-               fromTier: intOf(lf.fromTier), result: lres };
+    var last = null, L = pl.last;
+    if (L && typeof L.week === "string" && (L.result === "up" || L.result === "down" || L.result === "stay")) {
+      last = { week: L.week, rank: intOrNull(L.rank), fromTier: intOrNull(L.fromTier), result: L.result };
     }
-    return { status: "ok", tier: tier, div: div, week: (f.week || {}).stringValue || "", last: last };
+    return { status: pl.status === "ok" ? "ok" : "none", tier: tier, div: div,
+             week: typeof pl.week === "string" ? pl.week : "", last: last };
   }
+
+  /* Una sola llamada a /league/board sirve a fetchPlacement() y a
+     fetchBoard() (vesper_league.js pide las dos seguidas): se guarda la
+     respuesta unos segundos en memoria. */
+  var BOARD_TTL = 30000;
+  var boardMem = null, boardInflight = null;
+  function loadBoard() {
+    if (!signedIn()) return Promise.resolve(null);
+    var me = currentUser;
+    if (boardMem && boardMem.uid === me.uid && Date.now() - boardMem.at < BOARD_TTL) return Promise.resolve(boardMem.j);
+    if (boardInflight) return boardInflight;
+    boardInflight = me.getIdToken().then(function (token) {
+      return postWorker("/league/board", { idToken: token });
+    }).then(function (r) {
+      if (!r.ok) return null;
+      return r.json();
+    }).then(function (j) {
+      boardInflight = null;
+      if (!j || !Array.isArray(j.rows) || !currentUser || currentUser.uid !== me.uid) return null;
+      boardMem = { uid: me.uid, at: Date.now(), j: j };
+      return j;
+    }, function () { boardInflight = null; return null; });
+    return boardInflight;
+  }
+
   function fetchPlacement() {
     if (!signedIn()) return Promise.resolve({ status: "error" });
     var c = cachedPlacement();
     if (c) return Promise.resolve(c);
     if (placeInflight) return placeInflight;
     var me = uid();
-    placeInflight = currentUser.getIdToken().then(function (token) {
-      return fetch(base() + "/league_place/" + encodeURIComponent(me), {
-        headers: { "Authorization": "Bearer " + token }
-      }).then(function (r) {
-        if (r.status === 200) return r.json().then(readPlacement);
-        if (r.status === 404) return NO_PLACE;
-        if (r.status === 403) return { status: "old" };
-        return { status: "error" };
-      });
-    }).then(function (p) {
+    placeInflight = loadBoard().then(function (j) {
       placeInflight = null;
-      if (p.status !== "error" && uid() === me) storePlacement(p);
+      if (!j) return { status: "error" };
+      var p = readPlacement(j.place);
+      if (uid() === me) storePlacement(p);
       return p;
     }, function () { placeInflight = null; return { status: "error" }; });
     return placeInflight;
@@ -187,125 +220,80 @@ window.VESPER_LEAGUE_CLOUD = (function () {
     return "Estudiante#" + (uid ? uid.slice(-4) : "0000");
   }
 
-  /* ---- codificación Firestore REST ---- */
-  /* place: colocación leída con 200/404 -> también div y tier (la regla los
-     compara con league_place/{uid}). Con 403 o sin leerla: la forma vieja. */
-  function toFs(alias, xp, place) {
-    var doc = { fields: {
-      alias: { stringValue: String(alias || "") },
-      xp: { integerValue: String(Math.max(0, Math.round(xp || 0))) },
-      ts: { stringValue: new Date().toISOString() }
-    } };
-    if (place && (place.status === "ok" || place.status === "none")) {
-      doc.fields.div = { stringValue: place.div };
-      doc.fields.tier = { integerValue: String(place.tier) };
-    }
-    return doc;
-  }
-  function readDoc(doc) {
-    var f = (doc && doc.fields) || {};
-    var name = doc && doc.name ? ("" + doc.name) : "";
-    var uid = name ? name.slice(name.lastIndexOf("/") + 1) : "";
-    var alias = (f.alias || {}).stringValue || "";
-    if (!alias || aliasProblem(alias)) alias = "Estudiante";
-    return { uid: uid, alias: alias,
-      xp: parseInt((f.xp || {}).integerValue || "0", 10),
-      div: (f.div || {}).stringValue || "", tier: intOf(f.tier) };
-  }
-
-  /* Los mismos topes que firestore.rules (leagues/{week}/members): si se
-     mandara más, la regla rechazaría la escritura entera y la tabla del
-     alumno se quedaría congelada. Lo que no cabe en una escritura sube en
-     la siguiente. */
+  /* Topes del cliente por petición (los mismos del Worker, que manda).
+     Lo que el Worker no acepta queda para la siguiente suma, sin bucles. */
   var LEAGUE_FIRST_MAX = 3000, LEAGUE_STEP = 600, LEAGUE_WEEK_MAX = 20000;
   function sentKey(weekId) { return "vesper_league_sent_" + weekId; }
   function lastSent(weekId) {
     try { var v = parseInt(localStorage.getItem(sentKey(weekId)) || "", 10); return isNaN(v) ? -1 : v; }
     catch (e) { return -1; }
   }
-  function clampForRules(weekId, xp) {
-    var last = lastSent(weekId);
-    var cap = last < 0 ? LEAGUE_FIRST_MAX : last + LEAGUE_STEP;
-    return Math.max(0, Math.min(Math.round(xp || 0), cap, LEAGUE_WEEK_MAX));
-  }
 
-  /* PATCH con rebote (~1.2s) para no escribir en cada ejercicio */
-  function pushScore(weekId, xp, retried) {
+  /* POST /league/xp con rebote (~1.2 s) para no llamar en cada ejercicio.
+     Se manda el AUMENTO desde lo que el Worker ya aceptó de este dispositivo. */
+  function pushScore(weekId, xp, again) {
     if (!signedIn() || !weekId) return;
     /* página aún en el registro de otra cuenta (vesper_cuenta.js): no subir su XP */
     if (window.VesperCuenta && VesperCuenta.ns() !== currentUser.uid) return;
     clearTimeout(pushTimer);
     var alias = aliasOf();
     pushTimer = setTimeout(function () {
-      var send = clampForRules(weekId, xp);
       var me = currentUser;
       if (!me) return;
-      fetchPlacement().then(function (place) {
-        var withDiv = !!place && (place.status === "ok" || place.status === "none");
-        return me.getIdToken().then(function (token) {
-          return fetch(memberDoc(weekId, me.uid), {
-            method: "PATCH",
-            headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json" },
-            body: JSON.stringify(toFs(alias, send, place))
-          });
-        }).then(function (res) {
-          if (!res.ok) {
-            /* 403 con división: la colocación en caché quedó vieja (p. ej.
-               league_admin.py cerró la semana o sembró). Se relee una vez. */
-            if (res.status === 403 && withDiv && !retried) { invalidatePlacement(); pushScore(weekId, xp, true); }
-            return;
-          }
-          try { localStorage.setItem(sentKey(weekId), String(send)); } catch (e) {}
-          if (send < Math.min(Math.round(xp || 0), LEAGUE_WEEK_MAX)) pushScore(weekId, xp);
-        });
+      var target = Math.max(0, Math.min(Math.round(xp || 0), LEAGUE_WEEK_MAX));
+      var last = lastSent(weekId), base0 = Math.max(0, last);
+      var add = Math.min(target - base0, last < 0 ? LEAGUE_FIRST_MAX : LEAGUE_STEP);
+      if (add <= 0) return;
+      me.getIdToken().then(function (token) {
+        return postWorker("/league/xp", { idToken: token, add: add, alias: alias });
+      }).then(function (res) {
+        if (!res.ok) return null;   /* 429 / sin verificar / caído: se reintenta con el próximo XP */
+        return res.json();
+      }).then(function (j) {
+        if (!j) return;
+        /* el servidor decide la semana: si no es la de este dispositivo
+           (cambio de semana justo ahora) no se anota nada */
+        if (j.week && j.week !== weekId) return;
+        var acc = Math.max(0, Math.min(add, parseInt(j.accepted, 10) || 0));
+        try { localStorage.setItem(sentKey(weekId), String(base0 + acc)); } catch (e) {}
+        boardMem = null;
+        /* solo se encadena si se aceptó todo y aún falta (p. ej. más de 3000 al entrar) */
+        if (acc === add && base0 + acc < target) pushScore(weekId, xp, true);
       }).catch(function () { /* nunca bloquees el progreso local por un fallo de red */ });
-    }, retried ? 0 : 1200);
+    }, again ? 300 : 1200);
   }
 
-  /* Tabla de la semana: Firestore la devuelve ya ORDENADA por xp (de mayor a
-     menor) y luego corta en 100, así que con más de 100 jugadores llegan los
-     100 primeros y no 100 cualesquiera. No hace falta crear un índice (la base
-     es edición Enterprise; comprobado en vivo el 2026-11-04 con runQuery).
-     El sort de abajo queda como red. Marca tu fila por uid.
-     Resuelve null si no hay sesión, falta la regla (403) o hay error.
-     Se lee con runQuery sobre leagues/{week} y NO con GET de la colección
-     (listDocuments): con las reglas publicadas el 2026-10-28 ese GET responde
-     403 aunque la regla permita leer, mientras que runQuery con la misma
-     sesión responde 200 (comprobado en producción). */
-  /* Con `div` (ligas reales, 2026-11-25): solo los miembros de esa división
-     (filtro div == X, hasta 100, también por runQuery). Sin orderBy: una
-     división cabe entera y se ordena aquí. Devuelve la división completa
-     (sin el corte a 50 de la tabla global). */
+  /* Tabla de TU división esta semana, armada por el Worker. weekId y div se
+     aceptan por compatibilidad: la semana y la división las decide el
+     servidor. Si la semana del servidor no es la pedida, resuelve null (el
+     llamador cae a la liga simulada). Las filas de práctica (real === false)
+     se quitan: vesper_league.js las genera igual en el dispositivo.
+     Cada fila lleva un uid: el tuyo en tu fila (vesper_league.js la
+     reconoce así) y en las demás uno opaco por puesto, que solo sirve para
+     desempatar de forma estable. */
   function fetchBoard(weekId, div) {
-    if (!signedIn() || !weekId) return Promise.resolve(null);
-    var q = div
-      ? { from: [{ collectionId: "members" }],
-          where: { fieldFilter: { field: { fieldPath: "div" }, op: "EQUAL", value: { stringValue: String(div) } } },
-          limit: 100 }
-      : { from: [{ collectionId: "members" }],
-          orderBy: [{ field: { fieldPath: "xp" }, direction: "DESCENDING" }],
-          limit: 100 };
-    return currentUser.getIdToken().then(function (token) {
-      return fetch(base() + "/leagues/" + encodeURIComponent(weekId) + ":runQuery", {
-        method: "POST",
-        headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json" },
-        body: JSON.stringify({ structuredQuery: q })
-      })
-        .then(function (r) {
-          if (r.status !== 200) return null;
-          return r.json().then(function (j) {
-            var docs = (j || []).filter(function (x) { return x && x.document; })
-                                .map(function (x) { return x.document; });
-            var rows = docs.map(readDoc).filter(function (x) { return x.uid; });
-            rows.sort(function (a, b) { return b.xp - a.xp; });
-            if (!div) rows = rows.slice(0, 50);
-            for (var i = 0; i < rows.length; i++) {
-              rows[i].rank = i + 1;
-              rows[i].isMe = (rows[i].uid === currentUser.uid);
-            }
-            return rows;
-          });
-        });
+    if (!signedIn()) return Promise.resolve(null);
+    var me = currentUser;
+    return loadBoard().then(function (j) {
+      if (!j) return null;
+      if (weekId && j.week && j.week !== weekId) return null;
+      var rows = [];
+      j.rows.forEach(function (x, i) {
+        if (!x || x.real === false) return;
+        var alias = String(x.alias || "");
+        if (!alias || aliasProblem(alias)) alias = "Estudiante";
+        var isMe = x.isMe === true;
+        rows.push({ uid: isMe ? me.uid : ("~" + (parseInt(x.rank, 10) || (i + 1))),
+                    alias: alias.slice(0, 24),
+                    xp: Math.max(0, parseInt(x.xp, 10) || 0),
+                    isMe: isMe, real: true,
+                    div: String(j.division || div || ""), tier: intOrNull(j.tier) });
+      });
+      rows.sort(function (a, b) { return b.xp - a.xp; });
+      for (var k = 0; k < rows.length; k++) rows[k].rank = k + 1;
+      rows.week = j.week || weekId || "";
+      rows.division = j.division || "";
+      return rows;
     }).catch(function () { return null; });
   }
 

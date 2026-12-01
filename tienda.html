@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <!-- CSP: generada por _scripts/apply_csp.py (edita alli, no aqui) -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com https://challenges.cloudflare.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://vesper-academy.firebaseapp.com https://patient-feather-4364.josuemtz20.workers.dev https://formsubmit.co https://challenges.cloudflare.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com; frame-src 'self' https://vesper-academy.firebaseapp.com https://www.youtube.com https://www.youtube-nocookie.com https://challenges.cloudflare.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://formsubmit.co; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com https://challenges.cloudflare.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://vesper-academy.firebaseapp.com https://patient-feather-4364.josuemtz20.workers.dev https://challenges.cloudflare.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com; frame-src 'self' https://vesper-academy.firebaseapp.com https://www.youtube.com https://www.youtube-nocookie.com https://challenges.cloudflare.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Tienda · Vesper Academy</title>
@@ -75,6 +75,8 @@
 </style>
 <script src="vesper_cuenta.js"></script>
 <script src="vesper_app_mode.js"></script>
+<!-- página pública (publicPages): solo para que vesper_economy.js pregunte al Worker si las vidas son ilimitadas -->
+<script src="vesper_auth.js"></script>
 </head>
 <body>
 <main class="wrap">
@@ -124,7 +126,9 @@
     var on = E.livesActive(), h = E.hearts(), mx = E.maxHearts(), row = "";
     for (var i = 0; i < mx; i++) row += '<span class="hp">' + (window.VESPER_ICN ? (i < h ? VESPER_ICN.heart : VESPER_ICN.heartEmpty) : "") + '</span>';
     var meta;
-    if (!on) meta = "Modo desafío apagado · actívalo en Configuración";
+    /* !on solo es posible para inscritos/profesores/staff (Worker); una cuenta
+       gratuita o un invitado siempre tienen las vidas activas */
+    if (!on) meta = "Vidas ilimitadas · puedes activarlas en Configuración";
     else if (h >= mx) meta = "Vidas al máximo";
     else { var s = E.secsToNextHeart(), m = Math.max(1, Math.ceil(s / 60)); meta = "Próxima vida en ~" + m + " min"; }
     $("hearts-row").innerHTML = '<span class="hearts">' + row + '</span><span class="meta">' + meta + '</span>';
@@ -155,6 +159,7 @@
     }
   }
   paint();
+  window.addEventListener("vesper:entitlements", paint);
 })();
 </script>
 <footer class="va-legal-foot" style="text-align:center;font:500 .78rem/1.4 Inter,system-ui,sans-serif;padding:18px 16px calc(92px + env(safe-area-inset-bottom));opacity:.72"><a href="aviso-de-privacidad.html" style="color:inherit">Aviso de privacidad</a></footer>

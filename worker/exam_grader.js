@@ -12,13 +12,17 @@
  *           abre (si trae sesión). En el jefe las preguntas las SORTEA el
  *           Worker y vuelven en `ids` (2026-11-23; antes las escogía el
  *           cliente, que podía pedir justo las que ya conocía).
- *   /exam/answer {attemptId, id, response}
+ *        Turnstile (2026-11-30): exige `turnstileToken` si TURNSTILE_SECRET
+ *        está puesto (invitados también; ver turnstile.js).
+ *   /exam/answer {attemptId, id, response, idToken?}
+ *        Si el intento se abrió con sesión, token de otra cuenta -> 403
+ *        not_owner. Sin token -> 401 auth solo con EXAM_REQUIRE_OWNER=1.
  *        -> jefe: {correct, first, reveal}; examen de nivel: {recorded, first}.
  *           Solo cuenta la PRIMERA respuesta de cada pregunta (queda en el
  *           Durable Object ExamAttempt). El examen de nivel es un banco fijo y
  *           chico: no devuelve ni la clave ni ✓/✗ (con el veredicto por
  *           pregunta, 3-4 intentos reconstruían la clave; 2026-11-23).
- *   /exam/finish {attemptId, idToken?, alias?}
+ *   /exam/finish {attemptId, idToken?, alias?}   (mismo requisito de dueño)
  *        -> {score, total, percent, passed, threshold, level, saved} + en el
  *           jefe `detail` por pregunta. En el examen de nivel, solo la nota
  *           global (2026-11-25, opción A): ni `detail` ni `bySkill`; el
@@ -42,6 +46,8 @@
 
 import { DurableObject } from "cloudflare:workers";
 import KEYS from "./exam_keys.json";
+import { getIdentityDoc } from "./identity.js";
+import { verifyTurnstile, TURNSTILE_REQUIRED } from "./turnstile.js";
 
 const PROJECT_ID = "vesper-academy";
 const FS_DB = "teachermanuals";
@@ -150,9 +156,14 @@ export class ExamAttempt extends DurableObject {
     return { ok: true };
   }
   /* registra el veredicto; si la pregunta ya se contestó, gana el primero */
-  async answer(id, ok, v) {
+  async answer(id, ok, v, caller, requireOwner) {
     const a = await this.ctx.storage.get("a");
     if (!a) return { error: "no_attempt" };
+    /* intento abierto con sesión: otra cuenta nunca contesta (2026-11-30).
+       Sin token solo se rechaza con EXAM_REQUIRE_OWNER=1: mientras el sitio
+       viejo siga en caché hay páginas que no mandan idToken en /exam/answer. */
+    if (a.uid && caller && a.uid !== caller) return { error: "not_owner" };
+    if (a.uid && !caller && requireOwner) return { error: "auth" };
     if (a.result) return { error: "finished" };
     if (a.ids.indexOf(id) < 0) return { error: "not_in_attempt" };
     /* estricta: quien llama sin versión (código viejo de un isolate que aún no
@@ -189,12 +200,40 @@ export class ExamAttempt extends DurableObject {
     a.save = state;
     await this.ctx.storage.put("a", a);
   }
+  /* ── Exámenes de curso (course_exam.js, 2026-11-30) ──
+     Clave "c", aparte de "a": mismo binding EXAM_ATTEMPTS, sin migración
+     nueva. Guarda la clave del examen (índices) y de quién es el intento. */
+  async initCourse(c) {
+    if (await this.ctx.storage.get("c")) return { ok: false, error: "exists" };
+    await this.ctx.storage.put("c", Object.assign({}, c, { created: Date.now(), result: null }));
+    await this.ctx.storage.setAlarm(Date.now() + ATTEMPT_TTL_MS);
+    return { ok: true };
+  }
+  async courseState() { return (await this.ctx.storage.get("c")) || null; }
+  /* el primer cierre gana; `save`: "pending" | "done" (como close/markSave) */
+  async closeCourse(result) {
+    const c = await this.ctx.storage.get("c");
+    if (!c) return null;
+    if (c.result) return Object.assign({}, c, { first: false });
+    c.result = result;
+    c.save = "pending";
+    c.docId = randomId();
+    c.closedAt = new Date().toISOString();
+    await this.ctx.storage.put("c", c);
+    return Object.assign({}, c, { first: true });
+  }
+  async markCourseSaved() {
+    const c = await this.ctx.storage.get("c");
+    if (!c || c.save !== "pending") return;
+    c.save = "done";
+    await this.ctx.storage.put("c", c);
+  }
   async alarm() { await this.ctx.storage.deleteAll(); }
 }
 
 /* ---------- utilidades ---------- */
 
-function randomId() {
+export function randomId() {
   const b = new Uint8Array(16); crypto.getRandomValues(b);
   return Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
 }
@@ -231,7 +270,7 @@ function parseAttempt(s) {
   const m = /^(exam|boss)\.(A1|A2|B1|B2|C1|C2)\.([0-9a-f]{32})$/.exec(typeof s === "string" ? s : "");
   return m ? { kind: m[1], level: m[2], id: s } : null;
 }
-function attemptStub(env, attemptId) {
+export function attemptStub(env, attemptId) {
   return env.EXAM_ATTEMPTS.get(env.EXAM_ATTEMPTS.idFromName("att:" + attemptId));
 }
 
@@ -318,12 +357,38 @@ export async function lookupUser(env, idToken, strict) {
   return { uid: u.localId, email: email, verified: !!u.emailVerified };
 }
 
-async function studentIdentity(token, email) {
-  const r = await fetch(fsBase() + "/students/" + encodeURIComponent(email), { headers: { Authorization: "Bearer " + token } });
-  if (r.status === 404) return { sid: "", group: "" };
-  if (!r.ok) throw new Error("students " + r.status);
-  const f = ((await r.json()).fields) || {};
+/* sid y grupo del alumno. Correo estricto + j.name exacto + no revocado
+   (identity.js, 2026-11-30); si no cumple, la nota va sin sid ni grupo. */
+export async function studentIdentity(token, email) {
+  const f = await getIdentityDoc(fsBase(), token, "students", email, ["sid", "group"]);
+  if (!f) return { sid: "", group: "" };
   return { sid: (f.sid && f.sid.stringValue) || "", group: (f.group && f.group.stringValue) || "" };
+}
+
+/* ---------- dueño del intento (2026-11-30) ----------
+ * uid verificado del idToken, o "" (token malo o correo sin verificar).
+ * Caché por isolate con el SHA-256 del token (nunca el token crudo): un
+ * examen son ~30 respuestas y cada una sería una llamada a Identity Toolkit.
+ * Una caída de Identity Toolkit lanza (lookupUser strict). */
+const ownerCache = new Map();
+const OWNER_TTL_MS = 5 * 60 * 1000, OWNER_CACHE_MAX = 500;
+async function sha256Hex(text) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+export async function verifiedUid(env, idToken) {
+  if (typeof idToken !== "string" || idToken.length < 4 || idToken.length > 4096) return "";
+  const now = Date.now(), h = await sha256Hex(idToken);
+  const hit = ownerCache.get(h);
+  if (hit && hit.exp > now) return hit.uid;
+  const u = await lookupUser(env, idToken, true);
+  const uid = u && u.verified && u.uid ? u.uid : "";
+  if (ownerCache.size >= OWNER_CACHE_MAX) {
+    for (const [k, v] of ownerCache) if (v.exp <= now) ownerCache.delete(k);
+    while (ownerCache.size >= OWNER_CACHE_MAX) ownerCache.delete(ownerCache.keys().next().value);
+  }
+  ownerCache.set(h, { uid: uid, exp: now + (uid ? OWNER_TTL_MS : 60 * 1000) });
+  return uid;
 }
 
 /* mismo documento que toFs() de vesper_results.js, + gradedBy.
@@ -337,7 +402,7 @@ async function studentIdentity(token, email) {
    El jefe sigue guardando `detail` aquí: /exam/answer ya le revela la clave de
    cada pregunta ("Era: …") y sus preguntas se sortean, así que `detail` no le
    dice nada que no sepa ya. */
-function toFsDoc(rec) {
+export function toFsDoc(rec) {
   const S = (v) => ({ stringValue: String(v) }), I = (v) => ({ integerValue: String(v) });
   const fields = {
     studentUid: S(rec.studentUid), alias: S(rec.alias), sid: S(rec.sid), group: S(rec.group),
@@ -378,7 +443,7 @@ function toStaffDoc(rec) {
 }
 
 /* crea `col/docId`; ya existente = guardado (idempotente) */
-async function createOnce(token, col, docId, doc) {
+export async function createOnce(token, col, docId, doc) {
   const r = await fetch(fsBase() + "/" + col + "?documentId=" + encodeURIComponent(docId), {
     method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
     body: JSON.stringify(doc)
@@ -443,7 +508,7 @@ async function saveAttempt(env, stub, att, body, first) {
 
 /* ---------- endpoints ---------- */
 
-function cleanAlias(a) {
+export function cleanAlias(a) {
   return String(typeof a === "string" ? a : "").replace(/[\u0000-\u001f]/g, "").trim().slice(0, 24) || "Estudiante";
 }
 
@@ -494,6 +559,11 @@ async function start(env, body, user) {
   return [200, out];
 }
 
+/* Exigir el idToken del dueño en /exam/answer y /exam/finish. Apagado por
+   defecto: se enciende 1–2 días después de publicar el sitio nuevo, cuando ya
+   no queden páginas viejas en caché que no lo mandan. */
+function requireOwner(env) { return env.EXAM_REQUIRE_OWNER === "1"; }
+
 async function answer(env, body) {
   const at = parseAttempt(body.attemptId);
   if (!at) return [400, { error: "Intento inválido." }];
@@ -502,9 +572,16 @@ async function answer(env, body) {
   if (!ex) return [400, { error: "Pregunta inválida." }];
   const ok = grade(ex, body.response);
   if (ok === null) return [400, { error: "Respuesta con formato inválido." }];
-  const st = await attemptStub(env, at.id).answer(body.id, ok, KEYS.version);
+  let caller = "";
+  if (body.idToken) {
+    try { caller = await verifiedUid(env, body.idToken); }
+    catch (e) { return [503, { error: "No se pudo validar tu sesión. Vuelve a intentarlo.", code: "unavailable", retryAfter: 30 }]; }
+  }
+  const st = await attemptStub(env, at.id).answer(body.id, ok, KEYS.version, caller, requireOwner(env));
   if (st.error === "no_attempt") return [404, { error: "El examen caducó. Empieza de nuevo.", code: "expired" }];
   if (st.error === "stale") return [409, { error: "Hay una versión nueva de los exámenes. Recarga la página y empieza de nuevo.", code: "stale" }];
+  if (st.error === "auth") return [401, { error: "Tu sesión caducó. Recarga la página para seguir.", code: "auth" }];
+  if (st.error === "not_owner") return [403, { error: "Este intento es de otra cuenta.", code: "not_owner" }];
   if (st.error) return [409, { error: "Esa pregunta no es de este examen.", code: st.error }];
   /* Examen de nivel: banco fijo y chico (26–31 preguntas, todas en cada
      intento), así que NO sale ni la clave ni el veredicto: solo "registrada".
@@ -522,6 +599,20 @@ async function finish(env, body) {
   const stub = attemptStub(env, at.id);
   let a = await stub.state();
   if (!a) return [404, { error: "El examen caducó.", code: "expired" }];
+  /* intento abierto con sesión: ni la nota sale sin el token de su dueño
+     (2026-11-30); antes cualquiera con el attemptId veía el resultado */
+  if (a.uid) {
+    let caller = "";
+    if (body.idToken) {
+      try { caller = await verifiedUid(env, body.idToken); }
+      catch (e) { return [503, { error: "No se pudo validar tu sesión. Vuelve a intentarlo.", code: "unavailable", retryAfter: 30 }]; }
+    }
+    /* token de otra cuenta: siempre fuera. Sin token (o token inválido) solo
+       con EXAM_REQUIRE_OWNER=1; apagado, la nota sale pero no se guarda
+       (saveAttempt vuelve a exigir la misma cuenta). */
+    if (caller && caller !== a.uid) return [403, { error: "Este intento es de otra cuenta.", code: "not_owner" }];
+    if (!caller && requireOwner(env)) return [401, { error: "Tu sesión caducó. Recarga la página para ver tu nota.", code: "auth" }];
+  }
   /* intento abierto con otras claves (cambió el banco): sus respuestas se
      calificaron contra preguntas que ya no son esas ids; no se cierra ni se
      guarda. Uno ya cerrado conserva su nota. */
@@ -640,7 +731,7 @@ function publicSave(res, save) {
 
 /* punto de entrada desde el fetch del Worker. `rate(key, perMin, perDay)`
    es el contador por IP del chat (RateLimiter). */
-export async function handleExam(path, body, env, rate, limitOf, rateRaw) {
+export async function handleExam(path, body, env, rate, limitOf, rateRaw, ip) {
   if (!env.EXAM_ATTEMPTS) return [503, { error: "Exámenes no configurados en el servidor." }];
   if (path === "/exam/start" || path === "/exam/answer") {
     const isStart = path === "/exam/start";
@@ -656,6 +747,9 @@ export async function handleExam(path, body, env, rate, limitOf, rateRaw) {
     /* ¿quién abre el intento? Se guarda su uid: solo esa cuenta podrá guardar la nota */
     const bad = startCheck(body);
     if (bad) return bad;
+    /* Turnstile (2026-11-30): antes de Identity Toolkit y del tope diario,
+       para que un bot sin reto no gaste el cupo del salón */
+    if (!(await verifyTurnstile(env, body.turnstileToken, ip))) return TURNSTILE_REQUIRED;
     let user = null;
     if (body.idToken) { try { user = await lookupUser(env, body.idToken); } catch (e) { user = null; } }
     /* examen de nivel: tope diario de intentos nuevos, ANTES de crear el

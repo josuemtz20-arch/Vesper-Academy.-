@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <!-- CSP: generada por _scripts/apply_csp.py (edita alli, no aqui) -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com https://challenges.cloudflare.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://vesper-academy.firebaseapp.com https://patient-feather-4364.josuemtz20.workers.dev https://formsubmit.co https://challenges.cloudflare.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com; frame-src 'self' https://vesper-academy.firebaseapp.com https://www.youtube.com https://www.youtube-nocookie.com https://challenges.cloudflare.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://formsubmit.co; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com https://challenges.cloudflare.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://vesper-academy.firebaseapp.com https://patient-feather-4364.josuemtz20.workers.dev https://challenges.cloudflare.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com; frame-src 'self' https://vesper-academy.firebaseapp.com https://www.youtube.com https://www.youtube-nocookie.com https://challenges.cloudflare.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Vesper Academy — Examen Diagnóstico de Inglés (Gratis)</title>
@@ -584,7 +584,7 @@ html.vesper-reduce-motion *,html.vesper-reduce-motion *::before,html.vesper-redu
             <div>
                 <form class="ficha orn" id="start-form" novalidate>
                     <h2>Antes de empezar</h2>
-                    <p class="ficha__hint">Déjanos tu <b>correo o tu WhatsApp</b> (al menos uno). Guardamos tu resultado, <b>te mandamos una copia por correo</b> y un asesor podrá escribirte con tu plan recomendado.</p>
+                    <p class="ficha__hint">Déjanos tu <b>correo o tu WhatsApp</b> (al menos uno). Guardamos tu resultado y un asesor podrá escribirte con tu plan recomendado.</p>
 
                     <div class="field">
                         <label for="student-name">Nombre completo</label>
@@ -706,6 +706,7 @@ html.vesper-reduce-motion *,html.vesper-reduce-motion *::before,html.vesper-redu
                 </div>
             </article>
 
+            <div id="ts-box"></div>
             <p class="save" id="save-status" style="display:none;"></p>
 
             <div class="acts">
@@ -763,6 +764,7 @@ html.vesper-reduce-motion *,html.vesper-reduce-motion *::before,html.vesper-redu
 <script src="vesper_auth.js"></script>
 <script src="vesper_results.js"></script>
 <script src="vesper_analytics.js"></script>
+<script src="vesper_turnstile.js"></script>
 <script>
 // ══════════════════════════════════════════
 //  BANCO DE PREGUNTAS — 30 preguntas, 5 niveles (6 por nivel)
@@ -922,11 +924,13 @@ const EARLY_EXIT = true;
 // 2) Se intenta guardar en Firestore (colección "placement_results") para que
 //    el historial sea visible desde cualquier dispositivo. Requiere reglas de
 //    Firestore que permitan create/read en esa colección; si no, se ignora.
-// 3) Se notifica por correo a la academia (contacto@vesperacademy.com) vía
-//    FormSubmit y, si el alumno dejó su correo, se le envía una copia
-//    automática de su resultado (_autoresponse).
+// 3) Se avisa por correo a la academia a través del Worker (POST /mail/contact,
+//    form "placement"): el Worker arma el correo con plantilla fija y lo reenvía.
+//    Ya no hay copia automática al alumno (_autoresponse desde el navegador
+//    dejaba mandar texto propio a cualquier correo con la cuenta de la academia).
+//    Pide Turnstile (vesper_turnstile.js), igual que /lead/placement.
 const LS_KEY = "vesper_placement_history_v1";
-const NOTIFY_URL = "https://formsubmit.co/ajax/contacto@vesperacademy.com";
+const MAIL_API = String(window.VESPER_LEAD_API || "https://patient-feather-4364.josuemtz20.workers.dev").replace(/\/+$/, "") + "/mail/contact";
 const FS_COLLECTION = "placement_results";
 // Base "teachermanuals", la misma del resto del sitio. Hasta el 2026-10-28
 // apuntaba a "(default)", que NO EXISTE en el proyecto: cada lead recibía un
@@ -959,7 +963,7 @@ function saveLocalHistory(list) {
 // las reglas cierren el create, ese respaldo solo devuelve 403 y se puede quitar.
 const LEAD_API = String(window.VESPER_LEAD_API || "https://patient-feather-4364.josuemtz20.workers.dev").replace(/\/+$/, "") + "/lead/placement";
 
-function saveResultViaWorker(rec) {
+function saveResultViaWorker(rec, turnstileToken) {
     return fetch(LEAD_API, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -967,7 +971,8 @@ function saveResultViaWorker(rec) {
             name: rec.name, email: rec.email || "", phone: rec.phone || "",
             level: rec.level, levelName: rec.levelName,
             correct: rec.correct, total: rec.total, skipped: rec.skipped,
-            scores: rec.scores, origin: rec.origin || "", createdAt: rec.date
+            scores: rec.scores, origin: rec.origin || "", createdAt: rec.date,
+            turnstileToken: turnstileToken || ""
         })
     }).then(function (r) {
         return r.json().catch(function () { return {}; }).then(function (j) {
@@ -977,8 +982,13 @@ function saveResultViaWorker(rec) {
     });
 }
 
-function saveResultToFirestore(rec) {
-    return saveResultViaWorker(rec).catch(function () { return saveResultDirect(rec); });
+function saveResultToFirestore(rec, turnstileToken) {
+    return saveResultViaWorker(rec, turnstileToken).catch(function () { return saveResultDirect(rec); });
+}
+
+// Un token de Turnstile sirve una sola vez: cada envío pide el suyo.
+function turnstileToken() {
+    return window.VesperTurnstile ? VesperTurnstile.token($("ts-box")) : Promise.resolve("");
 }
 
 function saveResultDirect(rec) {
@@ -1045,35 +1055,32 @@ function fetchFirestoreHistory() {
     });
 }
 
-// Notifica a la academia y envía al alumno (si dejó correo) una copia
-// automática de su resultado.
-function sendResultEmails(rec) {
-    var course = COURSES[rec.level] || { title: "" };
-    var fd = new FormData();
-    fd.append("_subject", "Examen diagnóstico: " + rec.name + " — Nivel " + rec.level);
-    fd.append("_template", "table");
-    fd.append("_captcha", "false");
-    if (rec.email) {
-        fd.append("email", rec.email);
-        fd.append("_autoresponse",
-            "¡Hola, " + rec.name + "! Gracias por presentar el examen diagnóstico de Vesper Academy.\n\n" +
-            "Tu resultado: Nivel " + rec.level + " (" + rec.levelName + ") con " + rec.correct + " de " + rec.total + " aciertos.\n" +
-            "Curso recomendado: " + course.title + ".\n\n" +
-            "Siguiente paso: un asesor te contactará para agendar una breve entrevista oral gratuita que confirme tu nivel y resolver tus dudas.\n\n" +
-            "Vesper Academy · contacto@vesperacademy.com · https://vesperacademy.com");
-    }
-    fd.append("formulario", "Examen diagnóstico de inglés");
-    fd.append("nombre", rec.name);
-    fd.append("correo", rec.email || "(no proporcionado)");
-    fd.append("telefono", rec.phone || "(no proporcionado)");
-    fd.append("nivel", rec.level + " — " + rec.levelName);
-    fd.append("aciertos", rec.correct + " / " + rec.total);
-    fd.append("no_seguras", String(rec.skipped));
-    fd.append("desglose", Object.keys(rec.scores).map(function (k) { return k + ": " + rec.scores[k] + "/6"; }).join(", "));
-    if (rec.answered < rec.total) fd.append("contestadas", rec.answered + " de " + rec.total + " (terminó en el punto de control)");
-    fd.append("origen", rec.origin || "(directo / no especificado)");
-    fd.append("fecha", rec.date);
-    return fetch(NOTIFY_URL, { method: "POST", body: fd, headers: { "Accept": "application/json" } });
+// Avisa a la academia (Worker POST /mail/contact). Solo datos: asunto, tabla y
+// destinatario los pone el Worker. El correo y el teléfono van en la forma que
+// valida el Worker; si no la cumplen, se omiten en vez de perder el aviso.
+var MAIL_EMAIL_RE = /^[a-z0-9._%+'-]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/;
+function sendResultEmails(rec, turnstileToken) {
+    var email = String(rec.email || "").trim().toLowerCase();
+    var phone = String(rec.phone || "").replace(/[^0-9 +()\-]/g, " ").replace(/\s+/g, " ").trim().slice(0, 20);
+    return fetch(MAIL_API, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            form: "placement",
+            turnstileToken: turnstileToken || "",
+            fields: {
+                name: String(rec.name || "").slice(0, 80),
+                email: (email.length <= 254 && MAIL_EMAIL_RE.test(email)) ? email : "",
+                phone: phone.replace(/\D/g, "").length >= 7 ? phone : "",
+                level: rec.level, levelName: rec.levelName,
+                correct: rec.correct, total: rec.total, answered: rec.answered, skipped: rec.skipped,
+                scores: rec.scores, origin: rec.origin || ""
+            }
+        })
+    }).then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r;
+    });
 }
 
 // ══ ESTADO ══
@@ -1523,19 +1530,25 @@ function showResults() {
     } catch (e) {}
 
     const status = $("save-status");
-    const mailed = studentEmail ? " Te enviamos una copia a tu correo." : "";
+    /* ya no se manda copia al alumno (el Worker no acepta _autoresponse) */
     const tip = " Puedes capturar la pantalla o imprimirlo para compartirlo con tu profesor.";
     status.style.display = "block";
     status.innerHTML = icon("cloud") + "Guardando tu resultado…";
 
-    sendResultEmails(rec).catch(function () {});
-
-    saveResultToFirestore(rec).then(function () {
+    /* en serie: los dos envíos usan el mismo widget de Turnstile y cada uno
+       necesita su propio token */
+    turnstileToken().then(function (t) {
+        return sendResultEmails(rec, t).catch(function () {});
+    }).then(function () {
+        return turnstileToken();
+    }).then(function (t2) {
+        return saveResultToFirestore(rec, t2);
+    }).then(function () {
         rec.savedRemote = true;
         saveLocalHistory(local);
-        status.innerHTML = icon("check") + "Resultado guardado." + mailed + tip;
+        status.innerHTML = icon("check") + "Resultado guardado." + tip;
     }).catch(function () {
-        status.innerHTML = icon("check") + "Resultado guardado en este dispositivo." + mailed + tip;
+        status.innerHTML = icon("check") + "Resultado guardado en este dispositivo." + tip;
     });
 
     confetti();

@@ -23,10 +23,14 @@
      se haría en el Worker) y rompería la landing, el atajo de la TWA y
      el botón del gato en leccion.html.
    - El admin (adminEmail) entra siempre.
-   - approvedEmailHashes queda como RESPALDO legado: si Firestore
-     no responde se usa esta lista de hashes SHA-256. Puede vaciarse
-     cuando todos estén migrados a la allowlist de Firestore.
+   - (2026-11-30) Ya no hay lista de hashes de respaldo
+     (approvedEmailHashes): si Firestore no responde, la puerta NO abre;
+     muestra el error con «Reintentar». Tampoco hay failSafe que revele
+     la página a los 6 s.
+   - Un doc con revoked: true (lo marca el Worker al eliminar la cuenta)
+     cuenta como inexistente.
    - Las páginas de publicPages no requieren sesión.
+   - staffPages (access_admin.html) exigen admin o roles/{correo}.
    - Áreas de profesor (portal_profesores.html, vesper_engine.html):
      además de lo anterior, VesperAuth.teacherAccess() exige el doc
      teachers/{correo} o roles/{correo}. Ya NO hay contraseña de
@@ -54,11 +58,13 @@
     publicPages: [
       "index.html",
       "login.html",
-      "access_admin.html",
       "book_placement.html",
       "leccion.html",
       "liga.html",
       "tienda.html",
+      /* sin puerta desde siempre; carga este script solo para que
+         vesper_economy.js pregunte al Worker por las vidas */
+      "configuracion.html",
       "onboarding.html",
       "perfil.html",
       "eliminar-cuenta.html",
@@ -66,13 +72,10 @@
          alumno ya tiene sesión, para ofrecerle "Enviar a mi profesor" */
       "entrevista.html"
     ],
-    /* SHA-256 de ("vesper-academy-v1|" + correo en minúsculas).
-       Añade una línea por persona autorizada. */
-    approvedEmailHashes: [
-      "1181f429e6707d5b37cec24a77203cf30374fa337062d3f5d8c0abfe50b99dc9",  /* admin */
-      "f77b653bf19243e8d70722a5e50ea3e86d4347ddc489224e083439e2137714bc"   /* profesora 1 */
-    ],
-    salt: "vesper-academy-v1|",
+    /* Solo admin o staff (roles/{correo}); ni alumnos ni profesores. */
+    staffPages: ["access_admin.html"],
+    /* Worker de Cloudflare (chat, libros, exámenes, liga, cuenta, vidas). */
+    workerUrl: "https://patient-feather-4364.josuemtz20.workers.dev",
     /* (2026-10-28) Aquí vivía `teachers`: una contraseña de profesor por
        maestro, guardada como SHA-256 con sal pública en este archivo PÚBLICO
        y comprobada en el navegador. No protegía nada en el servidor y un
@@ -94,19 +97,7 @@
                 location.hostname === "localhost" || location.hostname === "127.0.0.1";
   var isConfigured = CONFIG.firebase.apiKey.indexOf("PEGAR_") === -1;
   var isPublic = CONFIG.publicPages.indexOf(page) !== -1;
-
-  function sha256Hex(text) {
-    var data = new TextEncoder().encode(text);
-    return crypto.subtle.digest("SHA-256", data).then(function (buf) {
-      return Array.prototype.map.call(new Uint8Array(buf), function (b) {
-        return b.toString(16).padStart(2, "0");
-      }).join("");
-    });
-  }
-
-  function emailHash(email) {
-    return sha256Hex(CONFIG.salt + String(email).trim().toLowerCase());
-  }
+  var isStaffPage = CONFIG.staffPages.indexOf(page) !== -1;
 
   function loadScript(src) {
     return new Promise(function (resolve, reject) {
@@ -117,22 +108,67 @@
   }
 
   /* Lo personal que se borra del dispositivo al cerrar sesión: correo y uid
-     del perfil, la conversación con la IA y el código Pro. En una tableta
-     compartida, el siguiente alumno no lo ve. */
-  var PERSONAL_KEYS = ["vesper_profile", "vesper_chat_history", "vesper_pro_code", "vesper_student_ok", "vesper_exam_pending"];
-  function clearPersonalData() {
-    for (var i = 0; i < PERSONAL_KEYS.length; i++) {
-      try { localStorage.removeItem(PERSONAL_KEYS[i]); } catch (e) {}
-    }
-    try { sessionStorage.removeItem("vesper_chat_session"); } catch (e) {}
-    /* la caché de isApprovedUser («sí» y «no», clave vesper_ok|correo) */
+     del perfil, la conversación con la IA, el código Pro y el correo del
+     examen de nivel (vesper_lead). En una tableta compartida, el siguiente
+     alumno no lo ve. */
+  var PERSONAL_KEYS = ["vesper_profile", "vesper_chat_history", "vesper_pro_code", "vesper_student_ok",
+                       "vesper_exam_pending", "vesper_lead", "vesper_entitlements_ok"];
+  /* sessionStorage de la sesión: admin (cosmético), filtro del portal,
+     foto de la liga, chat y vidas ilimitadas (vesper_economy.js) */
+  var SESSION_KEYS = ["vesper_chat_session", "vesper_is_admin", "vesper_prof_filter",
+                      "vesper_league_snap", "vesper_entitlements"];
+  var SESSION_PREFIXES = ["vesper_ok|", "vesper_league_place:", "vesper_nube_"];
+  function dropByPrefix(store, prefixes) {
     try {
-      for (var j = sessionStorage.length - 1; j >= 0; j--) {
-        var k = sessionStorage.key(j);
-        if (k && k.indexOf("vesper_ok|") === 0) sessionStorage.removeItem(k);
+      for (var j = store.length - 1; j >= 0; j--) {
+        var k = store.key(j);
+        for (var p = 0; k && p < prefixes.length; p++) {
+          if (k.indexOf(prefixes[p]) === 0) { store.removeItem(k); break; }
+        }
       }
     } catch (e) {}
+  }
+  function clearPersonalData() {
+    var i;
+    for (i = 0; i < PERSONAL_KEYS.length; i++) {
+      try { localStorage.removeItem(PERSONAL_KEYS[i]); } catch (e) {}
+    }
+    for (i = 0; i < SESSION_KEYS.length; i++) {
+      try { sessionStorage.removeItem(SESSION_KEYS[i]); } catch (e) {}
+      try { localStorage.removeItem(SESSION_KEYS[i]); } catch (e) {}   /* por si una versión vieja lo dejó aquí */
+    }
+    dropByPrefix(sessionStorage, SESSION_PREFIXES);
+    dropByPrefix(localStorage, ["vesper_league_place:"]);
+    try { if (window.VESPER_ECONOMY && VESPER_ECONOMY.forgetEntitlements) VESPER_ECONOMY.forgetEntitlements(); } catch (e) {}
+    forgetIdentity();
     approvalInFlight = {};
+  }
+
+  /* ── Equipo compartido (punto 12) ──
+     vesper_equipo_compartido = "1": al cerrar sesión se borra SIEMPRE el
+     registro local de la cuenta (vesper@<uid>:*) y login.html no precarga
+     el correo del examen de nivel. Sin la marca, se pregunta al salir.
+     Se marca con la casilla de login.html o del modal de vesper_sync.js. */
+  var SHARED_KEY = "vesper_equipo_compartido";
+  function sharedDevice(on) {
+    if (on === true) { try { localStorage.setItem(SHARED_KEY, "1"); } catch (e) {} }
+    else if (on === false) { try { localStorage.removeItem(SHARED_KEY); } catch (e) {} }
+    try { return localStorage.getItem(SHARED_KEY) === "1"; } catch (e) { return false; }
+  }
+  /* ¿borrar el registro local de uid al salir? Compartido: sí sin
+     preguntar. Si no, se pregunta solo si hay algo que borrar. */
+  function wantsLocalWipe(uid) {
+    var C = window.VesperCuenta;
+    if (!uid || !C || !C.limpiar) return false;
+    if (sharedDevice()) return true;
+    var n = 0;
+    try { n = C.claves(uid).length; } catch (e) {}
+    if (!n) return false;
+    try {
+      return window.confirm("¿Es un equipo compartido?\n\nAceptar: borra de este dispositivo tu progreso guardado " +
+        "(lo que ya se sincronizó sigue en tu cuenta; lo que no, se pierde).\n" +
+        "Cancelar: lo deja aquí para la próxima vez que entres.");
+    } catch (e) { return false; }
   }
 
   var firebaseReady = null;
@@ -150,6 +186,9 @@
             var plainSignOut = auth.signOut.bind(auth);
             auth.__vesperSignOut = true;
             auth.signOut = function () {
+              var cu = auth.currentUser, uid = cu ? cu.uid : "";
+              /* se pregunta ANTES de esperar la subida */
+              var wipe = wantsLocalWipe(uid);
               /* Antes de salir, sube lo que vesper_cuenta.js aún no mandó a
                  la nube (Forja, repaso, gemas, libro), con un tope de 3 s
                  para que «Cerrar sesión» nunca se quede colgado sin red. */
@@ -161,6 +200,7 @@
                 ]);
               }
               return pend.then(function () {
+                if (wipe && C && C.limpiar) { try { C.limpiar(uid); } catch (e) {} }
                 clearPersonalData();
                 return plainSignOut();
               });
@@ -176,12 +216,6 @@
     return firebaseReady;
   }
 
-  function isApproved(email) {
-    return emailHash(email).then(function (h) {
-      return CONFIG.approvedEmailHashes.indexOf(h) !== -1;
-    });
-  }
-
   /* MI propio documento de una colección de la allowlist (o null si no
      existe). Las reglas de Firestore permiten a cada usuario leer su propio
      doc (students/ y teachers/). Mismo patrón REST que manual.html /
@@ -191,7 +225,16 @@
               CONFIG.firebase.projectId + "/databases/" + CONFIG.dbId +
               "/documents/" + collection + "/" + encodeURIComponent(email);
     return fetch(url, { headers: { "Authorization": "Bearer " + token } })
-      .then(function (r) { return r.status === 200 ? r.json() : null; });
+      .then(function (r) {
+        if (r.status === 200) return r.json().then(function (d) { return isRevoked(d) ? null : d; });
+        if (r.status === 404 || r.status === 403) return null;
+        throw new Error("HTTP " + r.status);   /* sin red / 5xx: "no se pudo comprobar" */
+      });
+  }
+  /* revoked: true lo pone el Worker (/account/delete) */
+  function isRevoked(doc) {
+    var f = (doc && doc.fields) || {};
+    return !!(f.revoked && f.revoked.booleanValue === true);
   }
 
   function fsDocExists(token, collection, email) {
@@ -242,8 +285,8 @@
 
   /* Aprobación final (la usan la puerta y login.html):
        1) el admin entra siempre;
-       2) allowlist en Firestore  -> fuente de verdad, efecto inmediato;
-       3) respaldo: lista de hashes legada (si Firestore no responde).
+       2) allowlist en Firestore  -> fuente de verdad, efecto inmediato.
+     Sin red hacia Firestore resuelve false (sin caché): nunca abre a ciegas.
      Cachea el "sí" en sessionStorage para no repetir la consulta al navegar. */
   /* Publica QUIÉN ha entrado, para el resto de la app. Hoy lo usa
      vesper_cosmetics.js: al admin le abre el guardarropa entero para que pueda
@@ -287,30 +330,27 @@
     if (approvalInFlight[email]) return approvalInFlight[email];
 
     var p = isApprovedRemote(user).then(function (ok) {
-      if (ok) {
-        try { sessionStorage.setItem(cacheKey, "1"); } catch (e) {}
-        return true;
-      }
-      return isApproved(email).then(function (legacy) { /* respaldo legado */
-        if (!legacy) { try { sessionStorage.setItem(cacheKey, "0|" + Date.now()); } catch (e) {} }
-        return legacy;
-      });
+      try { sessionStorage.setItem(cacheKey, ok ? "1" : "0|" + Date.now()); } catch (e) {}
+      delete approvalInFlight[email];
+      return ok;
     }).catch(function () {
-      return isApproved(email); /* sin red hacia Firestore: usar respaldo */
+      delete approvalInFlight[email];   /* sin red: no se cachea; el siguiente intento vuelve a preguntar */
+      lastApprovalError = true;
+      return false;
     });
     approvalInFlight[email] = p;
     return p;
   }
   var NO_CACHE_MS = 5 * 60 * 1000;
   var approvalInFlight = {};
+  var lastApprovalError = false;
 
   /* Nivel de acceso de una sesión (ver la cabecera):
        "none"     -> sin usuario o con el correo sin verificar;
        "enrolled" -> admin, students/{correo} o teachers/{correo};
        "free"     -> todo lo demás (cuenta gratuita).
-     Sin red hacia Firestore, isApprovedUser cae a la lista legada, así que un
-     inscrito sin conexión puede salir "free": la pantalla de inscripción lo
-     dice («¿Ya te inscribiste?»). Decide solo la PANTALLA. Libros, exámenes,
+     Sin red hacia Firestore, un inscrito puede salir "free": la puerta
+     muestra entonces el error con «Reintentar» (ver lastApprovalError). Decide solo la PANTALLA. Libros, exámenes,
      manuales y boletas los protegen además las reglas de Firestore (no
      cambian con esto). OJO, riesgo conocido y previo: audio_library.html y
      lesson.html solo las cuida esta interfaz; sus mp3 y datos son archivos
@@ -383,13 +423,20 @@
   /* ¿Existe MI doc en `collection`? true (200) / false (404 o 403) y lanza
      error con cualquier otro estado o sin red, para distinguir "no eres" de
      "no se pudo comprobar". */
-  function ownDocStatus(token, collection, email) {
+  /* roles: si se da, el doc además debe tener `role` en esa lista (un doc
+     roles/{correo} con otro rol, o sin rol, no basta) */
+  function ownDocStatus(token, collection, email, roles) {
     var url = "https://firestore.googleapis.com/v1/projects/" +
               CONFIG.firebase.projectId + "/databases/" + CONFIG.dbId +
               "/documents/" + collection + "/" + encodeURIComponent(email);
     return fetch(url, { headers: { "Authorization": "Bearer " + token } })
       .then(function (r) {
-        if (r.status === 200) return true;
+        if (r.status === 200) return r.json().then(function (d) {
+          if (isRevoked(d)) return false;
+          if (!roles) return true;
+          var f = (d && d.fields && d.fields.role) || {};
+          return typeof f.stringValue === "string" && roles.indexOf(f.stringValue) >= 0;
+        });
         if (r.status === 404 || r.status === 403) return false;
         throw new Error("HTTP " + r.status);
       });
@@ -400,15 +447,26 @@
      Resuelve:
        "ok"      -> admin, doc teachers/{correo} o cualquier roles/{correo}
                     (coordinación también usa el portal);
-       "denied"  -> sesión verificada pero sin esos docs (p. ej. un alumno);
-       "offline" -> no se pudo comprobar (sin red a Firestore).
+       "denied"  -> todo lo demás. FAIL-CLOSED (2026-11-30): si no se pudo
+                    comprobar (sin red a Firestore) también es "denied", tras
+                    un reintento; VesperAuth.lastTeacherError dice "offline"
+                    para que la página pueda ofrecer «Reintentar».
      En localhost / file:// / sin configurar resuelve "ok", igual que la
      puerta general (dormida en desarrollo).
      OJO: esto decide solo qué PANTALLA se ve. Manuales, roster, boletas y
-     resultados los protegen las reglas de Firestore con el mismo criterio,
-     así que por eso la página degrada abierta ("offline") sin riesgo. */
+     resultados los protegen además las reglas de Firestore. */
   function teacherAccess() {
     if (isLocal || !isConfigured) return Promise.resolve("ok");
+    return roleAccess(["teachers", "roles"]);
+  }
+  /* admin, o roles/{correo} con role admin|coordinator y sin revoked (como
+     isStaff() de las reglas): la usan staffPages (access_admin.html) */
+  function staffAccess() {
+    if (isLocal || !isConfigured) return Promise.resolve("ok");
+    return roleAccess(["roles"], { roles: ["admin", "coordinator"] });
+  }
+  function roleAccess(collections, need) {
+    window.VesperAuth.lastTeacherError = "";
     return initFirebase().then(function (auth) {
       return new Promise(function (resolve) {
         var seen = false, off = null;
@@ -421,15 +479,22 @@
           if (email && email === String(CONFIG.adminEmail).trim().toLowerCase()) {
             resolve("ok"); return;
           }
-          user.getIdToken().then(function (token) {
-            return ownDocStatus(token, "teachers", email).then(function (t) {
-              return t || ownDocStatus(token, "roles", email);
+          function check(token, i) {
+            if (i >= collections.length) return Promise.resolve(false);
+            return ownDocStatus(token, collections[i], email, need && need[collections[i]]).then(function (t) {
+              return t || check(token, i + 1);
             });
+          }
+          function attempt() {
+            return user.getIdToken().then(function (token) { return check(token, 0); });
+          }
+          attempt().catch(function () {
+            return new Promise(function (r) { setTimeout(r, 1500); }).then(attempt);
           }).then(function (ok) { resolve(ok ? "ok" : "denied"); },
-                  function () { resolve("offline"); });
+                  function () { window.VesperAuth.lastTeacherError = "offline"; resolve("denied"); });
         });
       });
-    }).catch(function () { return "offline"; });
+    }).catch(function () { window.VesperAuth.lastTeacherError = "offline"; return "denied"; });
   }
 
   /* API compartida para login.html, access_admin.html y las áreas de
@@ -439,12 +504,13 @@
     config: CONFIG,
     isConfigured: isConfigured,
     initFirebase: initFirebase,
-    emailHash: emailHash,
-    isApproved: isApproved,
     isApprovedUser: isApprovedUser,
     accessLevel: accessLevel,
     isTeacher: isTeacher,
-    teacherAccess: teacherAccess
+    teacherAccess: teacherAccess,
+    staffAccess: staffAccess,
+    sharedDevice: sharedDevice,
+    lastTeacherError: ""
   };
 
   /* ── Esqueleto de carga ──
@@ -452,9 +518,10 @@
      + Firestore respondan, antes hasta 12 s), oscurecemos solo el contenido
      protegido y mostramos la marca + un spinner. El splash se monta en
      <html> (no en <body>, que aún no existe cuando corre este <head> script)
-     para pintarse cuanto antes. Filosofía fail-open intacta: si el backend
-     tarda más de REVEAL_MS, revelamos igualmente (mejor contenido que blanco). */
-  var REVEAL_MS = 6000;
+     para pintarse cuanto antes. FAIL-CLOSED (2026-11-30): si el backend
+     tarda más de SLOW_MS, el contenido sigue oculto y el splash muestra el
+     error con «Reintentar» (antes un failSafe lo revelaba a los 6 s). */
+  var SLOW_MS = 12000;
   var splashEl = null;
 
   function injectGateStyles() {
@@ -473,7 +540,10 @@
       "#vsp-splash .vsp-ring{width:32px;height:32px;border-radius:50%;" +
         "border:3px solid rgba(197,160,89,.25);border-top-color:#c5a059;" +
         "animation:vsp-spin .8s linear infinite}" +
-      "#vsp-splash .vsp-msg{font-size:.9rem;letter-spacing:.04em;color:rgba(245,242,235,.72)}" +
+      "#vsp-splash .vsp-msg{font-size:.9rem;letter-spacing:.04em;color:rgba(245,242,235,.72);max-width:320px;text-align:center;padding:0 16px}" +
+      "#vsp-splash .vsp-retry{min-height:44px;padding:10px 20px;border:0;border-radius:10px;background:#C9A84C;" +
+        "color:#1B1B2F;font:700 .92rem/1 inherit;cursor:pointer}" +
+      "#vsp-splash .vsp-retry:focus-visible{outline:2px solid #f3e2ab;outline-offset:2px}" +
       "@keyframes vsp-spin{to{transform:rotate(360deg)}}" +
       "@media (prefers-reduced-motion:reduce){" +
         "#vsp-splash{transition:none}" +
@@ -496,8 +566,25 @@
     document.documentElement.appendChild(splashEl);
   }
 
+  /* el acceso no se pudo comprobar: nada se revela */
+  function showGateError(text) {
+    clearTimeout(slowTimer);
+    if (!splashEl) showSplash();
+    if (!splashEl || splashEl.querySelector(".vsp-retry")) return;
+    var ring = splashEl.querySelector(".vsp-ring");
+    if (ring) ring.parentNode.removeChild(ring);
+    var m = splashEl.querySelector(".vsp-msg");
+    if (m) m.textContent = text || "No pudimos comprobar tu acceso. Revisa tu conexión e inténtalo de nuevo.";
+    splashEl.setAttribute("role", "alert");
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "vsp-retry"; b.textContent = "Reintentar";
+    b.onclick = function () { location.reload(); };
+    splashEl.appendChild(b);
+    try { b.focus(); } catch (e) {}
+  }
+
   function reveal() {
-    clearTimeout(failSafe);
+    clearTimeout(slowTimer);
     document.documentElement.classList.remove("vsp-gating");
     if (splashEl) {
       var s = splashEl; splashEl = null;
@@ -558,7 +645,7 @@
   }
 
   function showEnrollScreen(auth) {
-    clearTimeout(failSafe);
+    clearTimeout(slowTimer);
     injectGateStyles();
     injectEnrollStyles();
     document.documentElement.classList.add("vsp-gating");
@@ -601,17 +688,28 @@
   if (!isConfigured) { showOpenAccessNotice(); return; }
 
   showSplash();
-  var failSafe = setTimeout(reveal, REVEAL_MS);
+  var slowTimer = setTimeout(function () { showGateError(); }, SLOW_MS);
 
   initFirebase().then(function (auth) {
     auth.onAuthStateChanged(function (user) {
       if (!user) { forgetIdentity(); redirectToLogin(); return; }
       if (!user.emailVerified) { redirectToLogin("verify"); return; }
       publishIdentity(user);
+      if (isStaffPage) {
+        staffAccess().then(function (st) {
+          if (st === "ok") { reveal(); addLogoutChip(user.email); return; }
+          if (window.VesperAuth.lastTeacherError === "offline") { showGateError(); return; }
+          showGateError("Esta página es solo para la administración de Vesper Academy.");
+        });
+        return;
+      }
+      lastApprovalError = false;
       accessLevel(user).then(function (level) {
         if (level === "enrolled") {
           reveal();
           addLogoutChip(user.email);
+        } else if (lastApprovalError) {
+          showGateError();   /* Firestore no respondió: ni se abre ni se dice «gratuita» */
         } else {
           /* cuenta gratuita en una página de pago: ya no se manda a
              login.html?pending=1, se le explica aquí mismo */

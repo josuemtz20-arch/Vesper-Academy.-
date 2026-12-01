@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <!-- CSP: generada por _scripts/apply_csp.py (edita alli, no aqui) -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com https://challenges.cloudflare.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://vesper-academy.firebaseapp.com https://patient-feather-4364.josuemtz20.workers.dev https://formsubmit.co https://challenges.cloudflare.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com; frame-src 'self' https://vesper-academy.firebaseapp.com https://www.youtube.com https://www.youtube-nocookie.com https://challenges.cloudflare.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://formsubmit.co; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com https://challenges.cloudflare.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://vesper-academy.firebaseapp.com https://patient-feather-4364.josuemtz20.workers.dev https://challenges.cloudflare.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com; frame-src 'self' https://vesper-academy.firebaseapp.com https://www.youtube.com https://www.youtube-nocookie.com https://challenges.cloudflare.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#1B1B2F">
@@ -299,8 +299,9 @@
   </div>
 </section>
 
-<!-- Formulario: vivía en el cierre de la portada. Mismo envío a
-     formsubmit.co; el asunto dice de dónde llegó el prospecto. -->
+<!-- Formulario: vivía en el cierre de la portada. Va al Worker
+     (POST /mail/contact, form "planes"), que arma el correo con plantilla
+     fija y lo reenvía a la academia; pide Turnstile (vesper_turnstile.js). -->
 <section class="sec alt" id="contacto">
   <div class="container lead-grid">
     <div class="sec-head reveal" style="margin-bottom:0">
@@ -309,19 +310,18 @@
       <p class="sec-lead">Déjanos tu WhatsApp y un asesor te escribe en menos de 24 horas. O escríbenos tú: <a href="https://wa.me/525535699899?text=Hola%2C%20vengo%20de%20vesperacademy.com%20y%20quiero%20informaci%C3%B3n%20sobre%20los%20planes." target="_blank" rel="noopener" style="color:var(--gold2);text-decoration:underline">WhatsApp 55 3569 9899</a>.</p>
     </div>
     <div class="lead-card">
-      <form id="contactForm" action="https://formsubmit.co/ajax/contacto@vesperacademy.com" method="POST">
-        <input type="hidden" name="_subject" value="Nuevo prospecto desde vesperacademy.com (planes)">
-        <input type="hidden" name="_template" value="table">
+      <form id="contactForm" action="#contacto" method="POST">
         <label for="f-name">Tu nombre</label>
         <input type="text" id="f-name" name="nombre" required autocomplete="name">
         <label for="f-wa">Tu WhatsApp <small>10 dígitos, por ejemplo 55 1234 5678</small></label>
-        <input type="tel" id="f-wa" name="whatsapp" required autocomplete="tel" inputmode="tel" pattern="[0-9 +()\-]{10,}">
+        <input type="tel" id="f-wa" name="whatsapp" required autocomplete="tel" inputmode="tel" pattern="[0-9 +\(\)\-]{10,}">
         <label for="f-hora">¿Cuándo podrías tomar clase?</label>
         <select id="f-hora" name="horario_preferido"><option value="">Me da igual</option><option>Mañana</option><option>Mediodía</option><option>Noche</option><option>Sábado</option></select>
         <label for="f-mail">Tu correo <small>opcional</small></label>
         <input type="email" id="f-mail" name="email" autocomplete="email">
         <label for="f-msg">¿Para qué necesitas el inglés? <small>opcional</small></label>
-        <textarea id="f-msg" name="mensaje" rows="3"></textarea>
+        <textarea id="f-msg" name="mensaje" rows="3" maxlength="1000"></textarea>
+        <div id="f-ts"></div>
         <button type="submit" class="btn btn-gold" style="width:100%;justify-content:center;margin-top:8px">Enviar <i class="fas fa-arrow-right" aria-hidden="true"></i></button>
         <p class="lead-legal">Usamos tus datos solo para responderte. Lee nuestro <a href="aviso-de-privacidad.html">aviso de privacidad</a>.</p>
       </form>
@@ -374,20 +374,36 @@ document.getElementById('year').textContent = new Date().getFullYear();
       document.querySelectorAll('.reveal').forEach(function(el){io.observe(el);});
     }catch(err){document.querySelectorAll('.reveal').forEach(function(el){el.classList.add('in-view');});}
   }
-  /* Formulario de contacto — mismo flujo formsubmit.co que tenía la portada */
+  /* Formulario de contacto -> Worker POST /mail/contact (form "planes").
+     El correo lo arma el Worker con plantilla fija: aquí solo van los campos. */
+  var MAIL_API=String(window.VESPER_LEAD_API||'https://patient-feather-4364.josuemtz20.workers.dev').replace(/\/+$/,'')+'/mail/contact';
   var form=document.getElementById('contactForm'),msg=document.getElementById('formMsg');
+  function fail(text){
+    msg.hidden=false;msg.textContent=(text||'No se pudo enviar.')+' Escríbenos a ';
+    var a=document.createElement('a');a.href='mailto:contacto@vesperacademy.com';a.textContent='contacto@vesperacademy.com';
+    msg.appendChild(a);msg.appendChild(document.createTextNode('.'));
+  }
   if(form)form.addEventListener('submit',function(ev){
     ev.preventDefault();
-    var btn=form.querySelector('button[type=submit]');
-    btn.disabled=true;btn.textContent='Enviando…';
-    fetch(form.action,{method:'POST',body:new FormData(form),headers:{'Accept':'application/json'}})
-      .then(function(r){if(!r.ok)throw new Error('http');return r.json();})
-      .then(function(){form.hidden=true;msg.hidden=false;msg.textContent='Listo. Te escribimos en menos de 24 horas.';})
-      .catch(function(){btn.disabled=false;btn.textContent='Enviar';msg.hidden=false;
-        msg.innerHTML='No se pudo enviar. Escríbenos a <a href="mailto:contacto@vesperacademy.com">contacto@vesperacademy.com</a>.';});
+    var btn=form.querySelector('button[type=submit]'),label=btn.innerHTML;
+    function v(id){return (document.getElementById(id).value||'').trim();}
+    var fields={nombre:v('f-name'),whatsapp:v('f-wa'),horario_preferido:v('f-hora'),email:v('f-mail'),mensaje:v('f-msg')};
+    btn.disabled=true;btn.textContent='Enviando…';msg.hidden=true;
+    var ts=window.VesperTurnstile?VesperTurnstile.token(document.getElementById('f-ts')):Promise.resolve('');
+    ts.then(function(token){
+      return fetch(MAIL_API,{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({form:'planes',fields:fields,turnstileToken:token||''})});
+    }).then(function(r){
+      return r.json().catch(function(){return {};}).then(function(j){
+        /* 400/403/429 traen un mensaje para la persona (dato mal, robot, demasiados envíos) */
+        if(!r.ok||!j||j.ok!==true){var e=new Error('http');e.msg=(r.status===400||r.status===403||r.status===429)&&typeof j.error==='string'?j.error:'';throw e;}
+      });
+    }).then(function(){form.hidden=true;msg.hidden=false;msg.textContent='Listo. Te escribimos en menos de 24 horas.';})
+      .catch(function(e){btn.disabled=false;btn.innerHTML=label;fail(e&&e.msg);});
   });
 })();
 </script>
+<script src="vesper_turnstile.js"></script>
 <script src="vesper_contact.js" defer></script>
 </body>
 </html>

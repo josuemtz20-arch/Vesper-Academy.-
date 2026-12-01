@@ -97,15 +97,15 @@ window.VESPER_COSMETICS = (function () {
      inventa progreso: su XP, su racha y sus lecciones siguen siendo las de
      verdad (falsear el progreso le ensuciaría la boleta y la racha, que salen
      del mismo sitio).
-     Quién es admin lo publica vesper_auth.js (window.VESPER_AUTH, con espejo en
-     sessionStorage porque este archivo se evalúa ANTES de que Firebase resuelva
-     la sesión). Es cosmético: no abre ningún contenido — eso lo gobiernan las
+     Quién es admin lo publica vesper_auth.js (window.VESPER_AUTH) al resolver
+     la sesión; antes de eso todo sale con su candado normal. Es cosmético: no abre ningún contenido — eso lo gobiernan las
      reglas de Firestore, que no se tocan. */
   function isAdmin() {
     try {
       if (window.VESPER_AUTH && typeof window.VESPER_AUTH.isAdmin === "boolean") return window.VESPER_AUTH.isAdmin;
     } catch (e) {}
-    try { return sessionStorage.getItem("vesper_is_admin") === "1"; } catch (e) {}
+    /* sin espejo en sessionStorage: se podía escribir a mano. Solo cuenta
+       window.VESPER_AUTH, que pone vesper_auth.js tras verificar la sesión. */
     return false;
   }
 

@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <!-- CSP: generada por _scripts/apply_csp.py (edita alli, no aqui) -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com https://challenges.cloudflare.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://vesper-academy.firebaseapp.com https://patient-feather-4364.josuemtz20.workers.dev https://formsubmit.co https://challenges.cloudflare.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com; frame-src 'self' https://vesper-academy.firebaseapp.com https://www.youtube.com https://www.youtube-nocookie.com https://challenges.cloudflare.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://formsubmit.co; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com https://challenges.cloudflare.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://vesper-academy.firebaseapp.com https://patient-feather-4364.josuemtz20.workers.dev https://challenges.cloudflare.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com; frame-src 'self' https://vesper-academy.firebaseapp.com https://www.youtube.com https://www.youtube-nocookie.com https://challenges.cloudflare.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#1B1B2F">
@@ -120,6 +120,8 @@
   button.main:disabled{opacity:.55; cursor:wait; transform:none; box-shadow:none;}
 
   .aux{font-size:.85rem; text-align:center; margin-top:16px; color:var(--muted);}
+  label.shared{display:flex; align-items:flex-start; gap:10px; font-weight:500; color:var(--muted); margin:0 0 16px; cursor:pointer; min-height:44px;}
+  label.shared input{width:20px; height:20px; margin:2px 0 0; flex:0 0 auto; accent-color:var(--gold2);}
   .linkbtn{border:0; background:none; padding:0; font:inherit; font-weight:600; color:var(--gold2);
            cursor:pointer; text-decoration:underline; text-underline-offset:3px;}
   .linkbtn:hover{color:var(--navy);}
@@ -201,6 +203,11 @@
           </button>
         </div>
       </div>
+      <!-- equipo compartido: al cerrar sesión se borra lo guardado en este dispositivo (vesper_auth.js) -->
+      <label class="shared" for="l-shared">
+        <input type="checkbox" id="l-shared">
+        <span>Equipo compartido: borrar mis datos de este dispositivo al cerrar sesión</span>
+      </label>
       <button class="main" type="submit"><i class="fas fa-arrow-right-to-bracket" aria-hidden="true"></i> Entrar</button>
       <div class="aux"><button type="button" id="forgot" class="linkbtn">¿Olvidaste tu contraseña?</button></div>
     </form>
@@ -282,8 +289,12 @@
 
   /* Embudo de conversión: si llegamos desde el examen, abrir "Crear cuenta"
      y precargar el correo capturado (vesper_lead). */
+  /* equipo compartido (punto 12): sin precarga, y la casilla refleja la marca */
+  var shared = !!(window.VesperAuth && VesperAuth.sharedDevice && VesperAuth.sharedDevice());
+  var sharedBox = document.getElementById("l-shared");
+  if (sharedBox) sharedBox.checked = shared;
   try {
-    var lead = JSON.parse(localStorage.getItem("vesper_lead") || "null");
+    var lead = shared ? null : JSON.parse(localStorage.getItem("vesper_lead") || "null");
     if (lead && lead.email) {
       var le = document.getElementById("l-email"), re = document.getElementById("r-email");
       if (le && !le.value) le.value = lead.email;
@@ -316,6 +327,8 @@
   }
   function landingFor(user) {
     if (next && isFreePage(next)) return Promise.resolve(next);
+    /* access_admin.html: su puerta (admin o roles/) decide allí */
+    if (next && (VesperAuth.config.staffPages || []).indexOf(String(next).split("?")[0]) !== -1) return Promise.resolve(next);
     if (next) {
       return VesperAuth.accessLevel(user).then(function (lv) {
         return lv === "enrolled" ? next : FREE_HUB;
@@ -340,17 +353,22 @@
   /* ?pending=1 ya no lo genera vesper_auth.js; queda para enlaces viejos */
   if (qs.get("pending")) show("info", "Tu cuenta es gratuita: entra a la app de lecciones sin esperar a nadie. Los libros y la boleta se abren cuando te inscribes.");
 
+  /* Una sola frase para «contraseña mal / no existe / ya existe»: que la
+     pantalla no diga qué correos tienen cuenta (misma frase en
+     vesper_sync.js y eliminar-cuenta.html). */
+  var NEUTRA = "No pudimos continuar con ese correo y esa contraseña. Revísalos; si ya tienes cuenta, inicia sesión o usa «¿Olvidaste tu contraseña?».";
   var ERRORES = {
-    "auth/invalid-credential": "Correo o contraseña incorrectos.",
-    "auth/wrong-password": "Correo o contraseña incorrectos.",
-    "auth/user-not-found": "No existe ninguna cuenta con ese correo.",
-    "auth/email-already-in-use": "Ya existe una cuenta con ese correo. Prueba a iniciar sesión.",
+    "auth/invalid-credential": NEUTRA,
+    "auth/wrong-password": NEUTRA,
+    "auth/user-not-found": NEUTRA,
+    "auth/email-already-in-use": NEUTRA,
+    "auth/user-disabled": NEUTRA,
     "auth/invalid-email": "El correo no es válido.",
     "auth/weak-password": "La contraseña es demasiado débil.",
     "auth/too-many-requests": "Demasiados intentos. Espera unos minutos e inténtalo de nuevo.",
     "auth/network-request-failed": "Sin conexión con el servidor. Comprueba tu internet."
   };
-  function authError(e) { show("err", ERRORES[e.code] || ("Error: " + (e.message || e.code))); }
+  function authError(e) { show("err", ERRORES[e && e.code] || "No se pudo completar. Inténtalo de nuevo en unos minutos."); }
 
   VesperAuth.initFirebase().then(function (auth) {
 
@@ -359,6 +377,7 @@
       var btn = formL.querySelector("button.main"); btn.disabled = true;
       var email = document.getElementById("l-email").value.trim();
       var pass = document.getElementById("l-pass").value;
+      if (sharedBox && VesperAuth.sharedDevice) VesperAuth.sharedDevice(!!sharedBox.checked);
       auth.signInWithEmailAndPassword(email, pass).then(function (cred) {
         if (!cred.user.emailVerified) {
           cred.user.sendEmailVerification();
@@ -393,9 +412,15 @@
       clearMsg();
       var email = document.getElementById("l-email").value.trim();
       if (!email) { show("err", "Escribe tu correo en el campo de arriba y vuelve a pulsar."); return; }
+      /* la misma respuesta exista o no la cuenta */
+      var RESET_OK = "Si hay una cuenta con ese correo, te enviamos un enlace para restablecer la contraseña. Revisa tu bandeja (y el spam).";
       auth.sendPasswordResetEmail(email)
-        .then(function () { show("ok", "Te hemos enviado un correo para restablecer la contraseña."); })
-        .catch(authError);
+        .then(function () { show("ok", RESET_OK); })
+        .catch(function (e) {
+          var c = (e && e.code) || "";
+          if (c === "auth/too-many-requests" || c === "auth/network-request-failed" || c === "auth/invalid-email") authError(e);
+          else show("ok", RESET_OK);
+        });
     };
 
   }).catch(function () {

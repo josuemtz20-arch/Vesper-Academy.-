@@ -260,6 +260,9 @@
         + '<p>Crea una cuenta (opcional) para sincronizar tu racha y XP entre dispositivos. Las lecciones siguen siendo gratis y sin cuenta.</p>'
         + '<input type="email" id="vsync-email" placeholder="tu@correo.com" autocomplete="email">'
         + '<input type="password" id="vsync-pass" placeholder="Contraseña (mín. 8)" autocomplete="current-password">'
+        + '<label class="vsync-shared" style="display:flex;gap:8px;align-items:flex-start;margin-top:10px;font-size:.85rem;cursor:pointer">'
+        +   '<input type="checkbox" id="vsync-shared" style="width:18px;height:18px;margin:2px 0 0;padding:0;flex:0 0 auto"' + (sharedOn() ? ' checked' : '') + '>'
+        +   '<span>Equipo compartido: borrar mis datos de este dispositivo al cerrar sesión</span></label>'
         + '<button class="vsync-btn ink" data-act="login">Entrar</button>'
         + '<button class="vsync-btn gold" data-act="register">Crear cuenta</button>'
         + '<div class="vsync-msg"></div>';
@@ -268,6 +271,8 @@
     var btns = modal.querySelectorAll("[data-act]");
     for (var i = 0; i < btns.length; i++) btns[i].onclick = onAction;
   }
+
+  function sharedOn() { try { return !!(VA && VA.sharedDevice && VA.sharedDevice()); } catch (e) { return false; } }
 
   function msg(text, kind) { var m = modal.querySelector(".vsync-msg"); if (m) { m.textContent = text || ""; m.className = "vsync-msg" + (kind ? " " + kind : ""); } }
 
@@ -280,6 +285,8 @@
     var pass = (modal.querySelector("#vsync-pass") || {}).value || "";
     if (!email || !pass) { msg("Escribe tu correo y contraseña.", "err"); return; }
     if (act === "register" && (pass.length < 8 || !/[a-zA-Z]/.test(pass) || !/[0-9]/.test(pass))) { msg("La contraseña debe tener 8+ caracteres con letras y números.", "err"); return; }
+    var sb = modal.querySelector("#vsync-shared");
+    if (sb && VA && VA.sharedDevice) VA.sharedDevice(!!sb.checked);
     msg(act === "register" ? "Creando cuenta…" : "Entrando…", null);
     var op = act === "register"
       ? authInst.createUserWithEmailAndPassword(email, pass).then(function (cred) { return cred.user.sendEmailVerification(); }).then(function () { msg("Cuenta creada. Revisa tu correo para verificarla.", "ok"); })
@@ -289,9 +296,12 @@
 
   function humanErr(er) {
     var c = (er && er.code) || "";
-    if (c.indexOf("wrong-password") >= 0 || c.indexOf("invalid-credential") >= 0) return "Correo o contraseña incorrectos.";
-    if (c.indexOf("user-not-found") >= 0) return "No existe una cuenta con ese correo.";
-    if (c.indexOf("email-already-in-use") >= 0) return "Ese correo ya tiene cuenta. Pulsa Entrar.";
+    /* misma frase neutra que login.html: no dice qué correos tienen cuenta */
+    if (c.indexOf("wrong-password") >= 0 || c.indexOf("invalid-credential") >= 0 ||
+        c.indexOf("user-not-found") >= 0 || c.indexOf("email-already-in-use") >= 0 ||
+        c.indexOf("user-disabled") >= 0) {
+      return "No pudimos continuar con ese correo y esa contraseña. Revísalos; si ya tienes cuenta, pulsa Entrar.";
+    }
     if (c.indexOf("invalid-email") >= 0) return "Correo no válido.";
     if (c.indexOf("weak-password") >= 0) return "Contraseña demasiado débil.";
     if (c.indexOf("too-many-requests") >= 0) return "Demasiados intentos. Espera un momento.";

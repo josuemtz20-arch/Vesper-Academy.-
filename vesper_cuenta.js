@@ -165,9 +165,47 @@
   var PAGINA = (location.pathname.split("/").pop() || "index.html");
   function puedeReclamar(uid, user) { return !/^(portal_|vesper_engine|manual|access_admin)/.test(PAGINA); }
 
+  /* (2026-11-30, punto 12) Si el dispositivo ya tuvo OTRAS cuentas (o está
+     marcado como equipo compartido), el progreso de invitado puede ser de
+     otra persona: se pide confirmación explícita. «No» se recuerda para esa
+     cuenta (RECHAZOS) y el invitado queda para quien sí lo acepte. */
+  var RECHAZOS = "vesper_cuenta_invitado_no";
+  function otrasCuentas(uid) {
+    var vistas = {};
+    try {
+      for (var i = 0; i < ls.length; i++) {
+        var k = ls.key(i);
+        if (!k || k.indexOf(PREFIJO) !== 0) continue;
+        var u = k.slice(PREFIJO.length, k.indexOf(":") > 0 ? k.indexOf(":") : undefined);
+        if (u && u !== uid) vistas[u] = 1;
+      }
+    } catch (e) {}
+    try { if ((JSON.parse(rget(BORRADAS) || "[]") || []).length) return true; } catch (e) {}
+    return Object.keys(vistas).length > 0;
+  }
+  function compartido() { return rget("vesper_equipo_compartido") === "1"; }
+  function rechazado(uid) {
+    try { return (JSON.parse(rget(RECHAZOS) || "[]") || []).indexOf(uid) >= 0; } catch (e) { return false; }
+  }
+  function anotarRechazo(uid) {
+    var r = [];
+    try { r = JSON.parse(rget(RECHAZOS) || "[]") || []; } catch (e) {}
+    if (r.indexOf(uid) < 0) { r.push(uid); rset(RECHAZOS, JSON.stringify(r.slice(-20))); }
+  }
+
   function reclamarInvitado(uid, user) {
     if (rget(RECLAMO)) return false;
     if (!puedeReclamar(uid, user)) return false;
+    var hayInvitado = clavesDe("").length > 0;
+    if (hayInvitado && (otrasCuentas(uid) || compartido())) {
+      if (rechazado(uid)) return false;
+      var si = false;
+      try {
+        si = window.confirm("En este dispositivo hay progreso de lecciones hecho SIN cuenta, y aquí ya se usaron otras cuentas.\n\n" +
+          "¿Ese progreso es tuyo? Aceptar lo pasa a tu cuenta. Cancelar lo deja aquí sin tocarlo.");
+      } catch (e) { si = false; }
+      if (!si) { anotarRechazo(uid); return false; }
+    }
     if (!rset(RECLAMO, uid)) return false;
     clavesDe("").forEach(function (c) {
       var v = rget(c.real);
@@ -259,7 +297,8 @@
     if (uid) rset(ACTIVA, uid); else rdel(ACTIVA);
     if ((rget(ACTIVA) || "") !== uid) return ns;   /* almacenamiento roto: no recargar en bucle */
     if (uid === ns) return ns;
-    if (!tocado) { ns = uid; return ns; }
+    /* sin lecturas previas, congelado solo puede venir de limpiar() */
+    if (!tocado) { ns = uid; congelado = false; return ns; }
     congelado = true;
     recargar();
     return ns;
@@ -291,6 +330,24 @@
     if (b.indexOf(uid) < 0) { b.push(uid); rset(BORRADAS, JSON.stringify(b.slice(-20))); }
     if (rget(ACTIVA) === uid) rdel(ACTIVA);
     if (ns === uid) { ns = ""; }
+    return lista.length;
+  }
+
+  /* Equipo compartido (vesper_auth.js, al cerrar sesión): borra el registro
+     local de uid SIN marcarlo como borrado (la cuenta sigue viva y, al volver
+     a entrar, se baja de la nube como la primera vez en un dispositivo).
+     Si la página está en ese registro, deja de escribir en él. */
+  function limpiar(uid) {
+    if (!uidValido(uid)) return 0;
+    if (ns === uid) congelado = true;
+    var lista = clavesDe(uid);
+    lista.forEach(function (c) { rdel(c.real); });
+    try {
+      for (var j = sessionStorage.length - 1; j >= 0; j--) {
+        var k = sessionStorage.key(j);
+        if (k && k.indexOf("vesper_nube_") === 0 && k.indexOf(uid) > 0) sessionStorage.removeItem(k);
+      }
+    } catch (e) {}
     return lista.length;
   }
 
@@ -541,6 +598,8 @@
     if (json.length > maxGrupo(g)) return Promise.resolve("grande");   /* se queda solo en el dispositivo */
     var falta = (mg.s || 0) + cadaGrupo(g, modo) - Date.now();
     if (modo !== "forzar" && falta > 0) { programar(uid, g, falta + 500); return Promise.resolve("luego"); }
+    /* las reglas negaron este grupo hace poco (p. ej. libro: sin ser alumno): no insistir 24 h */
+    if (modo !== "forzar" && mg.d && Date.now() - mg.d < 86400000) return Promise.resolve("denegado");
     /* ya hay una subida en camino: la forzada espera y vuelve a mirar (la
        que va en camino puede llevar un estado anterior) */
     if (enVuelo[g]) return modo === "forzar" ? enVuelo[g].then(function () { return subir(uid, g, modo); }) : enVuelo[g];
@@ -553,9 +612,12 @@
       });
     }).then(function (r) {
       enVuelo[g] = null;
-      if (!r.ok) return "http-" + r.status;
+      if (!r.ok) {
+        if (r.status === 403) { var m3 = leerMeta(uid); m3.g[g] = m3.g[g] || {}; m3.g[g].d = Date.now(); guardarMeta(uid, m3); }
+        return "http-" + r.status;
+      }
       var m2 = leerMeta(uid); m2.g[g] = m2.g[g] || {};
-      m2.g[g].h = h; m2.g[g].s = Date.now(); m2.g[g].t = t;
+      m2.g[g].h = h; m2.g[g].s = Date.now(); m2.g[g].t = t; delete m2.g[g].d;
       guardarMeta(uid, m2);
       return "subido";
     }, function () { enVuelo[g] = null; return "sin-red"; });
@@ -720,6 +782,7 @@
     esAlumno: esAlumno,
     cambiar: cambiar,
     olvidar: olvidar,
+    limpiar: limpiar,
     claves: function (uid) { return clavesDe(uid || ""); },
     raw: { get: rget, set: rset, remove: rdel },
     nube: nube,

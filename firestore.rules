@@ -84,19 +84,32 @@ service cloud.firestore {
     function bootstrapAdmin() {
       return signedIn() && myEmail() == "josuemtz20@gmail.com";
     }
+    // Revocación (2026-11-30): `revoked: true` en roles/, students/ o
+    // teachers/ = sin acceso, aunque el doc exista. Lo pone el Worker
+    // (/account/delete) para que quien se vuelva a registrar con el mismo
+    // correo no herede privilegios. Mismo doc que el exists(): no cuesta otra
+    // lectura.
+    function notRevoked(p) {
+      return get(p).data.get('revoked', false) != true;
+    }
+    // Rol de roles/{correo} ('' si no hay doc o está revocado). Una sola
+    // ruta y un solo exists(): las reglas tienen tope de 1000 expresiones por
+    // petición y isStaff() se evalúa en casi todas.
+    function myRole() {
+      let p = /databases/$(database)/documents/roles/$(myEmail());
+      return signedIn() && exists(p) && notRevoked(p) ? get(p).data.role : '';
+    }
     // ¿Tiene roles/{correo}.role == r? (false, sin error, si no hay doc)
     function hasRole(r) {
-      return signedIn()
-             && exists(/databases/$(database)/documents/roles/$(myEmail()))
-             && get(/databases/$(database)/documents/roles/$(myEmail())).data.role == r;
+      return myRole() == r;
     }
     // Admin = fundador (bootstrap) o quien tenga roles/{correo}.role == "admin".
     function isAdmin() {
-      return bootstrapAdmin() || hasRole("admin");
+      return bootstrapAdmin() || myRole() == "admin";
     }
     // Staff = admin o coordinador: operación escolar, sin tocar contenido.
     function isStaff() {
-      return isAdmin() || hasRole("coordinator");
+      return bootstrapAdmin() || myRole() in ["admin", "coordinator"];
     }
 
     // —— Profesores (allowlist teachers/{correo}). Cada profesor tiene una
@@ -106,7 +119,8 @@ service cloud.firestore {
     //    roster.group, teachers.groups y groups/{id}. ——
     function isTeacherUser() {
       return signedIn()
-             && exists(/databases/$(database)/documents/teachers/$(myEmail()));
+             && exists(/databases/$(database)/documents/teachers/$(myEmail()))
+             && notRevoked(/databases/$(database)/documents/teachers/$(myEmail()));
     }
     function teacherSeesGroup(g) {
       return isTeacherUser()
@@ -118,7 +132,8 @@ service cloud.firestore {
     //    correo) y su grupo actual los escribe el script admin. ——
     function isStudentUser() {
       return signedIn()
-             && exists(/databases/$(database)/documents/students/$(myEmail()));
+             && exists(/databases/$(database)/documents/students/$(myEmail()))
+             && notRevoked(/databases/$(database)/documents/students/$(myEmail()));
     }
     function ownSid() {
       return get(/databases/$(database)/documents/students/$(myEmail())).data.sid;
@@ -150,13 +165,61 @@ service cloud.firestore {
     // vesper_auth.js consulta students/{correo} y teachers/{correo} con el
     // token del propio usuario para decidir si tiene acceso. El alta/baja
     // es operación escolar (admin o coordinador).
+    //
+    // 2026-11-30 (escalamiento coordinador → profesor/contenido):
+    //  - teachers/{correo} da isTeacherUser() = manuales, libros, exámenes y
+    //    alumnos de sus grupos. Crearlo o borrarlo es solo del admin. El
+    //    coordinador solo cambia `groups` de un profesor que ya existe (lo que
+    //    hace portal_escuela.html al guardar un grupo) y nunca el suyo.
+    //  - el coordinador no escribe students/{su propio correo} (no se da
+    //    acceso de alumno ni libros a sí mismo).
+    //  - forma acotada: solo los campos que escriben portal_escuela.html,
+    //    upload_manuals.py, school_admin.py y el Worker (revoked), más los
+    //    class* viejos que materiales.html aún lee.
+    function strMax(d, k, n) {
+      return !(k in d) || (d[k] is string && d[k].size() <= n);
+    }
+    function tsOk(d, k) {
+      return !(k in d) || d[k] is timestamp;
+    }
+    function studentDocOk(d) {
+      return d.keys().hasOnly(['addedAt', 'sid', 'name', 'level', 'levelName', 'group', 'books',
+                               'matricula', 'classGroup', 'className', 'classTime', 'classMeetUrl',
+                               'revoked', 'revokedAt', 'updatedAt'])
+             && strMax(d, 'sid', 64) && strMax(d, 'name', 120) && strMax(d, 'levelName', 40)
+             && strMax(d, 'group', 80) && strMax(d, 'matricula', 20)
+             && strMax(d, 'classGroup', 80) && strMax(d, 'className', 120)
+             && strMax(d, 'classTime', 40) && strMax(d, 'classMeetUrl', 300)
+             && (!('level' in d) || (d.level is int && d.level >= 0 && d.level <= 5))
+             // join() falla si algún elemento no es texto/número: lista de ids
+             && (!('books' in d) || (d.books is list && d.books.size() <= 60
+                                     && d.books.join(',').size() <= 4000))
+             && (!('revoked' in d) || d.revoked is bool)
+             && tsOk(d, 'addedAt') && tsOk(d, 'revokedAt') && tsOk(d, 'updatedAt');
+    }
+    function teacherDocOk(d) {
+      return d.keys().hasOnly(['addedAt', 'name', 'groups', 'classes', 'revoked', 'revokedAt', 'updatedAt'])
+             && strMax(d, 'name', 120)
+             && (!('groups' in d) || (d.groups is list && d.groups.size() <= 100
+                                      && d.groups.join(',').size() <= 8000))
+             && (!('classes' in d) || (d.classes is list && d.classes.size() <= 50))
+             && (!('revoked' in d) || d.revoked is bool)
+             && tsOk(d, 'addedAt') && tsOk(d, 'revokedAt') && tsOk(d, 'updatedAt');
+    }
     match /students/{email} {
       allow read:  if isStaff() || (signedIn() && myEmail() == email);
-      allow write: if isStaff();
+      allow create, update: if (isAdmin() || (hasRole("coordinator") && myEmail() != email))
+                    && studentDocOk(request.resource.data);
+      allow delete: if isAdmin() || (hasRole("coordinator") && myEmail() != email);
     }
     match /teachers/{email} {
       allow read:  if isStaff() || (signedIn() && myEmail() == email);
-      allow write: if isStaff();
+      allow create: if isAdmin() && teacherDocOk(request.resource.data);
+      allow update: if teacherDocOk(request.resource.data)
+                    && (isAdmin()
+                        || (hasRole("coordinator") && myEmail() != email
+                            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['groups'])));
+      allow delete: if isAdmin();
     }
 
     // ───────────── Contenido (solo admin escribe) ─────────────
@@ -182,17 +245,24 @@ service cloud.firestore {
 
     // Exámenes por curso (exam.html → exams/{id}). Guardan las claves de
     // respuesta; por eso NO se publican como archivo estático.
+    // 2026-11-30: el alumno ya no los lee (se llevaba la clave entera). Los
+    // sirve y califica el Worker (/exam/course/start y /finish, cuenta de
+    // servicio); aquí solo profesores y admin (como antes; un coordinador
+    // sin ser profesor nunca los leyó y no los necesita: opera la escuela,
+    // no el contenido).
     match /exams/{id} {
-      allow read:  if studentBookAllowed(id) || isTeacherUser() || isAdmin();
+      allow read:  if isTeacherUser() || isAdmin();
       allow write: if isAdmin();
     }
 
     // ───────────── Catálogo escolar (NUEVO 2026-09-04) ─────────────
     // courses/{courseId}: qué se enseña. Un curso por libro del alumno
     // (mismo id que studentbooks/ y manuals/). Sin claves ni contenido:
-    // cualquier usuario con sesión puede leerlo (el portal arma el catálogo).
+    // cualquier usuario con sesión podía leerlo. 2026-11-30: solo lo lee
+    // portal_escuela.html (staff); una cuenta gratuita no lo necesita, así
+    // que queda para alumnos, profesores y staff.
     match /courses/{courseId} {
-      allow read:   if signedIn();
+      allow read:   if isStaff() || isTeacherUser() || isStudentUser();
       allow create, update: if isStaff()
                     && request.resource.data.name is string
                     && request.resource.data.name.size() > 0;
@@ -201,8 +271,10 @@ service cloud.firestore {
 
     // periods/{periodId}: cuándo (ciclo escolar / bimestre / cohorte).
     // status: planned | active | closed.
+    // Mismo criterio de lectura que courses/. status "closed" congela las
+    // notas de ese ciclo para los profesores (ver cycleOpen en gradebook/).
     match /periods/{periodId} {
-      allow read:   if signedIn();
+      allow read:   if isStaff() || isTeacherUser() || isStudentUser();
       allow create, update: if isStaff()
                     && request.resource.data.name is string
                     && request.resource.data.status in ["planned", "active", "closed"];
@@ -273,7 +345,20 @@ service cloud.firestore {
              && d.get('completed', {}) is map && d.get('completed', {}).size() <= 3000
              && d.get('scores', {}) is map && d.get('scores', {}).size() <= 3000
              && d.get('achievements', {}) is map && d.get('achievements', {}).size() <= 150
-             && d.get('bosses', {}) is map && d.get('bosses', {}).size() <= 12
+             // jefes: uno por mundo, A1..C2 (vesper_progress.js); antes el tope era 12
+             && d.get('bosses', {}) is map && d.get('bosses', {}).size() <= 6
+             // 2026-11-30: tope de BYTES, no solo de entradas. join() falla si
+             // un valor es mapa o lista, y su largo acota el promedio por
+             // entrada (antes cada valor podía ser un texto de cientos de KB y
+             // la base cobra por byte escrito).
+             && d.get('days', {}).values().hasOnly([true])
+             && mapBytesOk(d.get('days', {}), 12, 0)
+             && mapBytesOk(d.get('dayCounts', {}), 12, 6)
+             && mapBytesOk(d.get('completed', {}), 72, 24)
+             && mapBytesOk(d.get('achievements', {}), 48, 24)
+             && mapBytesOk(d.get('scores', {}), 72, 6)
+             && mapBytesOk(d.get('bosses', {}), 24, 0)
+             && bossesOk(d.get('bosses', {}))
              && st is map
              && st.keys().hasOnly(['perfect', 'maxCombo', 'bestStreak', 'forja', 'night', 'early', 'comeback', 'styled'])
              && st.get('perfect', 0) is int && st.get('perfect', 0) >= 0 && st.get('perfect', 0) <= 100000
@@ -284,6 +369,28 @@ service cloud.firestore {
              && st.get('early', 0) is int && st.get('early', 0) >= 0 && st.get('early', 0) <= 1
              && st.get('comeback', 0) is int && st.get('comeback', 0) >= 0 && st.get('comeback', 0) <= 1
              && st.get('styled', 0) is int && st.get('styled', 0) >= 0 && st.get('styled', 0) <= 1;
+    }
+    // Promedio por entrada: claves <= kAvg caracteres y, si vAvg > 0, valores
+    // (texto o número) <= vAvg. Un mapa vacío pasa (''.size() == 0).
+    function mapBytesOk(m, kAvg, vAvg) {
+      return m.keys().join('').size() <= kAvg * m.size()
+             && (vAvg == 0 || m.values().join('').size() <= vAvg * m.size());
+    }
+    // bosses: { "<mundo>": { pct: int, date: string|null } }, máx. 6. Por
+    // jefe: claves cortas (pct + date = 7 letras) y valores sueltos y cortos
+    // (join() rechaza mapas y listas). Revisar tipo y rango de cada uno no
+    // cabe en el tope de 1000 expresiones por petición.
+    function bosses0(v) {
+      return (v.size() <= 0 || (v[0].keys().join('').size() <= 8 && v[0].values().join('').size() <= 40 &&
+             (v.size() <= 1 || (v[1].keys().join('').size() <= 8 && v[1].values().join('').size() <= 40 &&
+             (v.size() <= 2 || (v[2].keys().join('').size() <= 8 && v[2].values().join('').size() <= 40 &&
+             (v.size() <= 3 || (v[3].keys().join('').size() <= 8 && v[3].values().join('').size() <= 40 &&
+             (v.size() <= 4 || (v[4].keys().join('').size() <= 8 && v[4].values().join('').size() <= 40 &&
+             (v.size() <= 5 || (v[5].keys().join('').size() <= 8 && v[5].values().join('').size() <= 40 && true))))))))))));
+    }
+    function bossesOk(m) {
+      let v = m.values();
+      return bosses0(v);
     }
     // o = lo guardado, d = lo nuevo: nada de lo ganado se pierde.
     function progressNoLoss(o, d) {
@@ -303,6 +410,12 @@ service cloud.firestore {
                     && progressNoLoss(resource.data, request.resource.data);
       // Borrado solo del dueño, SIN exigir correo verificado: «Eliminar mi
       // cuenta» (eliminar-cuenta.html) debe poder limpiar aunque nunca verificó.
+      // RIESGO ACEPTADO (2026-11-30): borrar y volver a crear se salta
+      // progressNoLoss, pero solo sirve para BAJAR lo propio. Subir de más
+      // siempre estuvo al alcance del create (el progreso lo calcula el
+      // navegador, con los topes de progressShapeOk) y la liga ya no lee de
+      // aquí: la XP de la liga la suma el Worker con sus propios topes
+      // (declarada por el navegador, pero acotada por día y semana).
       allow delete: if request.auth != null && request.auth.uid == uid;
     }
 
@@ -318,11 +431,12 @@ service cloud.firestore {
     // Firestore no borra subcolecciones con el padre, así que
     // eliminar-cuenta.html las borra una por una antes.
     // Ids de libro: los de studentbooks/ (core_basics_lvl1, cert_prep_b2…).
-    // RIESGO ACEPTADO (tamaño): el dueño puede crear muchos docs libros/{id}
-    // con ids válidos inventados, de hasta 250 000 caracteres cada uno. Solo
-    // él los lee, pero gasta la cuota diaria de escritura de TODA la escuela.
-    // Acotar el número pediría un índice en el doc padre (una escritura más
-    // por guardado). Se acepta y se vigila con el uso diario de Firestore.
+    // 2026-11-30: libros/{id} solo para alumnos inscritos (no revocados),
+    // con un id de studentbooks/ que exista y que su lista `books` permita.
+    // Antes cualquier cuenta verificada (gratuita incluida) podía crear docs
+    // con ids inventados de 250 000 caracteres y gastar la cuota de escritura
+    // de toda la escuela. Ahora el número de docs está acotado por los libros
+    // reales (~30). Profesores y admin ya no sincronizan sus trazos de prueba.
     function cuentaDocOk(d, maxLen) {
       return d.keys().hasOnly(['json', 't'])
              && d.json is string && d.json.size() <= maxLen
@@ -339,58 +453,26 @@ service cloud.firestore {
       allow read: if signedIn() && request.auth.uid == uid;
       allow create, update: if signedIn() && request.auth.uid == uid
                     && libro.matches('^[A-Za-z0-9_-]{1,60}$')
-                    && cuentaDocOk(request.resource.data, 250000);
+                    && cuentaDocOk(request.resource.data, 250000)
+                    && studentBookAllowed(libro)
+                    && exists(/databases/$(database)/documents/studentbooks/$(libro));
       allow delete: if request.auth != null && request.auth.uid == uid;
     }
 
-    // Liga semanal: lee cualquier autenticado; escribe SOLO su entrada
-    // (vesper_league_cloud.js → leagues/{week}/members/{uid})
-    //
-    // Endurecida 2026-10-29: antes aceptaba cualquier int, así que un idToken
-    // y un PATCH a mano ponían a cualquiera primero de la tabla. Ahora:
-    //  - solo { alias, xp, ts }, con tipos y tamaños acotados;
-    //  - el XP nunca baja de lo ya guardado;
-    //  - sube como mucho LEAGUE_STEP por escritura (una lección con combo y
-    //    boost ×2 da ~240) y nunca pasa de LEAGUE_WEEK_MAX en la semana;
-    //  - la primera escritura de la semana admite hasta LEAGUE_FIRST_MAX (el
-    //    XP que el alumno juntó en el dispositivo antes de iniciar sesión).
-    // vesper_league_cloud.js respeta los mismos topes al subir.
-    function leagueDocOk(uid, week) {
-      let d = request.resource.data;
-      return signedIn()
-             && request.auth.uid == uid
-             && week.matches('^[0-9]{4}-W[0-9]{2}$')
-             && d.keys().hasOnly(['alias', 'xp', 'ts', 'div', 'tier'])
-             && d.xp is int && d.xp >= 0 && d.xp <= 20000          // LEAGUE_WEEK_MAX
-             && (!('alias' in d) || (d.alias is string && d.alias.size() <= 40))
-             && (!('ts' in d) || (d.ts is string && d.ts.size() <= 40))
-             && leagueDivOk(uid, d);
-    }
-    // División (2026-11-25, ligas reales): `div` y `tier` son OPCIONALES para
-    // que los clientes viejos en caché sigan escribiendo { alias, xp, ts }.
-    // Si vienen, van juntos y deben coincidir con league_place/{uid} (la
-    // colocación que escribe _scripts/league_admin.py); sin colocación, todo
-    // alumno nuevo entra a "bronce-1" (tier 0). Así nadie se cambia solo de
-    // división para caer en una tabla más fácil.
-    function leagueDivOk(uid, d) {
-      let place = /databases/$(database)/documents/league_place/$(uid);
-      return (!('div' in d) && !('tier' in d))
-             || ('div' in d && 'tier' in d
-                 && d.div is string && d.div.size() <= 20
-                 && d.tier is int && d.tier >= 0 && d.tier <= 5   // Bronce..Soberana (2026-11-25)
-                 && ((exists(place)
-                      && get(place).data.div == d.div
-                      && get(place).data.tier == d.tier)
-                     || (!exists(place) && d.div == 'bronce-1' && d.tier == 0)));
-    }
+    // Liga semanal (leagues/{week}/members/{uid}). 2026-11-30: cerrada al
+    // cliente. Leer la tabla daba uid, alias y ts de todos los alumnos.
+    // Ahora todo pasa por el Worker (worker/league_server.js: POST
+    // /league/board y /league/xp) y por _scripts/league_admin.py, los dos con
+    // la cuenta de servicio, que no pasa por estas reglas. Las cuentas
+    // gratuitas verificadas siguen compitiendo, vía el Worker.
+    // OJO, lo que NO resuelve: la XP la sigue declarando el navegador (el
+    // Worker no puede saber si se ganó). Lo que sí hace es acotarla: semana
+    // ISO del servidor, 600 por petición (3000 la primera de la semana),
+    // 4000 al día y 20000 a la semana por cuenta, 4 peticiones/min por uid y
+    // límites por IP. Una cuenta con un script puede llegar a esos topes;
+    // no más allá.
     match /leagues/{week}/members/{uid} {
-      allow read:   if signedIn();
-      allow create: if leagueDocOk(uid, week)
-                    && request.resource.data.xp <= 3000;            // LEAGUE_FIRST_MAX
-      allow update: if leagueDocOk(uid, week)
-                    && request.resource.data.xp >= resource.data.xp
-                    && request.resource.data.xp - resource.data.xp <= 600;   // LEAGUE_STEP
-      allow delete: if false;
+      allow read, write: if false;
     }
 
     // Colocación de la liga (2026-11-25): tier y división de cada alumno para
@@ -398,6 +480,8 @@ service cloud.firestore {
     // SOLO _scripts/league_admin.py con la cuenta de servicio (sembrar /
     // cerrar); el alumno solo lee la suya (vesper_league_cloud.js →
     // fetchPlacement). Sin datos personales: tier, div, semana y puesto.
+    // 2026-11-30: con la liga en el Worker se conserva la lectura propia (no
+    // muestra nada de otros alumnos y el cliente viejo en caché la usa).
     match /league_place/{uid} {
       allow read:  if signedIn() && request.auth.uid == uid;
       allow write: if false;
@@ -420,9 +504,19 @@ service cloud.firestore {
       allow update: if false;
     }
 
+    // 2026-11-30: forma acotada (la escriben portal_escuela.html,
+    // upload_manuals.py y la restauración de la papelera).
+    function rosterDocOk(d) {
+      return d.keys().hasOnly(['name', 'level', 'levelName', 'group', 'matricula', 'updatedAt'])
+             && strMax(d, 'name', 120) && strMax(d, 'levelName', 40)
+             && strMax(d, 'group', 80) && strMax(d, 'matricula', 20)
+             && (!('level' in d) || (d.level is int && d.level >= 0 && d.level <= 5))
+             && tsOk(d, 'updatedAt');
+    }
     match /roster/{sid} {
       allow read:  if isStaff() || teacherSeesGroup(resource.data.group);
-      allow write: if isStaff();
+      allow create, update: if isStaff() && rosterDocOk(request.resource.data);
+      allow delete: if isStaff();
     }
 
     // Resultados de exámenes: el alumno CREA lo suyo (autocalificación =
@@ -481,16 +575,25 @@ service cloud.firestore {
     // reglas, y lleva gradedBy "worker" (campo que el navegador no puede poner:
     // examResultShapeOk no lo admite). Desde el navegador ya no se aceptan:
     // antes un alumno podía subir el 100 que quisiera desde la consola.
-    // Los exámenes de los libros (exam.html, examId "exam:<curso>") siguen igual.
-    // 2026-11-20: además, un "exam" del navegador debe traer el id de un libro
-    // real (vesper_exam_index.js: minúsculas, dígitos y _). Antes cualquier
-    // examId inventado ("exam:B2-final") entraba al promedio de la boleta.
+    // 2026-11-30: TODO "exam" lo califica el Worker. Los de los libros
+    // (exam.html) pasan por /exam/course/finish, que escribe la nota con la
+    // cuenta de servicio; desde el navegador ya no entra ninguno (antes el
+    // alumno leía la clave de exams/{id} y subía el 100).
     function serverGradedExam(d) {
-      return d.examType == "boss"
-          || (d.examType == "exam" && !d.get("examId", "").matches("exam:[a-z][a-z0-9_]{1,60}"));
+      return d.examType in ["boss", "exam"];
     }
+    // 2026-11-30 (cuota): solo crean intentos los alumnos inscritos, los
+    // profesores y el staff; una cuenta gratuita ya no. Sus intentos no los
+    // veía nadie (sin grupo ningún profesor los ve; el alumno los tiene en su
+    // espejo local) y cada doc puede pesar ~1 MiB.
+    // RIESGO ACEPTADO: cada renglón de `detail` no se valida uno por uno. Se
+    // probó y no cabe: revisar 60 renglones cuesta más que el tope de 1000
+    // expresiones por petición (con la revisión mínima por renglón no
+    // pasaban de 20, y el reporte de entrevista manda ~30). Queda el tope de
+    // 60 renglones y que solo escriben cuentas dadas de alta por la escuela.
+    // Para acotarlo de verdad, que el Worker escriba también estos intentos.
     match /exam_results/{id} {
-      allow create: if signedIn()
+      allow create: if (isStudentUser() || isTeacherUser() || isStaff())
                     && request.resource.data.studentUid == request.auth.uid
                     && examResultShapeOk(request.resource.data)
                     && !serverGradedExam(request.resource.data)
@@ -523,30 +626,183 @@ service cloud.firestore {
     // alumno con id = sid. El alumno lee SOLO la suya; el staff todas; cada
     // profesor las de sus grupos (el grupo se resuelve contra roster/{sid}).
     // (vesper_gradebook.js → gradebook/{sid}; ver FIRESTORE_GRADEBOOK_RULES.md)
+    //
+    // 2026-11-30, gradebook/ y daily_progress/ (misma forma de datos, sin
+    // migrar a subcolecciones):
+    //  - esquema estricto: solo los campos que escriben saveGrade()/saveDaily()
+    //    y los viejos del nivel superior, con tipos, rangos 0–100 y tamaños;
+    //  - updatedBy == correo de quien escribe (antes el profesor ponía el que
+    //    quisiera); la restauración de la papelera (staff, create) va libre;
+    //  - cada escritura cambia como mucho UN ciclo (cycles.<clave>), y ese
+    //    ciclo se valida entero;
+    //  - el profesor no borra ciclos ni toca los de un periodo cerrado
+    //    (periods/{id}.status == "closed", lo cierra el staff en
+    //    portal_escuela.html). El staff sí puede corregirlos.
+    // Las reglas no pueden recorrer un mapa, así que el ciclo cambiado se
+    // busca por posición (changedKey, 0..39): por eso cycles admite hasta 40
+    // ciclos (tres años y pico; el calendario son 12 al año).
+    function pctOk(d, k) {
+      return !(k in d) || (d[k] is int && d[k] >= 0 && d[k] <= 100);
+    }
+    // "k2027_c01" → periods/2027-c01 (cycleKey() de vesper_gradebook.js).
+    // Un periodo que no existe en periods/ cuenta como abierto.
+    function cycleOpen(k) {
+      let p = /databases/$(database)/documents/periods/$(k.replace('^k', '').replace('_', '-'));
+      return !exists(p) || get(p).data.get('status', '') != 'closed';
+    }
+    // Un ciclo de gradebook: { notes, group, levelName, finalExam }.
+    function gCycleOk(c) {
+      return c is map
+             && c.keys().hasOnly(['notes', 'group', 'levelName', 'finalExam'])
+             && strMax(c, 'notes', 500) && strMax(c, 'group', 80) && strMax(c, 'levelName', 60)
+             && pctOk(c, 'finalExam');
+    }
+    // Días de daily_progress: { "1".."20": { t, x: {punto: n}, dp: {punto: pts}, rv, att } }.
+    // Revisión ligera a propósito: con el tope de 1000 expresiones por
+    // petición no cabe validar cada día a fondo (medido con check_rules.py:
+    // la versión completa no pasaba de 4 días). Se acotan las claves de días
+    // (1..20) y las de cada día; t, x y dp no se revisan valor por valor
+    // (solo agregar t <= 100 en los 20 días agotaba el margen).
+    function dDays0(v) {
+      return (v.size() <= 0 || (v[0].keys().join(',').matches('^((t|x|dp|rv|att)(,|$))*$') &&
+             (v.size() <= 1 || (v[1].keys().join(',').matches('^((t|x|dp|rv|att)(,|$))*$') &&
+             (v.size() <= 2 || (v[2].keys().join(',').matches('^((t|x|dp|rv|att)(,|$))*$') &&
+             (v.size() <= 3 || (v[3].keys().join(',').matches('^((t|x|dp|rv|att)(,|$))*$') &&
+             (v.size() <= 4 || (v[4].keys().join(',').matches('^((t|x|dp|rv|att)(,|$))*$') && true))))))))));
+    }
+    function dDays5(v) {
+      return (v.size() <= 5 || (v[5].keys().join(',').matches('^((t|x|dp|rv|att)(,|$))*$') &&
+             (v.size() <= 6 || (v[6].keys().join(',').matches('^((t|x|dp|rv|att)(,|$))*$') &&
+             (v.size() <= 7 || (v[7].keys().join(',').matches('^((t|x|dp|rv|att)(,|$))*$') &&
+             (v.size() <= 8 || (v[8].keys().join(',').matches('^((t|x|dp|rv|att)(,|$))*$') &&
+             (v.size() <= 9 || (v[9].keys().join(',').matches('^((t|x|dp|rv|att)(,|$))*$') && true))))))))));
+    }
+    function dDays10(v) {
+      return (v.size() <= 10 || (v[10].keys().join(',').matches('^((t|x|dp|rv|att)(,|$))*$') &&
+             (v.size() <= 11 || (v[11].keys().join(',').matches('^((t|x|dp|rv|att)(,|$))*$') &&
+             (v.size() <= 12 || (v[12].keys().join(',').matches('^((t|x|dp|rv|att)(,|$))*$') &&
+             (v.size() <= 13 || (v[13].keys().join(',').matches('^((t|x|dp|rv|att)(,|$))*$') &&
+             (v.size() <= 14 || (v[14].keys().join(',').matches('^((t|x|dp|rv|att)(,|$))*$') && true))))))))));
+    }
+    function dDays15(v) {
+      return (v.size() <= 15 || (v[15].keys().join(',').matches('^((t|x|dp|rv|att)(,|$))*$') &&
+             (v.size() <= 16 || (v[16].keys().join(',').matches('^((t|x|dp|rv|att)(,|$))*$') &&
+             (v.size() <= 17 || (v[17].keys().join(',').matches('^((t|x|dp|rv|att)(,|$))*$') &&
+             (v.size() <= 18 || (v[18].keys().join(',').matches('^((t|x|dp|rv|att)(,|$))*$') &&
+             (v.size() <= 19 || (v[19].keys().join(',').matches('^((t|x|dp|rv|att)(,|$))*$') && true))))))))));
+    }
+    function dDaysOk(m) {
+      let v = m.values();
+      return m.keys().join(',').matches('^(([1-9]|1[0-9]|20)(,|$))*$')
+             && dDays0(v) && dDays5(v) && dDays10(v) && dDays15(v);
+    }
+    // Un ciclo de daily_progress: { days, group, levelName }.
+    function dCycleOk(c) {
+      return c is map
+             && c.keys().hasOnly(['days', 'group', 'levelName'])
+             && strMax(c, 'group', 80) && strMax(c, 'levelName', 60)
+             && dDaysOk(c.get('days', {}));
+    }
+    // Clave del ÚNICO ciclo que cambió y que sigue en n ('' si ninguno).
+    // Se busca por posición con una cadena de ?: (las reglas no recorren
+    // mapas) y así el contenido se revisa una sola vez. Empieza por el FINAL:
+    // las claves salen en orden y el profesor casi siempre edita el ciclo
+    // actual o el anterior, que quedan al final; cada paso cuesta expresiones
+    // del tope de 1000 por petición.
+    function ckAt(n, ch, j) {
+      return n.size() >= j && ch.hasAny([n.keys()[n.size() - j]]);
+    }
+    function changedKey(n, ch) {
+      let k = n.keys();
+      return ckAt(n, ch, 1) ? k[k.size() - 1] : ckAt(n, ch, 2) ? k[k.size() - 2] : ckAt(n, ch, 3) ? k[k.size() - 3] :
+             ckAt(n, ch, 4) ? k[k.size() - 4] : ckAt(n, ch, 5) ? k[k.size() - 5] : ckAt(n, ch, 6) ? k[k.size() - 6] :
+             ckAt(n, ch, 7) ? k[k.size() - 7] : ckAt(n, ch, 8) ? k[k.size() - 8] : ckAt(n, ch, 9) ? k[k.size() - 9] :
+             ckAt(n, ch, 10) ? k[k.size() - 10] : ckAt(n, ch, 11) ? k[k.size() - 11] : ckAt(n, ch, 12) ? k[k.size() - 12] :
+             ckAt(n, ch, 13) ? k[k.size() - 13] : ckAt(n, ch, 14) ? k[k.size() - 14] : ckAt(n, ch, 15) ? k[k.size() - 15] :
+             ckAt(n, ch, 16) ? k[k.size() - 16] : ckAt(n, ch, 17) ? k[k.size() - 17] : ckAt(n, ch, 18) ? k[k.size() - 18] :
+             ckAt(n, ch, 19) ? k[k.size() - 19] : ckAt(n, ch, 20) ? k[k.size() - 20] : ckAt(n, ch, 21) ? k[k.size() - 21] :
+             ckAt(n, ch, 22) ? k[k.size() - 22] : ckAt(n, ch, 23) ? k[k.size() - 23] : ckAt(n, ch, 24) ? k[k.size() - 24] :
+             ckAt(n, ch, 25) ? k[k.size() - 25] : ckAt(n, ch, 26) ? k[k.size() - 26] : ckAt(n, ch, 27) ? k[k.size() - 27] :
+             ckAt(n, ch, 28) ? k[k.size() - 28] : ckAt(n, ch, 29) ? k[k.size() - 29] : ckAt(n, ch, 30) ? k[k.size() - 30] :
+             ckAt(n, ch, 31) ? k[k.size() - 31] : ckAt(n, ch, 32) ? k[k.size() - 32] : ckAt(n, ch, 33) ? k[k.size() - 33] :
+             ckAt(n, ch, 34) ? k[k.size() - 34] : ckAt(n, ch, 35) ? k[k.size() - 35] : ckAt(n, ch, 36) ? k[k.size() - 36] :
+             ckAt(n, ch, 37) ? k[k.size() - 37] : ckAt(n, ch, 38) ? k[k.size() - 38] : ckAt(n, ch, 39) ? k[k.size() - 39] :
+             ckAt(n, ch, 40) ? k[k.size() - 40] :
+             '';
+    }
+    // n = cycles nuevo, o = cycles guardado ({} al crear). Cambia a lo más
+    // un ciclo; si cambió, su clave tiene la forma de cycleKey(), su
+    // contenido es válido y, para el profesor, su periodo no está cerrado y
+    // no se borró ningún ciclo. Se lee a lo más un periods/.
+    function cyclesChangeOk(n, o, daily, teacher) {
+      let ch = n.diff(o).affectedKeys();
+      let ck = changedKey(n, ch);
+      return n is map && n.size() <= 40
+             && ch.size() <= 1
+             && (!teacher || n.keys().hasAll(o.keys()))
+             && (ch.size() == 0
+                 || (ck != ''
+                     && ck.matches('^k[0-9]{4}_[a-z0-9_]{1,24}$')
+                     && (daily ? dCycleOk(n[ck]) : gCycleOk(n[ck]))
+                     && (!teacher || cycleOpen(ck))));
+    }
+    // Campos comunes del nivel superior. alias + studentUid + updatedBy en un
+    // solo join(): más barato que tres strMax y también rechaza mapas/listas.
+    function markOk(d) {
+      return [d.get('alias', ''), d.get('studentUid', ''), d.get('updatedBy', '')].join('').size() <= 420
+             && tsOk(d, 'updatedAt')
+             && d.get('cycles', {}) is map && d.get('cycles', {}).size() <= 40;
+    }
+    function gbTopOk(d) {
+      return d.keys().hasOnly(['cycles', 'alias', 'studentUid', 'updatedAt', 'updatedBy',
+                               'notes', 'finalExam',
+                               'participacion', 'examsGrade', 'lessonsGrade', 'quiz1', 'quiz2', 'quiz3'])
+             && markOk(d) && strMax(d, 'notes', 500)
+             && pctOk(d, 'finalExam') && pctOk(d, 'participacion') && pctOk(d, 'examsGrade')
+             && pctOk(d, 'lessonsGrade') && pctOk(d, 'quiz1') && pctOk(d, 'quiz2') && pctOk(d, 'quiz3');
+    }
+    function dpTopOk(d) {
+      return d.keys().hasOnly(['cycles', 'alias', 'studentUid', 'updatedAt', 'updatedBy', 'days'])
+             && markOk(d)
+             && (!('days' in d) || (d.days is map && d.days.size() <= 20));
+    }
+    // Lo que un profesor puede tocar del nivel superior. Los campos del
+    // formato de antes (days, finalExam, notes) solo se pueden QUITAR, que es
+    // lo que hacen saveGrade()/saveDaily() en el ciclo puente.
+    function teacherTopOk(n, o) {
+      let ak = n.diff(o).affectedKeys();
+      return ak.hasOnly(['cycles', 'alias', 'studentUid', 'updatedAt', 'updatedBy', 'days', 'finalExam', 'notes'])
+             && (!ak.hasAny(['days']) || !('days' in n))
+             && (!ak.hasAny(['finalExam']) || !('finalExam' in n))
+             && (!ak.hasAny(['notes']) || !('notes' in n));
+    }
+    function rosterGroup(sid) {
+      return get(/databases/$(database)/documents/roster/$(sid)).data.group;
+    }
+    // Escritura de gradebook (daily = false) o daily_progress (daily = true).
+    // Al crear (o = {}), el profesor no trae campos viejos y a lo más un ciclo.
+    function gradeWriteOk(sid, n, o, isCreate, daily) {
+      return (daily ? dpTopOk(n) : gbTopOk(n))
+             && (isStaff()
+                 ? (isCreate   // restaurar desde la papelera: el doc tal como estaba
+                    || (n.get('updatedBy', '') == myEmail()
+                        && cyclesChangeOk(n.get('cycles', {}), o.get('cycles', {}), daily, false)))
+                 : (teacherSeesGroup(rosterGroup(sid))
+                    && n.get('updatedBy', '') == myEmail()
+                    && teacherTopOk(n, o)
+                    && cyclesChangeOk(n.get('cycles', {}), o.get('cycles', {}), daily, true)));
+    }
     match /gradebook/{sid} {
       allow read:  if signedIn() && (
-                     ownSid() == sid
+                     (isStudentUser() && ownSid() == sid)
                      || isStaff()
-                     || teacherSeesGroup(get(/databases/$(database)/documents/roster/$(sid)).data.group)
+                     || teacherSeesGroup(rosterGroup(sid))
                    );
       // Borrar el registro completo del alumno (portal_boleta.html): solo
       // staff. Va aparte porque en un borrado request.resource es null.
       allow delete: if isStaff();
-      allow create, update: if signedIn()
-                   && (isStaff()
-                       || teacherSeesGroup(get(/databases/$(database)/documents/roster/$(sid)).data.group))
-                   && (!("participacion" in request.resource.data)
-                       || (request.resource.data.participacion is int
-                           && request.resource.data.participacion >= 0
-                           && request.resource.data.participacion <= 100))
-                   && (!("examsGrade" in request.resource.data)
-                       || (request.resource.data.examsGrade is int
-                           && request.resource.data.examsGrade >= 0
-                           && request.resource.data.examsGrade <= 100))
-                   && (!("lessonsGrade" in request.resource.data)
-                       || (request.resource.data.lessonsGrade is int
-                           && request.resource.data.lessonsGrade >= 0
-                           && request.resource.data.lessonsGrade <= 100));
+      allow create: if signedIn() && gradeWriteOk(sid, request.resource.data, {}, true, false);
+      allow update: if signedIn() && gradeWriteOk(sid, request.resource.data, resource.data, false, false);
     }
 
     // Progreso diario: rúbrica del curso (20 días × aspectos) capturada por
@@ -554,14 +810,13 @@ service cloud.firestore {
     // (vesper_gradebook.js → daily_progress/{sid})
     match /daily_progress/{sid} {
       allow read:  if signedIn() && (
-                     ownSid() == sid
+                     (isStudentUser() && ownSid() == sid)
                      || isStaff()
-                     || teacherSeesGroup(get(/databases/$(database)/documents/roster/$(sid)).data.group)
+                     || teacherSeesGroup(rosterGroup(sid))
                    );
       allow delete: if isStaff();
-      allow create, update: if signedIn()
-                   && (isStaff()
-                       || teacherSeesGroup(get(/databases/$(database)/documents/roster/$(sid)).data.group));
+      allow create: if signedIn() && gradeWriteOk(sid, request.resource.data, {}, true, true);
+      allow update: if signedIn() && gradeWriteOk(sid, request.resource.data, resource.data, false, true);
     }
 
     // ───────────── Público / telemetría ─────────────

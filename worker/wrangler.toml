@@ -31,6 +31,8 @@ enabled = true
 #   TURNSTILE_SECRET  secret key de Cloudflare Turnstile (activa el reto)
 #   SESSION_SECRET    clave HMAC de la sesión post-Turnstile (si falta se
 #                     usa TURNSTILE_SECRET)
+# Secreto OBLIGATORIO para /mail/contact (sin él contesta 503):
+#   FORMSUBMIT_ENDPOINT  https://formsubmit.co/ajax/<alias secreto>
 
 # ── Límite de uso: contador en Durable Object ──
 # Una instancia por IP (y una "global"). No hay que crear nada a mano: el
@@ -72,10 +74,26 @@ new_sqlite_classes = ["ExamAttempt"]
 binding = "BOOKS"
 bucket_name = "vesper-libros"
 
+# ── Variables (no secretas), 2026-11-30 ──
+# Son los valores por defecto del código, escritos aquí para que se vean.
+# OJO: `wrangler deploy` reemplaza las variables del panel con estas.
+[vars]
+# "1" = /exam/answer y /exam/finish exigen el idToken del dueño. Encender 1–2
+# días después de publicar el sitio nuevo (ver README, orden de despliegue).
+EXAM_REQUIRE_OWNER = "0"
+# "0" apaga la copia al alumno del formulario de entrevista oral
+MAIL_ORAL_AUTORESPONSE = "1"
+# primera semana con liga en la nube (la más vieja en el respaldo del 2026-11-30)
+LEAGUE_FIRST_WEEK = "2026-W28"
+# zona horaria de la liga en minutos (CDMX, UTC-6)
+LEAGUE_TZ_OFFSET_MIN = "-360"
+# XP de liga por cuenta y día local ("0" = sin tope diario)
+LEAGUE_DAILY_CAP = "4000"
+
 # ── Ajuste de límites sin tocar código (opcional) ──
-# Descomenta y cambia; 0 desactiva ese límite. Valores por defecto en
-# RATE_DEFAULTS de vesper-chat-proxy.js.
-# [vars]
+# Descomenta y cambia (dentro de [vars], arriba); 0 desactiva ese límite.
+# Valores por defecto en RATE_DEFAULTS de vesper-chat-proxy.js y en los
+# *_RATE_DEFAULTS de cada módulo (lista en README, «Variables y secretos nuevos»).
 # RL_FREE_PER_MIN = "12"
 # RL_FREE_PER_DAY = "200"
 # RL_PRO_PER_MIN = "30"

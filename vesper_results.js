@@ -302,6 +302,7 @@ window.VESPER_RESULTS = (function () {
 
   /* registra un intento: local SIEMPRE + nube si hay sesión verificada.
      Nunca lanza al llamador (la pantalla de resultados no debe romperse). */
+  var cloudDenied = false;
   function record(result) {
     var rec;
     try { rec = normalize(result); } catch (e) { return Promise.resolve(false); }
@@ -309,7 +310,7 @@ window.VESPER_RESULTS = (function () {
     /* cloud:false = la nota la escribe el servidor (exámenes de nivel y jefes);
        las reglas ya no aceptan esas desde el navegador */
     if (result && result.cloud === false) return Promise.resolve(false);
-    if (!signedIn()) return Promise.resolve(false);
+    if (!signedIn() || cloudDenied) return Promise.resolve(false);
     return currentUser.getIdToken().then(function (token) {
       return myIdentity(token).then(function (id) {
         /* copia para la nube: el espejo local ya se guardó tal cual */
@@ -320,7 +321,11 @@ window.VESPER_RESULTS = (function () {
           method: "POST",
           headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json" },
           body: JSON.stringify(toFs(cloud))
-        }).then(function (r) { return r.status === 200; });
+        }).then(function (r) {
+          /* cuenta gratuita: las reglas niegan; no se reintenta en esta sesión (cada 403 cobra lecturas) */
+          if (r.status === 403) cloudDenied = true;
+          return r.status === 200;
+        });
       });
     }).catch(function () { return false; });
   }

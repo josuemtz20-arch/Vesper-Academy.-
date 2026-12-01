@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <!-- CSP: generada por _scripts/apply_csp.py (edita alli, no aqui) -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com https://challenges.cloudflare.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://vesper-academy.firebaseapp.com https://patient-feather-4364.josuemtz20.workers.dev https://formsubmit.co https://challenges.cloudflare.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com; frame-src 'self' https://vesper-academy.firebaseapp.com https://www.youtube.com https://www.youtube-nocookie.com https://challenges.cloudflare.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://formsubmit.co; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com https://challenges.cloudflare.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://vesper-academy.firebaseapp.com https://patient-feather-4364.josuemtz20.workers.dev https://challenges.cloudflare.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com; frame-src 'self' https://vesper-academy.firebaseapp.com https://www.youtube.com https://www.youtube-nocookie.com https://challenges.cloudflare.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <script src="vesper_cuenta.js"></script>
 <script src="vesper_app_mode.js"></script>
 <script src="vesper_auth.js"></script>
@@ -492,6 +492,28 @@ footer a{color:var(--gold);text-decoration:none;}
       });
     }).then(function (r) { if (!r.ok) return fsErr(r, "Escribiendo " + col + "/" + id); });
   }
+  /* Varias escrituras en un solo :commit (todo o nada). Cada una es como
+     setDoc: [col, id, data] con updateMask por campo. Sin esto, un cambio de
+     grupo cortado a la mitad dejaba students/, roster/ y enrollments/ en
+     desacuerdo (el alumno en un grupo y su inscripción en otro). */
+  function commitDocs(list, what) {
+    list = list.filter(Boolean);
+    if (!list.length) return Promise.resolve();
+    var root = "projects/" + CFG.firebase.projectId + "/databases/" + DB + "/documents/";
+    var writes = list.map(function (w) {
+      var fields = {};
+      Object.keys(w[2]).forEach(function (k) { fields[k] = enc(w[2][k]); });
+      return { update: { name: root + w[0] + "/" + w[1], fields: fields },
+               updateMask: { fieldPaths: Object.keys(w[2]) } };
+    });
+    return token().then(function (tk) {
+      return fetch(base() + ":commit", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + tk, "Content-Type": "application/json" },
+        body: JSON.stringify({ writes: writes })
+      });
+    }).then(function (r) { if (!r.ok) return fsErr(r, what || "Guardando cambios"); });
+  }
   /* Colección completa. OJO: en esta base listDocuments (GET .../col) da 403
      aunque la regla permita leer; runQuery con el mismo token sí responde.
      Por eso todo se lee con runQuery (igual que vesper_league_cloud.js). */
@@ -864,27 +886,25 @@ footer a{color:var(--gold);text-decoration:none;}
   ["g-course", "g-start", "g-period"].forEach(function (id) { $(id).addEventListener("change", suggestGroup); });
 
   /* teachers/{correo}.groups es lo que las reglas consultan para decidir qué ve cada profesor */
-  function syncTeacherGroups(gid, now, before) {
-    var chain = Promise.resolve();
+  /* Devuelve las escrituras (para commitDocs) y, aparte, la copia local que
+     hay que aplicar solo si el commit sale bien. */
+  function teacherGroupWrites(gid, now, before) {
+    var writes = [], local = {};
     (before || []).filter(function (e) { return now.indexOf(e) === -1; }).forEach(function (e) {
-      chain = chain.then(function () {
-        var t = S.teachers[e];
-        if (t && (t.groups || []).indexOf(gid) !== -1) {
-          t.groups = t.groups.filter(function (x) { return x !== gid; });
-          return setDoc("teachers", e, { groups: t.groups });
-        }
-      });
+      var t = S.teachers[e];
+      if (t && (t.groups || []).indexOf(gid) !== -1) {
+        local[e] = t.groups.filter(function (x) { return x !== gid; });
+        writes.push(["teachers", e, { groups: local[e] }]);
+      }
     });
     now.forEach(function (e) {
-      chain = chain.then(function () {
-        var t = S.teachers[e];
-        if (t && (t.groups || []).indexOf(gid) === -1) {
-          t.groups = (t.groups || []).concat([gid]);
-          return setDoc("teachers", e, { groups: t.groups });
-        }
-      });
+      var t = S.teachers[e];
+      if (t && (t.groups || []).indexOf(gid) === -1) {
+        local[e] = (t.groups || []).concat([gid]);
+        writes.push(["teachers", e, { groups: local[e] }]);
+      }
     });
-    return chain;
+    return { writes: writes, local: local };
   }
 
   $("f-group").addEventListener("submit", function (ev) {
@@ -912,9 +932,10 @@ footer a{color:var(--gold);text-decoration:none;}
     var btn = $("g-save");
     btn.disabled = true;
     err.textContent = "";
-    setDoc("groups", gid, data)
-      .then(function () { return syncTeacherGroups(gid, teachers, before); })
+    var tg = teacherGroupWrites(gid, teachers, before);
+    commitDocs([["groups", gid, data]].concat(tg.writes), "Guardando el grupo")
       .then(function () {
+        Object.keys(tg.local).forEach(function (e) { S.teachers[e].groups = tg.local[e]; });
         S.groups[gid] = Object.assign({}, S.groups[gid] || {}, plain(data));
         $("dlg-group").close();
         S.period = data.periodId;
@@ -1007,48 +1028,53 @@ footer a{color:var(--gold);text-decoration:none;}
         return setDoc("roster", sid, r);
       }).then(function () { report.push("acceso dado", "matrícula " + st.matricula); });
     }).then(function () {
-      /* alumno existente: actualiza nombre / nivel si se escribieron */
-      if (st.addedAt && o.name == null && o.level == null) return;
-      var upd = {}, r = {};
-      if (o.name && o.name !== st.name) { upd.name = r.name = o.name; }
-      if (o.level != null && o.level !== st.level) { upd.level = r.level = o.level; upd.levelName = r.levelName = LEVELS[o.level]; }
-      if (!Object.keys(upd).length) return;
-      Object.assign(st, upd);
-      r.updatedAt = "ts:" + nowIso();
-      return setDoc("students", email, upd).then(function () { return setDoc("roster", sid, r); });
-    }).then(function () {
+      /* La reasignación va en UN commit: nombre/nivel, cierre de las otras
+         inscripciones activas, la nueva, el grupo actual y el libro del curso.
+         Lo local (st, S.enrollments, report) se aplica solo si sale bien. */
       var eid = sid + "__" + gid, cur = S.enrollments[eid];
-      if (cur && cur.status === "active") { report.push("ya estaba en este grupo"); return; }
-      /* cierra otras inscripciones activas (cambio de grupo) */
-      return query("enrollments", [["sid", sid], ["status", "active"]]).then(function (act) {
-        var chain = Promise.resolve();
-        Object.keys(act).forEach(function (oid) {
-          if (oid === eid) return;
-          chain = chain.then(function () {
-            return setDoc("enrollments", oid, { status: "moved", endedAt: "ts:" + nowIso(), updatedAt: "ts:" + nowIso() });
-          }).then(function () {
-            if (S.enrollments[oid]) S.enrollments[oid].status = "moved";
-            report.push("sale de " + ((S.groups[act[oid].groupId] || {}).name || act[oid].groupId));
+      var already = cur && cur.status === "active";
+      return (already ? Promise.resolve({}) : query("enrollments", [["sid", sid], ["status", "active"]])).then(function (act) {
+        var writes = [], after = [], stu = {}, ros = {}, now = "ts:" + nowIso();
+        /* alumno existente: actualiza nombre / nivel si se escribieron */
+        if (!(st.addedAt && o.name == null && o.level == null)) {
+          if (o.name && o.name !== st.name) { stu.name = ros.name = o.name; }
+          if (o.level != null && o.level !== st.level) { stu.level = ros.level = o.level; stu.levelName = ros.levelName = LEVELS[o.level]; }
+        }
+        if (already) report.push("ya estaba en este grupo");
+        else {
+          Object.keys(act).forEach(function (oid) {
+            if (oid === eid) return;
+            writes.push(["enrollments", oid, { status: "moved", endedAt: now, updatedAt: now }]);
+            after.push(function () {
+              if (S.enrollments[oid]) S.enrollments[oid].status = "moved";
+              report.push("sale de " + ((S.groups[act[oid].groupId] || {}).name || act[oid].groupId));
+            });
           });
+          var e = { sid: sid, groupId: gid, courseId: g.courseId || "", periodId: g.periodId || "",
+            name: o.name || stu.name || st.name || "", status: "active", enrolledAt: now, endedAt: null, updatedAt: now };
+          writes.push(["enrollments", eid, e]);
+          after.push(function () { S.enrollments[eid] = plain(e); });
+        }
+        /* grupo actual: lo que ven las reglas, la boleta y los portales */
+        if (st.group !== gid) { stu.group = ros.group = gid; stu.sid = sid; }
+        /* revoked: true = borró su cuenta (lo marca el Worker); volver a
+           inscribirlo a propósito le devuelve el acceso */
+        if (st.revoked === true) {
+          stu.revoked = false;
+          after.push(function () { report.push("acceso reactivado"); });
+        }
+        /* acceso por curso: si el alumno tiene lista `books`, suma el libro del curso */
+        if (g.courseId && Array.isArray(st.books) && st.books.indexOf(g.courseId) === -1) {
+          stu.books = st.books.concat([g.courseId]);
+          after.push(function () { report.push("libro del curso agregado"); });
+        }
+        if (Object.keys(stu).length) writes.push(["students", email, stu]);
+        if (Object.keys(ros).length) { ros.updatedAt = now; writes.push(["roster", sid, ros]); }
+        return commitDocs(writes, "Inscribiendo").then(function () {
+          Object.keys(stu).forEach(function (k) { if (k !== "sid") st[k] = stu[k]; });
+          after.forEach(function (f) { f(); });
         });
-        return chain;
-      }).then(function () {
-        var e = { sid: sid, groupId: gid, courseId: g.courseId || "", periodId: g.periodId || "",
-          name: o.name || st.name || "", status: "active", enrolledAt: "ts:" + nowIso(), endedAt: null, updatedAt: "ts:" + nowIso() };
-        return setDoc("enrollments", eid, e).then(function () { S.enrollments[eid] = plain(e); });
       });
-    }).then(function () {
-      /* grupo actual: lo que ven las reglas, la boleta y los portales */
-      if (st.group === gid) return;
-      return setDoc("students", email, { group: gid, sid: sid })
-        .then(function () { return setDoc("roster", sid, { group: gid, updatedAt: "ts:" + nowIso() }); })
-        .then(function () { st.group = gid; });
-    }).then(function () {
-      /* acceso por curso: si el alumno tiene lista `books`, suma el libro del curso */
-      if (g.courseId && Array.isArray(st.books) && st.books.indexOf(g.courseId) === -1) {
-        st.books = st.books.concat([g.courseId]);
-        return setDoc("students", email, { books: st.books }).then(function () { report.push("libro del curso agregado"); });
-      }
     }).then(function () {
       st.sid = sid;
       S.students[email] = Object.assign(S.students[email] || {}, st);
@@ -1066,15 +1092,15 @@ footer a{color:var(--gold);text-decoration:none;}
     var st = S.students[email];
     if (!st || !st.sid) return Promise.reject(new Error("No encuentro al alumno."));
     var eid = st.sid + "__" + gid;
-    return setDoc("enrollments", eid, { status: status, endedAt: "ts:" + nowIso(), updatedAt: "ts:" + nowIso() })
-      .then(function () {
-        if (S.enrollments[eid]) S.enrollments[eid].status = status;
-        if (status === "dropped" && st.group === gid) {
-          return setDoc("students", email, { group: "" })
-            .then(function () { return setDoc("roster", st.sid, { group: "", updatedAt: "ts:" + nowIso() }); })
-            .then(function () { st.group = ""; });
-        }
-      });
+    var now = "ts:" + nowIso(), drop = status === "dropped" && st.group === gid;
+    return commitDocs([
+      ["enrollments", eid, { status: status, endedAt: now, updatedAt: now }],
+      drop && ["students", email, { group: "" }],
+      drop && ["roster", st.sid, { group: "", updatedAt: now }]
+    ], "Registrando la baja").then(function () {
+      if (S.enrollments[eid]) S.enrollments[eid].status = status;
+      if (drop) st.group = "";
+    });
   }
 
   $("f-enroll").addEventListener("submit", function (ev) {

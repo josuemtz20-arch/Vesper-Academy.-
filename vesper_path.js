@@ -106,7 +106,8 @@ window.VESPER_PATH = (function () {
     try {
       if (window.VESPER_AUTH && typeof window.VESPER_AUTH.isAdmin === "boolean") return window.VESPER_AUTH.isAdmin;
     } catch (e) {}
-    try { return sessionStorage.getItem("vesper_is_admin") === "1"; } catch (e) {}
+    /* sin espejo en sessionStorage: se podía escribir a mano. Solo cuenta
+       window.VESPER_AUTH, que pone vesper_auth.js tras verificar la sesión. */
     return false;
   }
 

@@ -3,7 +3,7 @@
 
 <head>
 <!-- CSP: generada por _scripts/apply_csp.py (edita alli, no aqui) -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com https://challenges.cloudflare.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://vesper-academy.firebaseapp.com https://patient-feather-4364.josuemtz20.workers.dev https://formsubmit.co https://challenges.cloudflare.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com; frame-src 'self' https://vesper-academy.firebaseapp.com https://www.youtube.com https://www.youtube-nocookie.com https://challenges.cloudflare.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://formsubmit.co; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com https://challenges.cloudflare.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://vesper-academy.firebaseapp.com https://patient-feather-4364.josuemtz20.workers.dev https://challenges.cloudflare.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com; frame-src 'self' https://vesper-academy.firebaseapp.com https://www.youtube.com https://www.youtube-nocookie.com https://challenges.cloudflare.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <script src="vesper_cuenta.js"></script>
 <script src="vesper_app_mode.js"></script>
 <script src="vesper_auth.js"></script>
@@ -244,10 +244,28 @@
             .section-label .scale { margin-left: 0; width: 100%; }
         }
         @media (max-width: 420px) { .profile { grid-template-columns: 1fr; } }
+
+        /* Puerta de profesor: la página no se enseña hasta que
+           VesperAuth.teacherAccess() responde "ok" (cerrada si falla). */
+        body.oi-locked .container { display: none; }
+        .oi-gate { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px 16px; }
+        .oi-gate[hidden] { display: none; }
+        .oi-gate .box { max-width: 440px; text-align: center; color: var(--text); font-family: Inter, system-ui, sans-serif; line-height: 1.5; }
+        .oi-gate .box p { margin: 0 0 14px; }
+        .oi-gate .box a, .oi-gate .box button { display: inline-block; margin: 4px; padding: 9px 16px; border-radius: 999px; border: 1px solid var(--gold); background: transparent; color: var(--star); font: 600 14px Inter, system-ui, sans-serif; text-decoration: none; cursor: pointer; }
     </style>
 </head>
 
-<body>
+<body class="oi-locked">
+    <div class="oi-gate" id="oi-gate" role="status" aria-live="polite">
+        <div class="box">
+            <p id="oi-gate-msg">Comprobando tu acceso de profesor…</p>
+            <div id="oi-gate-acts" hidden>
+                <button type="button" onclick="location.reload()">Reintentar</button>
+                <a href="login.html?next=book_oral_interview.html">Iniciar sesión</a>
+            </div>
+        </div>
+    </div>
     <div class="container">
         <!-- HEADER -->
         <div class="top-bar">
@@ -599,17 +617,23 @@
         }
 
         // ── SEND RESULT TO STUDENT ──────────────────────────────
-        // Reuses the placement test's FormSubmit endpoint (already
-        // email-activated). The STUDENT receives a warm, personalized
-        // welcome via _autoresponse — the only FormSubmit channel that
-        // sends a real written message (not a raw field table, which is
-        // all _cc can forward). The message confirms exactly the level
-        // and course the student is placed into.
-        // The academy gets the full notification SEPARATELY, so the
-        // interviewer's internal notes are safe to include there — the
-        // student never sees the notification, only the autoresponse.
-        const NOTIFY_URL = "https://formsubmit.co/ajax/contacto@vesperacademy.com";
+        // Va al Worker (POST /mail/contact, form "oral_interview") con el
+        // idToken del profesor: el Worker comprueba que sea profesor o staff,
+        // arma con plantilla fija el aviso a la academia (con las notas
+        // internas) y la bienvenida al alumno (nivel de una lista cerrada).
+        // Antes el navegador mandaba _autoresponse a formsubmit.co: cualquiera
+        // podía enviar texto propio a cualquier correo con la cuenta de la academia.
+        const MAIL_API = String(window.VESPER_LEAD_API || "https://patient-feather-4364.josuemtz20.workers.dev").replace(/\/+$/, "") + "/mail/contact";
         function isValidEmail(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v); }
+
+        function teacherIdToken() {
+            if (!window.VesperAuth || !VesperAuth.initFirebase) return Promise.reject(new Error("Sin control de acceso."));
+            return VesperAuth.initFirebase().then(function (auth) {
+                const u = auth && auth.currentUser;
+                if (!u) throw new Error("Inicia sesión con tu cuenta de profesor.");
+                return u.getIdToken();
+            });
+        }
 
         function sendToStudent() {
             const email = val("studentEmail").trim();
@@ -627,50 +651,29 @@
             }
             if (!confirm("¿Enviar el resultado a " + email + "?\n\nNivel: " + conf + "\nCurso recomendado: " + L.course)) return;
 
-            const cefr = L.cefr.split(" ")[0];
             const btn = document.getElementById("btn-send");
             const prev = btn.innerHTML;
             btn.disabled = true;
             btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Enviando…';
 
-            // Warm, personalized welcome the STUDENT receives.
-            const welcome =
-                "¡Hola, " + name + "! 🎉\n\n" +
-                "¡Felicidades por completar tu entrevista oral en Vesper Academy! " +
-                "Fue un gusto escucharte hablar en inglés.\n\n" +
-                "Después de conversar contigo, este es el punto exacto desde donde vas a comenzar:\n\n" +
-                "   ✦ TU NIVEL:  " + conf + "  (" + cefr + ")\n" +
-                "   ✦ TU CURSO:  " + L.course + "\n\n" +
-                "En este nivel vas a trabajar: " + L.blurb + "\n\n" +
-                "Elegimos este punto a propósito: es justo el reto ideal para ti — ni tan fácil " +
-                "que te aburras, ni tan difícil que te frustres. Desde aquí vas a avanzar con confianza.\n\n" +
-                "¿Qué sigue? Entra a la plataforma en https://vesperacademy.com e inicia sesión " +
-                "con tu correo. Ahí están tus clases, tus materiales y tu progreso — es tu punto " +
-                "de partida.\n\n" +
-                "Tu profesor te compartirá muy pronto los detalles de tus primeras clases. " +
-                "¡Nos vemos en clase! 🚀\n\n" +
-                "— El equipo de Vesper Academy\n" +
-                "contacto@vesperacademy.com · https://vesperacademy.com";
-
-            const fd = new FormData();
-            fd.append("_subject", "¡Tu nivel confirmado! — Vesper Academy");
-            fd.append("_template", "table");
-            fd.append("_captcha", "false");
-            // The student's copy: a real written message, not a data table.
-            fd.append("email", email);        // Reply-To -> student; triggers the autoresponse below.
-            fd.append("_autoresponse", welcome);
-            // Full notification for the academy inbox (the student does NOT see this).
-            fd.append("formulario", "Entrevista oral — resultado enviado al alumno");
-            fd.append("alumno", name);
-            fd.append("correo_alumno", email);
-            fd.append("nivel_confirmado", conf + " (" + cefr + ")");
-            fd.append("curso_recomendado", L.course);
-            fd.append("entrevistador", val("interviewer") || "-");
-            fd.append("fecha", val("date") || "-");
-            if (val("notes")) fd.append("notas_internas", val("notes"));
-
-            fetch(NOTIFY_URL, { method: "POST", body: fd, headers: { "Accept": "application/json" } })
-                .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+            teacherIdToken().then(function (idToken) {
+                return fetch(MAIL_API, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        form: "oral_interview",
+                        idToken: idToken,
+                        fields: {
+                            student: name, studentEmail: email.toLowerCase(), confirmed: conf,
+                            interviewer: val("interviewer"), date: val("date"), notes: val("notes")
+                        }
+                    })
+                });
+            }).then(function (r) {
+                return r.json().catch(function () { return {}; }).then(function (j) {
+                    if (!r.ok || !j || j.ok !== true) throw new Error((j && typeof j.error === "string" && j.error) || ("HTTP " + r.status));
+                });
+            })
                 .then(function () { alert("¡Enviado! " + name + " recibirá un correo de bienvenida con su nivel (" + conf + ") y su curso confirmados.\n\nSi no lo ve en unos minutos, pídele que revise la carpeta de spam o promociones."); })
                 .catch(function (e) { alert("No se pudo enviar el correo: " + e.message + "\nRevisa la conexión e inténtalo de nuevo."); })
                 .then(function () { btn.disabled = false; btn.innerHTML = prev; });
@@ -712,6 +715,28 @@
         buildLadder();
         buildRubric();
         load();
+
+        // ── PUERTA DE PROFESOR ──────────────────────────────────
+        // Solo "ok" abre la página. "denied", "offline" o sin VesperAuth la
+        // dejan cerrada (el envío lo vuelve a comprobar el Worker).
+        (function () {
+            const gate = document.getElementById("oi-gate");
+            const msg = document.getElementById("oi-gate-msg");
+            const acts = document.getElementById("oi-gate-acts");
+            function closed(text) { msg.textContent = text; acts.hidden = false; }
+            if (!window.VesperAuth || !VesperAuth.teacherAccess) {
+                closed("No se pudo cargar el control de acceso. Recarga la página.");
+                return;
+            }
+            VesperAuth.teacherAccess().then(function (st) {
+                if (st === "ok") { document.body.classList.remove("oi-locked"); gate.hidden = true; return; }
+                closed(st === "denied"
+                    ? "Esta herramienta es solo para el profesorado de Vesper Academy. Si eres profesor y no puedes entrar, pide a la academia que active tu correo."
+                    : "No pudimos comprobar tu acceso de profesor (sin conexión). Revisa tu conexión y vuelve a intentarlo.");
+            }, function () {
+                closed("No pudimos comprobar tu acceso de profesor. Vuelve a intentarlo.");
+            });
+        })();
     </script>
 </body>
 

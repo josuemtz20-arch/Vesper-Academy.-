@@ -5,7 +5,7 @@
 <html lang="es" class="vesper-dark">
 <head>
 <!-- CSP: generada por _scripts/apply_csp.py (edita alli, no aqui) -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net/npm/fabric@6.5.4/ https://www.gstatic.com https://apis.google.com https://challenges.cloudflare.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://vesper-academy.firebaseapp.com https://patient-feather-4364.josuemtz20.workers.dev https://formsubmit.co https://challenges.cloudflare.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com; frame-src 'self' https://vesper-academy.firebaseapp.com https://www.youtube.com https://www.youtube-nocookie.com https://challenges.cloudflare.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://formsubmit.co; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net/npm/fabric@6.5.4/ https://www.gstatic.com https://apis.google.com https://challenges.cloudflare.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://vesper-academy.firebaseapp.com https://patient-feather-4364.josuemtz20.workers.dev https://challenges.cloudflare.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com; frame-src 'self' https://vesper-academy.firebaseapp.com https://www.youtube.com https://www.youtube-nocookie.com https://challenges.cloudflare.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#14122a">
@@ -1169,6 +1169,106 @@ write = wrote</textarea>
     return json;
   }
 
+  /* -- JSON DE FUERA (archivo abierto o autoguardado) -----------------
+     loadFromJSON de Fabric crea lo que diga el archivo: una imagen con src
+     http(s) se descarga (rastreo, IP del profesor) y una propiedad rara
+     puede colarse en el objeto. Aquí solo pasan los tipos que esta pizarra
+     crea, las propiedades que serializa, y las imágenes data: de mapa de
+     bits. Lo que no cumpla se descarta (el objeto entero si es su tipo o
+     su imagen). VB_SANITIZE: lo prueba la verificación de la pizarra. */
+  var VB_TYPES = /^(rect|ellipse|circle|triangle|line|polygon|polyline|path|textbox|i-text|text|image|group)$/i;
+  var VB_IMG = /^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+\/=\s]+$/;
+  var VB_COLOR = /^[#a-z0-9(),.%\s-]{0,64}$/i;
+  var VB_NUM = ("left top width height scaleX scaleY angle skewX skewY opacity strokeWidth " +
+    "strokeDashOffset strokeMiterLimit rx ry radius startAngle endAngle x1 y1 x2 y2 fontSize " +
+    "lineHeight charSpacing minWidth cropX cropY padding pathStartOffset").split(" ");
+  var VB_BOOL = ("flipX flipY visible strokeUniform underline overline linethrough " +
+    "splitByGrapheme subTargetCheck interactive").split(" ");
+  var VB_STR = { originX:16, originY:16, strokeLineCap:16, strokeLineJoin:16, fillRule:16,
+    paintFirst:16, globalCompositeOperation:32, fontWeight:16, fontFamily:120, fontStyle:16,
+    textAlign:16, direction:8, version:16, pathSide:8, pathAlign:16 };
+  var VB_COLORS = ["fill", "stroke", "backgroundColor", "textBackgroundColor"];
+  function vbPlain(v, depth) {          // datos propios (vb*): solo valores simples
+    if (v == null || typeof v === "number" || typeof v === "boolean") return v;
+    if (typeof v === "string") return v.slice(0, 2000);
+    if (depth > 3 || typeof v !== "object") return undefined;
+    var out = Array.isArray(v) ? [] : {};
+    Object.keys(v).slice(0, 200).forEach(function (k) {
+      if (k === "__proto__" || k === "constructor" || k === "prototype") return;
+      var x = vbPlain(v[k], depth + 1);
+      if (x !== undefined) out[k] = x;
+    });
+    return out;
+  }
+  function vbObject(o, depth) {
+    if (!o || typeof o !== "object" || depth > 6) return null;
+    if (typeof o.type !== "string" || !VB_TYPES.test(o.type)) return null;
+    var out = { type:o.type }, k;
+    VB_NUM.forEach(function (k) { if (typeof o[k] === "number" && isFinite(o[k])) out[k] = o[k]; });
+    VB_BOOL.forEach(function (k) { if (typeof o[k] === "boolean") out[k] = o[k]; });
+    for (k in VB_STR) if (typeof o[k] === "string" && o[k].length <= VB_STR[k]) out[k] = o[k];
+    VB_COLORS.forEach(function (k) {
+      if (o[k] === null) out[k] = null;
+      else if (typeof o[k] === "string" && VB_COLOR.test(o[k])) out[k] = o[k];
+    });
+    if (Array.isArray(o.strokeDashArray) && o.strokeDashArray.every(function (n) { return typeof n === "number"; }))
+      out.strokeDashArray = o.strokeDashArray.slice(0, 16);
+    else if (o.strokeDashArray === null) out.strokeDashArray = null;
+    if (o.shadow === null) out.shadow = null;
+    else if (o.shadow && typeof o.shadow === "object") {
+      var sh = o.shadow;
+      out.shadow = { type:"shadow", color: (typeof sh.color === "string" && VB_COLOR.test(sh.color)) ? sh.color : "rgba(0,0,0,.2)",
+        blur:+sh.blur || 0, offsetX:+sh.offsetX || 0, offsetY:+sh.offsetY || 0,
+        affectStroke:!!sh.affectStroke, nonScaling:!!sh.nonScaling };
+    }
+    if (typeof o.text === "string") out.text = o.text.slice(0, 20000);
+    if (o.styles && typeof o.styles === "object") out.styles = vbPlain(o.styles, 0);
+    if (Array.isArray(o.points)) out.points = o.points.filter(function (p) {
+      return p && typeof p.x === "number" && typeof p.y === "number";
+    }).map(function (p) { return { x:p.x, y:p.y }; });
+    if (Array.isArray(o.path)) {
+      if (!o.path.every(function (seg) {
+        return Array.isArray(seg) && seg.every(function (v) {
+          return typeof v === "number" || (typeof v === "string" && /^[a-z]$/i.test(v));
+        });
+      })) return null;
+      out.path = o.path;
+    }
+    if (/^image$/i.test(o.type)) {
+      if (typeof o.src !== "string" || !VB_IMG.test(o.src)) return null;   // nada de http:, https:, blob:, svg
+      out.src = o.src;
+    }
+    if (Array.isArray(o.objects)) {
+      out.objects = o.objects.map(function (c) { return vbObject(c, depth + 1); }).filter(Boolean);
+    }
+    if (o.layoutManager && typeof o.layoutManager === "object") out.layoutManager = vbPlain(o.layoutManager, 1);
+    PROPS.forEach(function (k) {
+      if (k === "padding" || !(k in o)) return;
+      var x = vbPlain(o[k], 0);
+      if (x !== undefined) out[k] = x;
+    });
+    return out;
+  }
+  function sanitizeBoard(json) {
+    if (!json || typeof json !== "object" || !Array.isArray(json.objects)) return null;
+    var out = { objects: json.objects.slice(0, 5000).map(function (o) { return vbObject(o, 0); }).filter(Boolean) };
+    if (typeof json.version === "string" && json.version.length <= 16) out.version = json.version;
+    return out;   // sin background/backgroundImage/overlay: el fondo lo pone applyBg
+  }
+  function sanitizeBoards(list) {
+    return (Array.isArray(list) ? list : []).slice(0, 60).map(function (b) {
+      b = b && typeof b === "object" ? b : {};
+      var out = { json: b.json ? sanitizeBoard(b.json) : null };
+      if (typeof b.bg === "string" && /^[a-z0-9_-]{1,24}$/i.test(b.bg)) out.bg = b.bg;
+      for (var k in b) if (k !== "json" && k !== "bg" && /^[a-z]{1,24}$/i.test(k)) {
+        var x = vbPlain(b[k], 1);
+        if (x !== undefined) out[k] = x;
+      }
+      return out;
+    });
+  }
+  /* VB_SANITIZE_END */
+
   /* -- HISTORIAL ----------------------------------------------------- */
   var history = (function () {
     var stack = [], index = -1, restoring = false;
@@ -1323,8 +1423,8 @@ write = wrote</textarea>
       history.reset(); refresh(); syncBar();
       return;
     }
-    boards = data.boards;
-    active = Math.min(data.active || 0, boards.length - 1);
+    boards = sanitizeBoards(data.boards);   // localStorage también puede venir editado
+    active = Math.min(Math.max(0, data.active | 0), boards.length - 1);
     var b = boards[active];
     suppressSave = true;
     history.setRestoring(true);
@@ -2859,13 +2959,17 @@ write = wrote</textarea>
     try { data = JSON.parse(text); } catch (err) { toast("Ese archivo no es una pizarra válida", "i-open"); return; }
 
     if (data && Array.isArray(data.boards)) {
-      boards = data.boards;
-      var to = Math.min(data.active || 0, boards.length - 1);
+      var nb = sanitizeBoards(data.boards);
+      if (!nb.length) { toast("Ese archivo no es una pizarra válida", "i-open"); return; }
+      boards = nb;
+      var to = Math.min(Math.max(0, data.active | 0), boards.length - 1);
       active = -1;
       await loadBoard(to);
       toast("Clase abierta: " + boards.length + " pizarras", "i-layers");
       return;
     }
+    data = sanitizeBoard(data);
+    if (!data) { toast("Ese archivo no es una pizarra válida", "i-open"); return; }
     suppressSave = true;
     history.setRestoring(true);
     try { await canvas.loadFromJSON(data); }

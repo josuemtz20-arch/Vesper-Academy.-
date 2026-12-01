@@ -5,7 +5,7 @@
 <html lang="es" class="vesper-dark">
 <head>
 <!-- CSP: generada por _scripts/apply_csp.py (edita alli, no aqui) -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com https://challenges.cloudflare.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://vesper-academy.firebaseapp.com https://patient-feather-4364.josuemtz20.workers.dev https://formsubmit.co https://challenges.cloudflare.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com; frame-src 'self' https://vesper-academy.firebaseapp.com https://www.youtube.com https://www.youtube-nocookie.com https://challenges.cloudflare.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://formsubmit.co; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com https://challenges.cloudflare.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://vesper-academy.firebaseapp.com https://patient-feather-4364.josuemtz20.workers.dev https://challenges.cloudflare.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com; frame-src 'self' https://vesper-academy.firebaseapp.com https://www.youtube.com https://www.youtube-nocookie.com https://challenges.cloudflare.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <script src="vesper_cuenta.js"></script>
 <script src="vesper_app_mode.js"></script>
 <script src="vesper_auth.js"></script>
@@ -1017,24 +1017,36 @@ h3.sec{flex-wrap:wrap;row-gap:0;} h3.sec .sec-ct{white-space:nowrap;}
   /* ── Puerta del área de profesores (sin contraseña) ──
      vesper_auth.js ya exigió sesión verificada + allowlist; aquí solo se
      comprueba que sea PROFESOR o staff (un alumno aprobado también pasa la
-     puerta general). "offline" (sin red a Firestore) degrada abierto: la
-     página sin datos no expone nada, y los datos siguen tras las reglas. */
-  var gate = document.getElementById("gate");
-  var gmsg = document.getElementById("gate-msg");
-  var gback = document.getElementById("gate-back");
-  if (!window.VesperAuth || !VesperAuth.teacherAccess) {
-    gate.classList.add("hidden");
-  } else {
-    VesperAuth.teacherAccess().then(function (st) {
-      if (st === "denied") {
-        gmsg.textContent = "Esta área es solo para el profesorado de Vesper Academy. " +
-          "Si eres profesor y no puedes entrar, pide a la academia que active tu correo.";
-        gback.hidden = false;
-      } else {
-        gate.classList.add("hidden");
-      }
-    });
+     puerta general). Los datos siguen tras las reglas. */
+  /* Cerrada si no hay VesperAuth o falla la red (fail-closed). Sin red:
+     mensaje propio + Reintentar, no "solo profesorado". */
+  function gateClosed(gmsg, gback, text, retry) {
+    gmsg.textContent = text;
+    gback.hidden = false;
+    if (retry && !document.getElementById("gate-retry")) {
+      var rb = document.createElement("button");
+      rb.type = "button"; rb.id = "gate-retry"; rb.className = gback.className;
+      rb.textContent = "Reintentar";
+      rb.style.marginRight = "8px";
+      rb.addEventListener("click", function () { location.reload(); });
+      gback.parentNode.insertBefore(rb, gback);
+    }
   }
+  function gateRun(gate, gmsg, gback) {
+    var OFF = "No pudimos comprobar tu acceso de profesor. Revisa tu conexión y vuelve a intentarlo.";
+    if (!window.VesperAuth || !VesperAuth.teacherAccess) {
+      gateClosed(gmsg, gback, "No se pudo cargar el control de acceso. Recarga la página.", true);
+      return;
+    }
+    VesperAuth.teacherAccess().then(function (st) {
+      if (st === "ok") { gate.classList.add("hidden"); return; }
+      if (st === "offline" || VesperAuth.lastTeacherError === "offline") { gateClosed(gmsg, gback, OFF, true); return; }
+      gateClosed(gmsg, gback, "Esta área es solo para el profesorado de Vesper Academy. " +
+        "Si eres profesor y no puedes entrar, pide a la academia que active tu correo.", false);
+    }, function () { gateClosed(gmsg, gback, OFF, true); });
+  }
+  gateRun(document.getElementById("gate"), document.getElementById("gate-msg"),
+          document.getElementById("gate-back"));
 })();
 </script>
 

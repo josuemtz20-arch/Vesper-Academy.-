@@ -6,14 +6,25 @@ Pages), así que no puede guardar una key secreta; este Worker la guarda como
 secreto del lado del servidor y reenvía las peticiones.
 
 ```
-chat.html  ──POST {system, messages}──►  Worker (key secreta)  ──►  api.anthropic.com
+chat.html  ──POST {mode, params, messages}──►  Worker (arma el system, key secreta)  ──►  api.anthropic.com
         ◄────────── stream SSE ──────────  (CORS)  ◄── stream SSE ──
 ```
 
 ## Qué hace
 
-- Recibe `POST` con `{ system, messages }` desde `chat.html` (más `proCode`,
-  `session` y `turnstileToken`, opcionales).
+- Recibe `POST` con `{ mode, params, messages }` desde `chat.html` y
+  `entrevista.html` (más `proCode`, `idToken`, `session` y `turnstileToken`,
+  opcionales).
+- **Arma el system prompt en el servidor** (2026-11-30): plantillas por `mode`
+  (`tutor`, `interview_question`, `interview_scores`, `interview_fixes`) en
+  `vesper-chat-proxy.js`, copiadas de `vesper_persona.js` y
+  `vesper_entrevista.js`. El cliente solo manda `params` de una lista blanca
+  (tono, estilo, idioma, ritmo, corrección, enfoques, temas, meta, nivel CEFR,
+  nombre saneado de 40 caracteres; en la entrevista: puesto, puesto "otro",
+  anuncio de 1 200, n y k). Un `system` del cliente **se ignora**; sin `mode`
+  válido se usa `tutor` con valores por defecto. Si cambias la persona en
+  `vesper_persona.js` (la vista previa de Configuración sigue allí), cambia
+  también `tutorSystem()`.
 - Añade `x-api-key` (secreto) y reenvía a `https://api.anthropic.com/v1/messages`
   en modo streaming.
 - **Fija** el modelo y `max_tokens` en el servidor (no confía en el cliente)
@@ -35,9 +46,25 @@ barreras reales son estas, en orden:
 
 | # | Barrera | Dónde | Respuesta si falla |
 |---|---------|-------|--------------------|
-| 1 | Límite **por IP** (`CF-Connecting-IP`) por minuto y por día UTC | Durable Object `RateLimiter` | `429` + `Retry-After`, `code: "rate_limited"` |
+| 1 | Límite **por IP** común (`chat-ip:`, `RL_PRO_PER_*`), igual para Gratis y Pro, antes de mirar código o cuenta | Durable Object `RateLimiter` | `429` + `Retry-After`, `code: "rate_limited"` |
 | 2 | **Turnstile** (opcional): reto invisible validado contra `siteverify`; tras uno válido el Worker entrega una sesión firmada (HMAC, ligada a la IP, 1 h) en `X-Vesper-Session` | secreto `TURNSTILE_SECRET` | `401`, `code: "turnstile_required"` |
-| 3 | Tope **global** diario (todas las IPs juntas) | Durable Object `RateLimiter` ("global") | `503` + `Retry-After`, `code: "busy"` |
+| 3 | Nivel: Pro por cuenta verificada e inscrita (o profesor/staff), o por código Pro con tope de intentos fallidos; si es Gratis, además `RL_FREE_*` por IP (`ip:`) | `RateLimiter` | `429` |
+| 4 | Tope **global** diario (todas las IPs juntas) | Durable Object `RateLimiter` ("global") | `503` + `Retry-After`, `code: "busy"` |
+
+Desde 2026-11-30 todos los contadores del chat son **estrictos**: si el
+Durable Object falla, `503` (antes dejaban pasar).
+
+**Código Pro sin oráculo (2026-11-30):** antes el código se comparaba antes de
+todo y un código bueno usaba otro contador por IP, así que con el cupo gratis
+agotado un código malo daba `429` y uno bueno pasaba: se podía adivinar gratis.
+Ahora el límite por IP común y Turnstile van primero; luego, por IP, solo
+`RL_PRO_CODE_FAIL_PER_DAY` (5) intentos fallidos al día; agotados, el código ya
+no se compara (aunque sea el bueno). Los mensajes con código tienen su propio
+tope diario por IP (`RL_PRO_CODE_PER_DAY`, 150). Pro por cuenta va primero y no
+usa el código.
+
+**Orígenes locales:** `localhost`/`127.0.0.1` solo se aceptan con
+`EXAM_DEV=1` (wrangler dev), nunca en producción.
 
 Límites por defecto (constante `RATE_DEFAULTS`; se cambian sin tocar código con
 `[vars]` en `wrangler.toml` o en el panel; `0` desactiva ese límite):
@@ -46,8 +73,10 @@ Límites por defecto (constante `RATE_DEFAULTS`; se cambian sin tocar código co
 |----------|---------|------------|
 | `RL_FREE_PER_MIN` | 12 | mensajes/minuto por IP, nivel gratis |
 | `RL_FREE_PER_DAY` | 200 | mensajes/día por IP, nivel gratis |
-| `RL_PRO_PER_MIN` | 30 | mensajes/minuto por IP, con código Pro válido |
-| `RL_PRO_PER_DAY` | 1000 | mensajes/día por IP, con código Pro válido |
+| `RL_PRO_PER_MIN` | 30 | mensajes/minuto por IP, todos (límite común, 2026-11-30) |
+| `RL_PRO_PER_DAY` | 1000 | mensajes/día por IP, todos (límite común) |
+| `RL_PRO_CODE_FAIL_PER_DAY` | 5 | intentos fallidos de código Pro por IP y día |
+| `RL_PRO_CODE_PER_DAY` | 150 | mensajes Pro con código por IP y día |
 | `RL_GLOBAL_PER_DAY` | 2000 | mensajes/día en total (freno de mano del costo) |
 | `RL_PRO_ACCT_PER_DAY` | 100 | mensajes Pro/día por cuenta (Pro por cuenta, 2026-11-25) |
 | `RL_PRO_GLOBAL_PER_DAY` | 300 | mensajes Pro/día en total (cuentas + código Pro) |
@@ -114,12 +143,24 @@ escrituras. Ahora el Worker valida la misma forma, cuenta por IP
 `RL_REPORT_GLOBAL_PER_DAY`, 300), y escribe con `FIREBASE_SA`. Contadores
 estrictos (si fallan, `503` y no escribe). Cuerpo máximo 8000 caracteres.
 Las reglas de `placement_results` y `app_events` pasan a `create: if false`.
+Desde 2026-11-30 las dos rutas piden **Turnstile** (`turnstileToken` en el
+cuerpo; `403 turnstile_required` si falla y `TURNSTILE_SECRET` está puesto).
+`/report/ai` acepta también la sesión firmada del chat (`session`).
 
 **`/book/page` no cuenta, a propósito:** contar cada página sería una llamada
 más al Durable Object (costo). El control es la firma HMAC que da
-`/book/open` (que sí cuenta y exige permiso al libro); la firma vale 2 h para
-ese libro y esa versión, y en ese tiempo **quien tenga el enlace** puede bajar
-sus páginas sin más límite.
+`/book/open` (que sí cuenta y exige permiso al libro); la firma vale 30 min
+(`BOOK_TTL_S`, antes 2 h) para ese libro y esa versión, y en ese tiempo
+**quien tenga el enlace** puede bajar sus páginas sin más límite. La página va
+con `Cache-Control: private, no-store`. `/book/open` y `/doc/get` revisan el
+permiso **antes** de leer la meta de R2 o comparar `ver` (antes un 404/409
+frente a 403 decía qué libros existen).
+
+**Identidad (`identity.js`, 2026-11-30):** toda lectura de `students/`,
+`teachers/` y `roles/` pasa por `getIdentityDoc`: correo estricto
+(`EMAIL_RE`, ≤254, ASCII), la respuesta debe ser **ese** documento (`j.name`) y
+`revoked: true` cuenta como sin acceso. Lo usan Pro por cuenta, libros,
+manuales, exámenes de curso y `studentIdentity` de las notas.
 
 ## Requisitos
 
@@ -173,7 +214,9 @@ activa los límites; los secretos que ya tenía se conservan.
    - Widget mode: **Invisible** o **Managed** (el chat usa
      `appearance: "interaction-only"`: solo muestra una casilla si Cloudflare
      duda).
-2. Copia la **site key** (pública) en `TURNSTILE_SITE_KEY` de `../chat.html`.
+2. Copia la **site key** (pública) en `window.VESPER_TURNSTILE_SITE_KEY` de
+   `../vesper_turnstile.js` (una para todo el sitio: chat, entrevista,
+   exámenes de curso, examen de nivel, diagnóstico).
 3. Guarda la **secret key** como secreto del Worker:
    ```bash
    cd worker
@@ -181,9 +224,13 @@ activa los límites; los secretos que ya tenía se conservan.
    # opcional: clave propia para firmar la sesión de 1 h (si no, usa TURNSTILE_SECRET)
    wrangler secret put SESSION_SECRET
    ```
-4. Publica `chat.html` (git push) **antes o a la vez** que el secreto: con
+4. Publica el sitio (git push) **antes** que el secreto: con
    `TURNSTILE_SECRET` puesto y sin site key en la página, el chat responde
-   "Verificación de seguridad pendiente".
+   "Verificación de seguridad pendiente". El secreto activa el reto en TODAS
+   las rutas que lo piden (`/`, `/exam/start`, `/exam/course/start`,
+   `/lead/placement`, `/report/ai` y las de B2): antes de ponerlo, confirma que
+   `leccion_app.js` (examen de nivel) y `book_placement.html` ya mandan
+   `turnstileToken`.
 
 La CSP de `chat.html` ya permite `https://challenges.cloudflare.com` (script,
 iframe y conexión). Sin `TURNSTILE_SECRET` el Worker no exige reto y el chat
@@ -212,8 +259,8 @@ wrangler dev          # levanta el Worker en http://localhost:8787
 ```
 
 Apunta temporalmente `PROXY_URL` a `http://localhost:8787` mientras pruebas.
-`localhost` y `127.0.0.1` ya están permitidos en CORS para desarrollo. En
-`wrangler dev` los Durable Objects funcionan en local.
+`localhost` y `127.0.0.1` solo se permiten en CORS con `EXAM_DEV=1` en
+`worker/.dev.vars`. En `wrangler dev` los Durable Objects funcionan en local.
 
 ## Probar el proxy directamente
 
@@ -221,7 +268,7 @@ Apunta temporalmente `PROXY_URL` a `http://localhost:8787` mientras pruebas.
 curl -N -X POST "https://vesper-chat-proxy.<tu-subdominio>.workers.dev" \
   -H "Origin: https://vesperacademy.com" \
   -H "Content-Type: application/json" \
-  -d '{"system":"You are Vesper, a friendly English tutor.","messages":[{"role":"user","content":"Hi"}]}'
+  -d '{"mode":"tutor","params":{"tone":"friendly","cefr":"A2"},"messages":[{"role":"user","content":"Hi"}]}'
 ```
 
 Sin Turnstile debe devolver una secuencia de eventos `data: {...}` (SSE). Con
@@ -266,7 +313,79 @@ O en el panel: tu Worker → **Settings → Variables and Secrets** → añade `
 - **Entregar acceso:** dale ese código a los alumnos / a quien pague.
 - **Revocar a todos:** cambia el secreto `PRO_CODE` (rotación). Los códigos viejos
   dejan de funcionar y vuelven a Haiku.
+- **Preferible:** Pro por cuenta (alumno inscrito, profesor o staff con correo
+  verificado) no necesita código. El código tiene tope de intentos fallidos
+  (`RL_PRO_CODE_FAIL_PER_DAY`) y de mensajes (`RL_PRO_CODE_PER_DAY`) por IP.
 - **Si NO defines `PRO_CODE`:** no pasa nada — todo el mundo usa Haiku (gratis).
+
+## Orden de despliegue (remediación 2026-11-30)
+
+El sitio nuevo llama rutas que solo existen en el Worker nuevo, y el sitio
+viejo sigue vivo días en la caché del service worker. Por eso:
+
+1. **Worker** (`wrangler deploy`, con `FORMSUBMIT_ENDPOINT` ya puesto). Todo
+   lo nuevo convive con el sitio viejo:
+   - el chat viejo manda su propio `system`: se ignora y contesta el tutor;
+   - la entrevista vieja (`vesper_entrevista.js` sin `mode`) se reconoce por
+     la forma de sus mensajes y recibe el prompt de entrevista del servidor
+     (ver `legacyInterview()`); el `system` del cliente nunca llega al modelo;
+   - `/exam/answer` y `/exam/finish` siguen aceptando peticiones SIN idToken
+     mientras `EXAM_REQUIRE_OWNER` no sea `"1"` (un token de OTRA cuenta se
+     rechaza siempre con 403 `not_owner`).
+2. **Sitio** (`git push` a `main`), en cuanto el Worker responda las rutas
+   nuevas (probar `/me/entitlements` y `/league/board` con una cuenta).
+3. **1–2 días después**, cuando ya no queden páginas viejas en caché:
+   - publicar `firestore.rules` (cierra `leagues/`, `exams/` a alumnos, etc.;
+     el `exam.html` viejo deja de poder leer `exams/` aquí);
+   - `EXAM_REQUIRE_OWNER = "1"` en `[vars]` y `wrangler deploy` otra vez.
+
+Al revés no funciona: con el sitio nuevo y el Worker viejo no hay liga,
+vidas por cuenta, exámenes de curso ni formularios de contacto.
+
+## Rutas nuevas (2026-11-30)
+
+Todas `POST` con JSON y la misma CORS que el chat. Contadores estrictos: si el
+Durable Object falla, 503 y no se hace nada.
+
+| Ruta | Cuerpo | Qué hace |
+|------|--------|----------|
+| `/league/board` | `{idToken}` | Tabla de TU división esta semana: `{week, division, rows:[{rank, alias, xp, isMe, real}], me}`. Sin uid, correo ni ts. Cuentas gratuitas con correo verificado sí entran. |
+| `/league/xp` | `{idToken, add, alias?}` | Suma XP en la semana ISO del servidor (hora de CDMX). Topes: 3000 la primera suma de la semana, 600 por petición, `LEAGUE_DAILY_CAP` (4000) al día, 20000 a la semana; 4 peticiones/min por cuenta. La XP la declara el navegador: los topes la acotan, no la verifican. |
+| `/account/delete` | `{idToken}` | Lo llama `eliminar-cuenta.html` antes de borrar la cuenta de Auth. Borra la liga del uid en todas las semanas desde `LEAGUE_FIRST_WEEK` y `league_place/{uid}`, y marca `revoked:true` en `students/`, `teachers/`, `roles/{correo}` si existen. Exige correo verificado (sin verificar contesta ok sin leer nada). Tope global diario aparte. |
+| `/me/entitlements` | `{idToken}` | `{verified, enrolled, teacher, staff, unlimitedLives}` para las vidas. Revocado no cuenta. 3 lecturas por consulta, caché de 60 s por uid. |
+| `/mail/contact` | `{form, fields, turnstileToken?, idToken?}` | Formularios `placement` y `planes` (Turnstile) y `oral_interview` (idToken de profesor/staff). Plantilla fija en el servidor; nada de `_autoresponse`, `_cc` ni destinatario del cliente. Reenvía a `FORMSUBMIT_ENDPOINT`. |
+| `/exam/course/start` | `{examId, turnstileToken, idToken}` | Examen de curso sin `answer` (ver «Exámenes de curso»). |
+| `/exam/course/finish` | `{attemptId, answers, idToken, alias?}` | Califica y escribe `exam_results` con `examType:"exam"`. |
+
+## Variables y secretos nuevos (2026-11-30)
+
+| Nombre | Tipo | Por defecto | Para qué |
+|--------|------|-------------|----------|
+| `FORMSUBMIT_ENDPOINT` | **secreto** | — (**obligatorio para el correo**) | `https://formsubmit.co/ajax/<alias secreto>`. Sin él, `/mail/contact` contesta 503 `mail_unconfigured`. `wrangler secret put FORMSUBMIT_ENDPOINT` |
+| `TURNSTILE_SECRET` | secreto | — | Activa Turnstile en chat, entrevista, `/exam/start`, `/exam/course/start`, `/lead/placement`, `/report/ai` y `/mail/contact`. Sin él, `verifyTurnstile()` deja pasar (nada se rompe antes de configurarlo). La site key pública va en `../vesper_turnstile.js`. |
+| `EXAM_REQUIRE_OWNER` | variable | `"0"` | `"1"` = `/exam/answer` y `/exam/finish` exigen el idToken del dueño de un intento abierto con sesión (401 `auth` sin token). Encenderla en el paso 3 del orden de despliegue. |
+| `MAIL_ORAL_AUTORESPONSE` | variable | `"1"` | `"0"` apaga la copia al alumno en `oral_interview`. |
+| `LEAGUE_FIRST_WEEK` | variable | `"2026-W28"` | Primera semana con liga en la nube: `/account/delete` borra desde ahí (la más vieja en el respaldo de Firestore del 2026-11-30). |
+| `LEAGUE_TZ_OFFSET_MIN` | variable | `"-360"` | Zona de la liga en minutos (CDMX). |
+| `LEAGUE_DAILY_CAP` | variable | `"4000"` | XP de liga aceptada por cuenta y día local; `"0"` = sin tope diario. |
+
+`RL_*` nuevos (por defecto; `0` desactiva ese límite):
+
+- Liga: `RL_LEAGUE_BOARD_PER_MIN` 30 / `_PER_DAY` 1500 por IP,
+  `RL_LEAGUE_BOARD_UID_PER_MIN` 20 / `_UID_PER_DAY` 800;
+  `RL_LEAGUE_XP_PER_MIN` 40 / `_PER_DAY` 3000 por IP,
+  `RL_LEAGUE_XP_UID_PER_MIN` 4 / `_UID_PER_DAY` 600.
+- Borrar cuenta: `RL_ACCOUNT_DELETE_PER_MIN` 5 / `_PER_DAY` 20 por IP,
+  `RL_ACCOUNT_DELETE_UID_PER_DAY` 10, `RL_ACCOUNT_DELETE_GLOBAL_PER_DAY` 300.
+- Vidas: `RL_ENTITLEMENTS_PER_MIN` 300 / `_PER_DAY` 5000 por IP (un salón
+  comparte IP), `RL_ENTITLEMENTS_UID_PER_MIN` 20 / `_UID_PER_DAY` 500.
+- Correo: `RL_MAIL_PER_MIN` 2 / `_PER_DAY` 8 por IP,
+  `RL_MAIL_GLOBAL_PER_DAY` 200, `RL_MAIL_ORAL_UID_PER_DAY` 40.
+- Exámenes de curso: `RL_COURSE_START_PER_MIN` 6 / `_PER_DAY` 120 por IP,
+  `RL_COURSE_START_PER_DAY_UID` 10, `RL_COURSE_FINISH_PER_MIN` 10 / `_PER_DAY` 200.
+- Código Pro: `RL_PRO_CODE_FAIL_PER_DAY` 5 (intentos fallidos por IP; se
+  revisan y cuentan en una sola llamada atómica al Durable Object,
+  `RateLimiter.tryProCode`), `RL_PRO_CODE_PER_DAY` 150.
 
 ## Secretos y bindings (resumen)
 
@@ -274,9 +393,11 @@ O en el panel: tu Worker → **Settings → Variables and Secrets** → añade `
 |--------|------|-------------|------|
 | `ANTHROPIC_API_KEY` | secreto | sí | `wrangler secret put ANTHROPIC_API_KEY` |
 | `RATE_LIMITER` | Durable Object | sí (ya en `wrangler.toml`) | se crea con `wrangler deploy` |
-| `TURNSTILE_SECRET` | secreto | recomendado | `wrangler secret put TURNSTILE_SECRET` |
+| `TURNSTILE_SECRET` | secreto | recomendado | `wrangler secret put TURNSTILE_SECRET` (la site key pública va en `../vesper_turnstile.js`) |
 | `SESSION_SECRET` | secreto | no | `wrangler secret put SESSION_SECRET` |
 | `PRO_CODE` | secreto | no | `wrangler secret put PRO_CODE` |
+| `FORMSUBMIT_ENDPOINT` | secreto | sí, para `/mail/contact` | `wrangler secret put FORMSUBMIT_ENDPOINT` |
+| `EXAM_REQUIRE_OWNER`, `LEAGUE_*`, `MAIL_ORAL_AUTORESPONSE` | variable | no | `[vars]` en `wrangler.toml` (ver «Variables y secretos nuevos») |
 | `FIREBASE_SA` | secreto | sí, para guardar notas de exámenes | ver "Exámenes" |
 | `EXAM_ATTEMPTS` | Durable Object | sí (ya en `wrangler.toml`) | se crea con `wrangler deploy` (migración v2) |
 | `RL_*` | variable | no | `[vars]` en `wrangler.toml` |
@@ -322,12 +443,38 @@ Contra la "cosecha" de claves (2026-11-23):
   respuesta era buena. La app siempre contesta todas antes de cerrar.
 - **Dueño del intento:** `/exam/start` guarda el uid del idToken; `/exam/finish`
   solo guarda la nota si el idToken es de esa misma cuenta (`why:
-  "anonymous_start"` / `"not_owner"` si no).
-- **Orden de despliegue:** primero el sitio (`git push`), y `wrangler deploy`
-  uno o dos días después (el service worker sirve el `leccion_app.js` guardado
-  hasta que se refresca). La app nueva funciona con el Worker viejo; la vieja
-  con el Worker nuevo pintaría feedback falso en el examen de nivel y fallaría
-  en el jefe.
+  "anonymous_start"` / `"not_owner"` si no). Desde 2026-11-30, si el intento
+  se abrió con sesión, `/exam/answer` y `/exam/finish` **exigen** el idToken
+  de esa cuenta (`401 auth` sin token, `403 not_owner` con otro); el uid se
+  cachea por SHA-256 del token 5 min. Los intentos de invitado siguen igual.
+  `leccion_app.js` debe mandar `idToken` también en `answer`.
+- **Turnstile en `/exam/start` (2026-11-30):** `turnstileToken` en el cuerpo
+  (invitados también), antes de Identity Toolkit y del tope diario.
+
+### Exámenes de curso (`exam.html`, `course_exam.js`, 2026-11-30)
+
+Antes `exam.html` leía `exams/{id}` de Firestore **con** `q.answer` y escribía
+su propia nota. Ahora:
+
+- `POST /exam/course/start {examId, turnstileToken, idToken}` → `{attemptId,
+  total, exam}`: Turnstile, sesión verificada (obligatoria aunque el contrato
+  la marque opcional: `exams/{id}` nunca fue público) y la misma regla que
+  `exams/{id}` (`bookAllowed`). El Worker lee el examen con `FIREBASE_SA`,
+  guarda la clave en el Durable Object del intento (`EXAM_ATTEMPTS`, clave
+  `"c"`, sin migración nueva) y manda el examen sin `answer`.
+- `POST /exam/course/finish {attemptId, answers, idToken, alias?}` →
+  `{score, total, percent, passed, threshold, level, bySection, saved}`. Solo
+  el dueño. Escribe `exam_results` (`examType: "exam"`, `examId:
+  "exam:<id>"`, `gradedBy: "worker"`) con nombre fijo por intento: repetir el
+  finish no duplica y reintenta si falló. No devuelve qué opción era la
+  correcta ni ✓/✗ por pregunta (con eso la clave salía en 2-3 intentos).
+- Límites: `RL_COURSE_START_PER_MIN` 6 / `_PER_DAY` 120 por IP,
+  `RL_COURSE_START_PER_DAY_UID` 10 por cuenta, `RL_COURSE_FINISH_PER_*` 10/200.
+- Local: `EXAM_DEV=1` sin `FIREBASE_SA` lee el examen de `COURSE_DEV_EXAMS`
+  (JSON `{id: examen}`) y el permiso de `BOOK_DEV_ACCESS`; no escribe.
+- **Orden de despliegue:** ver «Orden de despliegue (remediación
+  2026-11-30)» más abajo: primero el Worker, luego el sitio, y 1–2 días
+  después las reglas y `EXAM_REQUIRE_OWNER`.
 
 - **Fuente con claves (privada):** `_scripts/exams/vesper_*_exams.src.js`. Se
   editan ahí; nunca los `vesper_*_exams.js` de la raíz, que son generados.
