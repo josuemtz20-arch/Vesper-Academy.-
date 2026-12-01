@@ -3548,45 +3548,40 @@
       + '</section>';
   }
 
-  /* ===== PIE DEL MAPA v3 (2026-11-30) ======================================
-     Josue sobre el pie anterior (tres cajas planas, luego vitrina de tierra y
-     pergamino colgado): «se ve horrible… no tiene nada que ver con lo demás»
-     y «se sigue viendo mal». En la arena eligió «el A con injertos del C»:
-     sin cajas, objetos del mundo sobre el suelo. Debajo del Guardián el
-     sendero pasa junto a un árbol (o soporte) del mundo con las medallas
-     colgadas de hilos y junto a Vesper, sentado en un asiento del mundo, que
-     dice con su letra lo que falta para el próximo logro (la moneda va al
-     lado, como sello) y su consejo. Acaba en un cruce: un poste con una
-     tabla de oro (examen de nivel gratis con profesor: la acción) y una de
-     madera (exámenes de la app, A1 a C2). Los objetos de cada mundo salen
-     de VESPER_MAPIL.camino(lv).pie. Sólo en Ilustrado (camOn). Si el
-     Guardián es la parada de hoy, Vesper ya está sentado junto a él: aquí
-     no se repite (quedan su asiento y su letra). paintCamino lleva el
-     sendero hasta el pie del poste y lo abre en dos. */
-  var PIE_UNIDAD = { xp: ["XP", "XP"], lessons: ["lección", "lecciones"], streak: ["día de racha", "días de racha"],
-    perfect: ["lección perfecta", "lecciones perfectas"], combo: ["acierto seguido", "aciertos seguidos"],
-    goal: ["meta", "metas"], days: ["día", "días"], forja: ["ronda", "rondas"],
-    master: ["maestría", "maestrías"], exam: ["examen", "exámenes"], shield: ["escudo", "escudos"] };
-  function pieFalta(a) {
-    var n = Math.max(0, a.goal - a.cur), u = PIE_UNIDAD[String(a.id).split("-")[0]];
-    if (!u || !n) return 'Ya casi es tuya: <b>' + esc(a.name) + '</b>';
-    return 'Te falta' + (n === 1 ? '' : 'n') + ' <b>' + n.toLocaleString("es-MX") + '&nbsp;' + u[n === 1 ? 0 : 1] + '</b> para tu ' + esc(a.name);
-  }
+  /* ===== PIE DEL MAPA v4 (2026-11-30) ======================================
+     Historia: tres cajas planas («se ve horrible… no tiene nada que ver con lo
+     demás»), luego vitrina de tierra y pergamino («se sigue viendo mal»). En
+     la arena Josue eligió «el A con injertos del C» (v3: sin cajas, objetos
+     del mundo sobre el suelo) y al verlo pidió simplificar: «Tienes muchas
+     cosas. La parte del examen es importante, puedes hacer que Vesper hable
+     de eso como con una burbuja para venderla. Lo de las medallas déjalo en
+     el árbol.» Ahora son tres piezas:
+       1. el árbol (o soporte) del mundo con las medallas colgadas de hilos,
+          «Tus medallas n/47» y «Ver los N logros»: todo lo de logros vive ahí;
+       2. Vesper, sentado en un asiento del mundo, vende el examen con su
+          globo (letra Caveat, el globo de Vesper en la app);
+       3. el poste del cruce con UNA tabla de oro: examen de nivel gratis con
+          profesor (la acción). Los exámenes de la app (#examGo) quedan como
+          enlace de texto junto al poste.
+     Los objetos de cada mundo salen de VESPER_MAPIL.camino(lv).pie. Sólo en
+     Ilustrado (camOn). Si el Guardián es la parada de hoy, Vesper ya está
+     sentado junto a él: aquí no hay asiento y el globo cuelga del poste
+     (habla el cartel, no el aire). paintCamino lleva el sendero hasta el pie
+     del poste y lo abre en dos. */
   function cvPieHtml(freshIds, lv, jefeAqui) {
-    var C = VESPER_MAPIL.camino(lv), PZ = C.pie, list = achList(), arbol = "", dice = "";
-    var nx = list.length ? achNext(list) : null;
+    var C = VESPER_MAPIL.camino(lv), PZ = C.pie, list = achList(), arbol = "";
     if (list.length) {
       var fresh = {}; (freshIds || []).forEach(function (x) { fresh[x] = 1; });
       var c = achCounts(list);
       var ganadas = list.filter(function (a) { return a.unlocked; }).map(function (a, i) { return { a: a, i: i }; })
         .sort(function (x, y) { return (x.a.date === y.a.date) ? y.i - x.i : (x.a.date < y.a.date ? 1 : -1); })
         .map(function (o) { return o.a; });
-      var vienen = list.filter(function (a) { return !a.unlocked && !a.secret && !a.dynamic && a !== nx; })
+      var vienen = list.filter(function (a) { return !a.unlocked && !a.secret && !a.dynamic; })
         .sort(function (x, y) { var rx = x.goal ? x.cur / x.goal : 0, ry = y.goal ? y.cur / y.goal : 0; return (ry - rx) || (x.goal - y.goal); });
-      /* cuelgan las ganadas más nuevas y las que vienen; la próxima es el sello de Vesper */
+      /* cuelgan las ganadas más nuevas y, si sobra hilo, las que vienen */
       var cuelgan = ganadas.slice(0, 4).concat(vienen).slice(0, 4);
-      /* cuelgan en dos alturas alternas (como un candil): así caben cuatro
-         monedas de 46 px aun bajo una copa angosta, sin encimarse */
+      /* dos alturas alternas (como un candil): caben cuatro monedas de 46 px
+         aun bajo una copa angosta, sin encimarse */
       var HILO = [10, 58, 14, 62], A = PZ.arbol, nuevo = 0;
       var paso = Math.min(200, Math.max(150, A[3] * A[1] / A[2] * .9)) / 3;
       var monedas = cuelgan.map(function (a, i) {
@@ -3601,20 +3596,22 @@
         + '<h2 class="cv-arbol__t" id="cvArbT">Tus medallas <span class="cv-cuenta" aria-label="' + c.earned + ' de ' + c.total + ' ganadas">' + c.earned + '<small>/' + c.total + '</small></span></h2>'
         + '<a class="cv-arbol__ver" href="?id=logros">Ver los ' + c.total + ' logros</a></section>';
     }
-    var B = PZ.banca, pj = currentLook(), sit = SIT_ART[pj.pelaje] || SIT_ART.classic;
-    var gato = jefeAqui ? '' : '<span class="cv-banca__gato" aria-hidden="true" style="left:' + (B[5] * 100) + '%;bottom:' + (B[4] * 100) + '%;'
-      + 'background-image:url(\'assets/images/mascot/walk/' + pj.pelaje + '_sit.webp\');aspect-ratio:' + sit[0] + '/112;animation-duration:' + sit[1] + 's"></span>';
-    var sello = nx ? '<button type="button" class="cv-sello2 t-' + nx.tier + '" data-ach="' + esc(nx.id) + '" aria-label="' + esc("Próximo logro: " + nx.name + ", " + nx.cur + " de " + nx.goal + ".") + '">' + achDisc(nx) + '</button>' : '';
-    if (nx) dice += '<p class="cv-dice">' + pieFalta(nx) + '</p>';
-    dice += '<p class="cv-dice cv-dice--consejo">¿Mi consejo? Que un profesor te arme un plan.'
-      + '<svg class="cv-dice__pluma" viewBox="0 0 60 44" aria-hidden="true" focusable="false"><path d="M6 4c6 16 18 26 40 30"/><path d="M37 25l10 9-12 3"/></svg></p>';
-    var vesper = '<div class="cv-vesper' + (jefeAqui ? ' sin-gato' : '') + '">'
-      + '<span class="cv-banca" aria-hidden="true" style="width:' + Math.round(B[3] * B[1] / B[2]) + 'px;height:' + B[3] + 'px">'
-      + '<img src="' + C.dir + B[0] + '.webp" width="' + B[1] + '" height="' + B[2] + '" alt="" loading="lazy" decoding="async">' + gato + '</span>'
-      + sello + '<div class="cv-vesper__dice">' + dice + '</div></div>';
-    var cruce = '<section class="cv-cruce" aria-label="Examen de nivel"><span class="cv-poste" id="cvPoste" aria-hidden="true"></span>'
-      + '<button class="cv-tabla cv-tabla--oro" type="button" data-cta-src="leccion-hub"><span class="cv-tabla__cara"><b>Examen de nivel gratis</b><span>Un profesor te arma un plan</span></span></button>'
-      + '<button class="cv-tabla cv-tabla--madera" type="button" id="examGo"><span class="cv-tabla__cara"><b>Exámenes de la app</b><span>Ponte a prueba, de A1 a C2</span></span></button></section>';
+    /* el globo: sólo lo que el sitio ya promete (book_placement.html, placementCard) */
+    var globo = '<p class="cv-globo" id="cvGlobo">¿Quieres hablar inglés de verdad? Haz tu examen gratis y un profesor te arma un plan.</p>';
+    var vesper = "";
+    if (!jefeAqui) {
+      var B = PZ.banca, pj = currentLook(), sit = SIT_ART[pj.pelaje] || SIT_ART.classic;
+      vesper = '<div class="cv-vesper">' + globo
+        + '<span class="cv-banca" aria-hidden="true" style="width:' + Math.round(B[3] * B[1] / B[2]) + 'px;height:' + B[3] + 'px">'
+        + '<img src="' + C.dir + B[0] + '.webp" width="' + B[1] + '" height="' + B[2] + '" alt="" loading="lazy" decoding="async">'
+        + '<span class="cv-banca__gato" style="left:' + (B[5] * 100) + '%;bottom:' + (B[4] * 100) + '%;'
+        + 'background-image:url(\'assets/images/mascot/walk/' + pj.pelaje + '_sit.webp\');aspect-ratio:' + sit[0] + '/112;animation-duration:' + sit[1] + 's"></span></span>'
+        + '</div>';
+    }
+    var cruce = '<section class="cv-cruce' + (jefeAqui ? ' con-globo' : '') + '" aria-label="Examen de nivel">' + (jefeAqui ? globo : '')
+      + '<div class="cv-cruce__poste"><span class="cv-poste" id="cvPoste" aria-hidden="true"></span>'
+      + '<button class="cv-tabla cv-tabla--oro" type="button" data-cta-src="leccion-hub" aria-describedby="cvGlobo"><span class="cv-tabla__cara"><b>Examen de nivel gratis</b></span></button>'
+      + '<button class="cv-cruce__app" type="button" id="examGo">Exámenes de la app, A1&nbsp;a&nbsp;C2</button></div></section>';
     return '<div class="cv-pie3" id="cvPie">' + arbol + vesper + cruce + '</div>';
   }
 
@@ -4207,7 +4204,8 @@
     var nCamino = pts.length, ramas = [], pie = byId("cvPie"), poste = byId("cvPoste");
     if (pie && poste && poste.offsetWidth) {
       var ult = pts[pts.length - 1], arb = pie.querySelector(".cv-arbol"), ves = pie.querySelector(".cv-vesper");
-      var lado = Math.max(34, Math.round(((arb || ves) ? (arb || ves).getBoundingClientRect().left - o.left : o.width * .5) / 2));
+      var izq = Math.min(arb ? arb.getBoundingClientRect().left : 1e5, ves ? ves.getBoundingClientRect().left : 1e5) - o.left;
+      var lado = Math.max(30, Math.round((izq < 1e4 ? izq : o.width * .5) / 2));   /* el hueco libre a la izquierda del árbol y del globo */
       pts.push([ult[0], Math.round(o.height)]);
       if (arb) { var ra = arb.getBoundingClientRect(); pts.push([lado, Math.round(ra.top - o.top + ra.height * .45)]); }
       if (ves) { var rv = ves.getBoundingClientRect(); pts.push([lado, Math.round(rv.top - o.top + rv.height * .5)]); }

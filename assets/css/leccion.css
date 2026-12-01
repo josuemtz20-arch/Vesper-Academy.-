@@ -4842,7 +4842,11 @@ html[data-vesper-style=minimal] .lw-stamp{transform:none;background:transparent;
 .fcov__say{margin-top:10px}
 .fres__say{margin-top:8px}
 
-/* ===== PIE DEL MAPA v3 (2026-11-30) =====
+/* ===== PIE DEL MAPA v4 (2026-11-30) =====
+   v4: Josue pidió simplificar («Tienes muchas cosas… que Vesper hable de
+   eso como con una burbuja para venderla. Lo de las medallas déjalo en el
+   árbol»): sin sello ni frase de logro junto a Vesper, globo de Vesper que
+   vende el examen y una sola tabla de oro; los exámenes de la app, enlace.
    Josue sobre las dos versiones anteriores del pie (tres cajas planas;
    vitrina de tierra y pergamino colgado): «se ve horrible… no tiene nada
    que ver con lo demás» y «se sigue viendo mal». Eligió en la arena «el A
@@ -4871,10 +4875,10 @@ html[data-vesper-style=minimal] .lw-stamp{transform:none;background:transparent;
   animation:cvMece 4.6s ease-in-out infinite;animation-delay:var(--d,0s)}
 .cv-moneda::before{content:"";position:absolute;left:50%;bottom:100%;width:2px;height:var(--hilo);margin-left:-1px;border-radius:1px;
   background:color-mix(in srgb,var(--va-night) 85%,#6b431f)}
-.cv-moneda .medal__disc,.cv-sello2 .medal__disc{width:100%;height:100%;opacity:1;overflow:hidden;color:#24222e;
+.cv-moneda .medal__disc{width:100%;height:100%;opacity:1;overflow:hidden;color:#24222e;
   filter:grayscale(1) brightness(.62) contrast(.9);box-shadow:0 0 0 2.5px var(--va-night),0 4px 0 2.5px var(--va-night)}
 .cv-moneda.on .medal__disc{filter:none;color:var(--mi)}
-.cv-moneda .medal__disc svg,.cv-sello2 .medal__disc svg{width:23px;height:23px;opacity:1;filter:drop-shadow(0 1px 0 rgba(255,255,255,.5)) drop-shadow(0 -.6px 0 rgba(0,0,0,.4))}
+.cv-moneda .medal__disc svg{width:23px;height:23px;opacity:1;filter:drop-shadow(0 1px 0 rgba(255,255,255,.5)) drop-shadow(0 -.6px 0 rgba(0,0,0,.4))}
 .cv-moneda:not(.on) .medal__disc svg{opacity:.7}
 .cv-moneda:active .medal__disc{transform:translateY(2px)}
 .cv-pega{position:absolute;left:50%;top:-13px;transform:translateX(-50%) rotate(-6deg);padding:2px 7px;border-radius:999px;white-space:nowrap;pointer-events:none;
@@ -4888,66 +4892,59 @@ html[data-vesper-style=minimal] .lw-stamp{transform:none;background:transparent;
 .cv-arbol__ver{display:inline-flex;align-items:center;min-height:44px;padding:0 6px;color:var(--on-night,#f5f2eb);
   font:600 .86rem/1.2 Inter,system-ui,sans-serif;text-decoration:underline;text-underline-offset:4px;text-decoration-color:color-mix(in srgb,var(--on-night,#f5f2eb) 45%,transparent)}
 
-/* -- 2. Vesper en su asiento del mundo, hablando con su letra -- */
-.cv-vesper{display:grid;grid-template-columns:auto auto 1fr;grid-template-areas:"banca sello ." "dice dice dice";align-items:end;column-gap:12px;
-  width:min(74%,380px);margin:10px 0 0 auto;text-shadow:var(--cv-sh)}
-.cv-banca{grid-area:banca;position:relative;display:block;margin-top:80px}
-.cv-vesper.sin-gato .cv-banca{margin-top:10px}
+
+/* -- 2. Vesper en su asiento del mundo vende el examen con su globo -- */
+.cv-vesper{display:grid;grid-template-columns:auto 1fr;grid-template-areas:"globo globo" "banca .";align-items:end;column-gap:8px;
+  width:min(80%,400px);margin:16px 0 0 auto}
+/* el globo de Vesper (FIRMA): su letra, sobre la hoja del tema */
+.cv-globo{grid-area:globo;position:relative;margin:0 0 16px;padding:8px 15px 10px;font:700 1.26rem/1.12 var(--hand,"Caveat",cursive);color:var(--ink);text-shadow:none;text-wrap:balance;
+  background:color-mix(in srgb,var(--gold) 12%,var(--paper));border:1.5px solid color-mix(in srgb,var(--gold) 42%,transparent);
+  border-radius:18px 18px 18px 4px;transform:rotate(-1.4deg);box-shadow:2px 3px 0 color-mix(in srgb,var(--gold) 20%,transparent)}
+.cv-globo::after{content:"";position:absolute;left:30px;bottom:-9px;width:16px;height:16px;transform:rotate(45deg);
+  background:color-mix(in srgb,var(--gold) 12%,var(--paper));border:solid color-mix(in srgb,var(--gold) 42%,transparent);border-width:0 1.5px 1.5px 0;border-radius:0 0 4px 0}
+.cv-banca{grid-area:banca;position:relative;display:block;margin-top:66px}
 .cv-banca > img{position:absolute;left:0;bottom:0;width:100%;height:100%;max-width:none;filter:drop-shadow(0 4px 0 color-mix(in srgb,var(--va-night) 38%,transparent))}
 .cv-banca__gato{position:absolute;height:96px;margin-bottom:-6px;transform:translateX(-50%);pointer-events:none;
   background-repeat:no-repeat;background-size:2400% 100%;animation:cvSienta 2.79s steps(24) infinite;
   filter:drop-shadow(0 3px 3px color-mix(in srgb,var(--va-night) 45%,transparent))}
-/* la próxima medalla: su moneda, clavada como sello junto a lo que dice */
-.cv-sello2{grid-area:sello;position:relative;width:46px;height:46px;margin-bottom:8px;padding:0;border:0;background:none;border-radius:50%;cursor:pointer;transform:rotate(-8deg)}
-.cv-sello2 .medal__disc{filter:grayscale(.5) brightness(.85)}
-.cv-sello2::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px dashed color-mix(in srgb,var(--va-star) 70%,transparent);pointer-events:none}
-.cv-sello2:active{transform:rotate(-8deg) translateY(2px)}
-.cv-vesper__dice{grid-area:dice;margin-top:10px}
-.cv-dice{margin:0 0 6px;font:700 1.3rem/1.08 var(--hand,"Caveat",cursive);color:var(--on-night,#f5f2eb);text-wrap:balance}
-.cv-dice b{color:var(--va-star)}
-.cv-dice--consejo{color:var(--va-star);margin:0}
-.cv-dice__pluma{display:block;width:46px;height:34px;margin:2px 0 -14px 18%;scale:-1 1;fill:none;stroke:var(--va-star);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 
-/* -- 3. el cruce: el sendero se abre en dos al pie de un poste -- */
-.cv-cruce{position:relative;height:232px;margin-top:4px}
-.cv-poste{position:absolute;left:50%;top:0;width:14px;height:200px;margin-left:-7px;border-radius:5px 5px 2px 2px;
+/* -- 3. el cruce: un poste con una tabla de oro; el sendero se abre en dos al pie -- */
+.cv-cruce{position:relative;display:flex;flex-direction:column;align-items:center;margin-top:18px;padding-bottom:64px}
+/* Guardián de hoy: no hay asiento; el globo cuelga del poste */
+.cv-cruce.con-globo .cv-globo{width:min(86%,400px);margin:4px 0 18px;border-radius:18px}
+.cv-cruce.con-globo .cv-globo::after{left:50%;margin-left:-8px}
+.cv-cruce__poste{position:relative;width:100%;height:150px}
+.cv-poste{position:absolute;left:50%;top:0;width:14px;height:150px;margin-left:-7px;border-radius:5px 5px 2px 2px;
   background:linear-gradient(90deg,#8a5a2b,#6b431f 60%,#55341a);box-shadow:0 0 0 2.5px var(--va-night)}
 .cv-poste::before{content:"";position:absolute;left:-4px;right:-4px;top:-8px;height:12px;border-radius:5px;background:#6b431f;box-shadow:0 0 0 2.5px var(--va-night)}
 .cv-poste::after{content:"";position:absolute;left:50%;bottom:-10px;width:96px;height:20px;margin-left:-48px;border-radius:50%;z-index:-1;
   background:radial-gradient(closest-side,color-mix(in srgb,var(--va-night) 62%,transparent),transparent)}
-/* las tablas: flecha recortada; la capa de fuera es el contorno navy y la cara va 3 px adentro */
+/* la tabla: flecha recortada; la capa de fuera es el contorno navy y la cara va 3 px adentro */
 .cv-tabla{position:absolute;display:block;padding:0;border:0;background:none;font:inherit;text-align:left;cursor:pointer;border-radius:4px;
   filter:drop-shadow(0 5px 0 var(--va-night));transition:transform .09s cubic-bezier(.2,.8,.2,1)}
 .cv-tabla:active{transform:translateY(4px);filter:drop-shadow(0 1px 0 var(--va-night))}
-.cv-tabla__cara{position:relative;display:flex;flex-direction:column;justify-content:center;min-height:inherit;background:var(--va-night)}
-.cv-tabla__cara::before{content:"";position:absolute;inset:3px}
+.cv-tabla__cara{position:relative;display:flex;flex-direction:column;justify-content:center;min-height:inherit;background:var(--va-night);
+  clip-path:polygon(0 0,calc(100% - 26px) 0,100% 50%,calc(100% - 26px) 100%,0 100%)}
+.cv-tabla__cara::before{content:"";position:absolute;inset:3px;clip-path:inherit;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--va-star) 45%,var(--gold)) 0 50%,var(--gold) 50%)}
 .cv-tabla__cara > *{position:relative}
-.cv-tabla--oro .cv-tabla__cara,.cv-tabla--oro .cv-tabla__cara::before{clip-path:polygon(0 0,calc(100% - 26px) 0,100% 50%,calc(100% - 26px) 100%,0 100%)}
-.cv-tabla--madera .cv-tabla__cara,.cv-tabla--madera .cv-tabla__cara::before{clip-path:polygon(22px 0,100% 0,100% 100%,22px 100%,0 50%)}
-/* la de arriba es la acción: pintada del oro del tema */
-.cv-tabla--oro{left:calc(50% - 150px);top:22px;width:min(318px,100%);min-height:76px}
-.cv-tabla--oro .cv-tabla__cara{padding:10px 40px 12px 18px;color:var(--on-gold,#14122a)}
-.cv-tabla--oro .cv-tabla__cara::before{background:linear-gradient(180deg,color-mix(in srgb,var(--va-star) 45%,var(--gold)) 0 50%,var(--gold) 50%)}
-.cv-tabla--oro b{font:700 1.18rem/1.15 "Inria Serif",Georgia,serif}
-.cv-tabla--oro span span{font:600 .84rem/1.3 Inter,system-ui,sans-serif;color:color-mix(in srgb,var(--on-gold,#14122a) 82%,transparent)}
-/* la de abajo: madera, como el cartel «Estás aquí» */
-.cv-tabla--madera{left:max(0px,calc(50% - 168px));top:120px;width:248px;min-height:50px}
-.cv-tabla--madera .cv-tabla__cara{padding:6px 16px 7px 32px;color:#3a2410}
-.cv-tabla--madera .cv-tabla__cara::before{background:repeating-linear-gradient(180deg,transparent 0 9px,rgba(58,36,16,.09) 9px 10px),linear-gradient(180deg,#e0b47a,#b07a40)}
-.cv-tabla--madera b{font:700 .9rem/1.2 Inter,system-ui,sans-serif}
-.cv-tabla--madera span span{font:600 .76rem/1.2 Inter,system-ui,sans-serif;color:color-mix(in srgb,#3a2410 78%,transparent)}
+.cv-tabla--oro{left:calc(50% - 130px);top:16px;width:290px;min-height:62px}
+.cv-tabla--oro .cv-tabla__cara{padding:8px 40px 10px 18px;color:var(--on-gold,#14122a)}
+.cv-tabla--oro b{font:700 1.22rem/1.15 "Inria Serif",Georgia,serif}
+/* los exámenes de la app: un enlace de texto junto al poste */
+.cv-cruce__app{position:absolute;left:calc(50% + 18px);top:92px;max-width:calc(50% - 18px);min-height:44px;padding:0 4px;border:0;background:none;cursor:pointer;
+  font:600 .84rem/1.25 Inter,system-ui,sans-serif;color:var(--on-night,#f5f2eb);text-align:left;text-shadow:var(--cv-sh);
+  text-decoration:underline;text-underline-offset:4px;text-decoration-color:color-mix(in srgb,var(--on-night,#f5f2eb) 45%,transparent)}
 
 @media (min-width:760px){
   .cv-arbol{--k:1.15;width:300px;margin-top:40px}
   .cv-arbol__dib{width:280px}
-  .cv-moneda,.cv-sello2{width:52px;height:52px}
-  .cv-moneda{margin-left:-26px}
-  .cv-moneda .medal__disc svg,.cv-sello2 .medal__disc svg{width:26px;height:26px}
-  .cv-vesper{width:380px}
-  .cv-dice{font-size:1.42rem}
-  .cv-cruce{height:244px;margin-top:10px}
-  .cv-tabla--oro{width:340px;left:calc(50% - 130px)}
-  .cv-tabla--oro b{font-size:1.28rem}
+  .cv-moneda{width:52px;height:52px;margin-left:-26px}
+  .cv-moneda .medal__disc svg{width:26px;height:26px}
+  .cv-vesper{width:400px}
+  .cv-globo{font-size:1.38rem}
+  .cv-tabla--oro{left:calc(50% - 140px);width:320px;min-height:66px}
+  .cv-tabla--oro b{font-size:1.34rem}
 }
 @media (prefers-reduced-motion:reduce){.cv-moneda,.cv-banca__gato{animation:none}.cv-tabla{transition:none}}
 .vesper-reduce-motion .cv-moneda,.vesper-reduce-motion .cv-banca__gato{animation:none}
