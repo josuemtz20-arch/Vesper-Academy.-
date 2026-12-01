@@ -4089,9 +4089,28 @@
   /* ---- el sendero: tierra del mundo que nace en el banner y une las paradas ---- */
   var CV_PATA = "M-5.4-1.2a1.7 2.2 0 1 0 .01 0zM-2-4.2a1.8 2.4 0 1 0 .01 0zM2-4.2a1.8 2.4 0 1 0 .01 0zM5.4-1.2a1.7 2.2 0 1 0 .01 0zM0 .2c-2.5 0-4.4 1.9-4.4 3.9 0 1.5 1.1 2.5 2.6 2.5.9 0 1.4-.4 1.8-.4s.9.4 1.8.4c1.5 0 2.6-1 2.6-2.5 0-2-1.9-3.9-4.4-3.9z";
   var _cvLevel = null, _cvBound = false;
+  /* Cada parada tiene alto fijo (108 / 150-164 px) y su texto va centrado
+     encima: un título de 3 líneas se salía por abajo y la etiqueta «Sigue»
+     de la parada siguiente lo pisaba (C2, 390 px). Antes de trazar el
+     sendero, la parada crece lo que su texto necesite, con el texto en el
+     mismo punto relativo (50 %, o 54 % en la de hoy). Se mide con las
+     fuentes cargadas porque paintCamino se repite en fonts.ready y resize. */
+  function cvAjustaPasos(lista) {
+    var ps = lista.querySelectorAll(".cv-paso"), i, AIRE = 8;
+    for (i = 0; i < ps.length; i++) ps[i].style.height = "";
+    for (i = 0; i < ps.length; i++) {
+      var li = ps[i], tx = li.querySelector(".cv-paso__tx");
+      if (!tx || !tx.offsetHeight) continue;
+      var H = li.offsetHeight, th = tx.offsetHeight, f = parseFloat(getComputedStyle(tx).top) / H;
+      if (!(f > 0 && f < 1)) f = .5;
+      var need = Math.ceil(Math.max((th / 2 + AIRE) / f, (th / 2 + AIRE) / (1 - f)));
+      if (need > H) li.style.height = need + "px";
+    }
+  }
   function paintCamino() {
     var lista = byId("cvLista"), arte = byId("cvArte"), cv = document.querySelector(".cv");
     if (!lista || !arte || !cv || !_cvLevel) return;
+    cvAjustaPasos(lista);
     var o = lista.getBoundingClientRect();
     if (o.width < 80) {
       var lv = byId("levelView");
@@ -4584,10 +4603,16 @@
         else if (lz && cvFirst && !ex) {
           var tb = byId("vsp-tabbar"), tbr = tb ? tb.getBoundingClientRect() : null;
           var piso = (tbr && tbr.height) ? tbr.top - 32 : window.innerHeight - 90;
-          var rz = lz.getBoundingClientRect(), sg = document.querySelector(".cv-paso--sigue");
-          var bajo = sg ? Math.max(rz.bottom, sg.getBoundingClientRect().bottom) : rz.bottom;
-          if (rz.bottom > piso || rz.top < 0) lz.scrollIntoView({ block: "center" });
-          else if (bajo > piso && rz.top > 80) window.scrollBy(0, Math.min(bajo - piso, rz.top - 80));
+          /* el bloque va del cartel «Estás aquí» (arriba de la parada de hoy)
+             al final de «Sigue»; se encuadra entero entre 72 px y el dock. Si
+             no cabe (pantalla muy baja), manda el cartel arriba. */
+          var aq = lz.closest(".cv-paso") || lz, sg = document.querySelector(".cv-paso--sigue");
+          var cart = aq.querySelector(".cv-cartel"), ra = aq.getBoundingClientRect();
+          var arriba = Math.min(ra.top, cart ? cart.getBoundingClientRect().top : ra.top) - 10;
+          var bajo = Math.max(ra.bottom, sg ? sg.getBoundingClientRect().bottom : ra.bottom), TOPE = 72, dy = 0;
+          if (bajo - arriba > piso - TOPE || arriba < TOPE) dy = arriba - TOPE;
+          else if (bajo > piso) dy = bajo - piso;
+          if (dy) window.scrollBy(0, dy);
         }
       }); });
     }
