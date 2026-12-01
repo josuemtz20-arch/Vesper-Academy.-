@@ -5,23 +5,55 @@
 (function () {
   var qs = new URLSearchParams(location.search);
   var id = qs.get("id");
-  if (window.VESPER_ACTIVITIES && VESPER_ACTIVITIES.merge) VESPER_ACTIVITIES.merge(window.VESPER_LESSONS, window.VESPER_LESSONS_ORDER);
-  if (window.VESPER_CONTENT_PACK && VESPER_CONTENT_PACK.merge) VESPER_CONTENT_PACK.merge(window.VESPER_LESSONS, window.VESPER_LESSONS_ORDER);
-  if (window.VESPER_EXPANSION && VESPER_EXPANSION.merge) VESPER_EXPANSION.merge(window.VESPER_LESSONS, window.VESPER_LESSONS_ORDER);
-  if (window.VESPER_EXPANSION2 && VESPER_EXPANSION2.merge) VESPER_EXPANSION2.merge(window.VESPER_LESSONS, window.VESPER_LESSONS_ORDER);
-  if (window.VESPER_EXPANSION3 && VESPER_EXPANSION3.merge) VESPER_EXPANSION3.merge(window.VESPER_LESSONS, window.VESPER_LESSONS_ORDER);
-  if (window.VESPER_TOEFL_PACK && VESPER_TOEFL_PACK.merge) VESPER_TOEFL_PACK.merge(window.VESPER_LESSONS, window.VESPER_LESSONS_ORDER);
-  if (window.VESPER_LEVELS_PACK && VESPER_LEVELS_PACK.merge) VESPER_LEVELS_PACK.merge(window.VESPER_LESSONS, window.VESPER_LESSONS_ORDER);
-  if (window.VESPER_THEMES_PACK && VESPER_THEMES_PACK.merge) VESPER_THEMES_PACK.merge(window.VESPER_LESSONS, window.VESPER_LESSONS_ORDER);
-  if (window.VESPER_THEMES_PACK2 && VESPER_THEMES_PACK2.merge) VESPER_THEMES_PACK2.merge(window.VESPER_LESSONS, window.VESPER_LESSONS_ORDER);
-  if (window.VESPER_THEMES_PACK3 && VESPER_THEMES_PACK3.merge) VESPER_THEMES_PACK3.merge(window.VESPER_LESSONS, window.VESPER_LESSONS_ORDER);
-  if (window.VESPER_ADVANCED_PACK && VESPER_ADVANCED_PACK.merge) VESPER_ADVANCED_PACK.merge(window.VESPER_LESSONS, window.VESPER_LESSONS_ORDER);
-  if (window.VESPER_EXPANSION4_A && VESPER_EXPANSION4_A.merge) VESPER_EXPANSION4_A.merge(window.VESPER_LESSONS, window.VESPER_LESSONS_ORDER);
-  if (window.VESPER_EXPANSION4_B && VESPER_EXPANSION4_B.merge) VESPER_EXPANSION4_B.merge(window.VESPER_LESSONS, window.VESPER_LESSONS_ORDER);
-  if (window.VESPER_EXPANSION4_C2 && VESPER_EXPANSION4_C2.merge) VESPER_EXPANSION4_C2.merge(window.VESPER_LESSONS, window.VESPER_LESSONS_ORDER);
-  if (window.VESPER_EXPANSION4_C1 && VESPER_EXPANSION4_C1.merge) VESPER_EXPANSION4_C1.merge(window.VESPER_LESSONS, window.VESPER_LESSONS_ORDER);
-  var L = window.VESPER_LESSONS || {};
-  var ORDER = window.VESPER_LESSONS_ORDER || Object.keys(L);
+  /* ---- bancos de lecciones ----
+     El hub se pinta con el índice ligero (vesper_lessons_index.js: cada
+     lección sin su explicación ni el contenido de sus ejercicios, solo los
+     tipos). Los bancos completos llegan con need("content"): en reposo en el
+     hub, y ANTES de despachar cualquier ?id= (lección, repaso, jefe, examen,
+     Forja...). L y ORDER son siempre los mismos objetos: al llegar los bancos
+     se rellenan en su sitio (adoptContent), así que quien ya los guardó ve el
+     contenido completo. Si una copia vieja del HTML aún trae los bancos como
+     <script>, se usan directamente, como antes. */
+  function mergePacks() {
+    if (window.VESPER_ACTIVITIES && VESPER_ACTIVITIES.merge) VESPER_ACTIVITIES.merge(window.VESPER_LESSONS, window.VESPER_LESSONS_ORDER);
+    if (window.VESPER_CONTENT_PACK && VESPER_CONTENT_PACK.merge) VESPER_CONTENT_PACK.merge(window.VESPER_LESSONS, window.VESPER_LESSONS_ORDER);
+    if (window.VESPER_EXPANSION && VESPER_EXPANSION.merge) VESPER_EXPANSION.merge(window.VESPER_LESSONS, window.VESPER_LESSONS_ORDER);
+    if (window.VESPER_EXPANSION2 && VESPER_EXPANSION2.merge) VESPER_EXPANSION2.merge(window.VESPER_LESSONS, window.VESPER_LESSONS_ORDER);
+    if (window.VESPER_EXPANSION3 && VESPER_EXPANSION3.merge) VESPER_EXPANSION3.merge(window.VESPER_LESSONS, window.VESPER_LESSONS_ORDER);
+    if (window.VESPER_TOEFL_PACK && VESPER_TOEFL_PACK.merge) VESPER_TOEFL_PACK.merge(window.VESPER_LESSONS, window.VESPER_LESSONS_ORDER);
+    if (window.VESPER_LEVELS_PACK && VESPER_LEVELS_PACK.merge) VESPER_LEVELS_PACK.merge(window.VESPER_LESSONS, window.VESPER_LESSONS_ORDER);
+    if (window.VESPER_THEMES_PACK && VESPER_THEMES_PACK.merge) VESPER_THEMES_PACK.merge(window.VESPER_LESSONS, window.VESPER_LESSONS_ORDER);
+    if (window.VESPER_THEMES_PACK2 && VESPER_THEMES_PACK2.merge) VESPER_THEMES_PACK2.merge(window.VESPER_LESSONS, window.VESPER_LESSONS_ORDER);
+    if (window.VESPER_THEMES_PACK3 && VESPER_THEMES_PACK3.merge) VESPER_THEMES_PACK3.merge(window.VESPER_LESSONS, window.VESPER_LESSONS_ORDER);
+    if (window.VESPER_ADVANCED_PACK && VESPER_ADVANCED_PACK.merge) VESPER_ADVANCED_PACK.merge(window.VESPER_LESSONS, window.VESPER_LESSONS_ORDER);
+    if (window.VESPER_EXPANSION4_A && VESPER_EXPANSION4_A.merge) VESPER_EXPANSION4_A.merge(window.VESPER_LESSONS, window.VESPER_LESSONS_ORDER);
+    if (window.VESPER_EXPANSION4_B && VESPER_EXPANSION4_B.merge) VESPER_EXPANSION4_B.merge(window.VESPER_LESSONS, window.VESPER_LESSONS_ORDER);
+    if (window.VESPER_EXPANSION4_C2 && VESPER_EXPANSION4_C2.merge) VESPER_EXPANSION4_C2.merge(window.VESPER_LESSONS, window.VESPER_LESSONS_ORDER);
+    if (window.VESPER_EXPANSION4_C1 && VESPER_EXPANSION4_C1.merge) VESPER_EXPANSION4_C1.merge(window.VESPER_LESSONS, window.VESPER_LESSONS_ORDER);
+  }
+  window.__leccionIdx = 1;   /* leccion.html: esta app ya sabe cargar los bancos sola */
+  var _full = false, _contentSettled = false;
+  var L, ORDER;
+  if (window.VESPER_LESSONS) {
+    mergePacks();
+    L = window.VESPER_LESSONS || {};
+    ORDER = window.VESPER_LESSONS_ORDER || Object.keys(L);
+    _full = _contentSettled = true;
+  } else {
+    L = {}; ORDER = [];
+    var IDX = window.VESPER_LESSONS_INDEX;
+    if (IDX && IDX.lessons) {
+      (IDX.order || []).forEach(function (k) { ORDER.push(k); });
+      Object.keys(IDX.lessons).forEach(function (k) {
+        var o = {}, src = IDX.lessons[k];
+        for (var f in src) if (f !== "t") o[f] = src[f];
+        o.exercises = (src.t || []).map(function (t) { return { type: t }; });
+        o._stub = true;
+        L[k] = o;
+      });
+    }
+    window.VESPER_LESSONS = L; window.VESPER_LESSONS_ORDER = ORDER;   /* vesper_path.js (rev) los lee */
+  }
   var A = window.VESPER_ADAPTIVE || null;
   var PATH = window.VESPER_PATH || null;
   var DENS = window.VESPER_VOCAB_DENS || null;
@@ -48,7 +80,12 @@
     tour: ["vesper_tour.js"],
     league: ["vesper_league.js", "vesper_league_cloud.js", "vesper_league_ui.js"],
     /* verbos conjugados, salas avanzadas y frases de ejemplo del vocabulario */
-    vocab: ["vesper_vocab_more.js"]
+    vocab: ["vesper_vocab_more.js"],
+    /* los bancos de lecciones (lista en leccion.html); bajan en paralelo y
+       corren en orden (ver loadOrdered) */
+    content: (window.VESPER_PACKS || []).slice(),
+    /* piel opcional del mapa (Configuración > Estilo del mapa = Pixel) */
+    mappx: ["vesper_map_pixel.js"]
   };
   var _lazy = {};
   function loadScript(src) {
@@ -58,14 +95,52 @@
       document.head.appendChild(el);
     });
   }
+  /* todos a la vez, ejecutados en el orden de la lista (async=false): para
+     grupos grandes, sin pagar un viaje de ida y vuelta por archivo */
+  function loadOrdered(list) {
+    return Promise.all(list.map(function (src) {
+      return new Promise(function (ok, ko) {
+        var el = document.createElement("script");
+        el.src = src; el.async = false; el.onload = ok;
+        el.onerror = function () { el.remove(); ko(); };   /* sin dejarlo atascado para el reintento */
+        document.head.appendChild(el);
+      });
+    }));
+  }
   function need(name) {
     if (!_lazy[name]) {
-      _lazy[name] = LAZY[name].reduce(function (p, src) {
+      _lazy[name] = name === "content" ? loadOrdered(LAZY.content).then(adoptContent) : LAZY[name].reduce(function (p, src) {
         return p.then(function () { return loadScript(src); });
       }, Promise.resolve());
-      _lazy[name].catch(function () { delete _lazy[name]; });   /* sin red: se reintenta luego */
+      _lazy[name].catch(function () {
+        delete _lazy[name];   /* sin red: se reintenta luego */
+        /* si alcanzó a correr vesper_lessons.js, window.VESPER_LESSONS apunta a un
+           banco a medias: vuelve al índice (vesper_path.js lee de ahí) */
+        if (name === "content" && !_full) { window.VESPER_LESSONS = L; window.VESPER_LESSONS_ORDER = ORDER; }
+      });
     }
     return _lazy[name];
+  }
+  /* Llegaron los bancos: se fusionan como siempre y se vuelcan en L / ORDER
+     (los mismos objetos que ya tiene todo el código). */
+  function adoptContent() {
+    if (_full) return;
+    if (!window.VESPER_LESSONS || window.VESPER_LESSONS === L) throw new Error("bancos incompletos");
+    var before = hubSig();
+    mergePacks();
+    var F = window.VESPER_LESSONS, FO = window.VESPER_LESSONS_ORDER || Object.keys(F);
+    Object.keys(L).forEach(function (k) { delete L[k]; });
+    Object.keys(F).forEach(function (k) { L[k] = F[k]; });
+    ORDER.length = 0;
+    FO.forEach(function (k) { ORDER.push(k); });
+    window.VESPER_LESSONS = L; window.VESPER_LESSONS_ORDER = ORDER;
+    _full = true; _denCache = null;
+    _idxStale = hubSig() !== before;
+  }
+  /* promesa que se cumple cuando los bancos llegaron... o fallaron (sin red) */
+  function contentSettled() {
+    if (_contentSettled) return Promise.resolve();
+    return need("content").then(null, function () {}).then(function () { _contentSettled = true; });
   }
   function whenIdle(fn) {
     if (window.requestIdleCallback) requestIdleCallback(fn, { timeout: 4000 }); else setTimeout(fn, 1200);
@@ -80,6 +155,9 @@
      salas nuevas y los ejemplos. Con red lenta no se cuelga: a los `wait` ms
      sigue sin él (y lo usará la próxima vez). */
   function withVocab(fn, wait) {
+    /* el recinto cosecha palabras de las lecciones: primero los bancos (sin
+       tope de tiempo; si no hay red sigue con lo que haya) */
+    if (!_contentSettled) { contentSettled().then(function () { withVocab(fn, wait); }); return; }
     if (window.VESPER_VOCAB_MORE) { fn(); return; }
     var done = false, go = function () { if (done) return; done = true; _denCache = null; fn(); };
     need("vocab").then(go, go);
@@ -1223,6 +1301,12 @@
     }, { passive: true });
   }
 
+  /* el banner ilustrado mide 1376 px: en un teléfono x2 basta esta copia de 800 (~50 KB menos) */
+  var BANNER_800 = {
+    A1: "assets/images/map/il/banner_a1_800.jpg", A2: "assets/images/map/il/banner_a2_800.jpg",
+    B1: "assets/images/map/il/banner_b1_800.jpg", B2: "assets/images/map/il/banner_b2_800.jpg",
+    C1: "assets/images/map/il/banner_c1_800.jpg", C2: "assets/images/map/il/banner_c2_800.jpg"
+  };
   function worldBanner(selLevel, built) {
     var t = WORLD_THEME[selLevel]; if (!t) return "";
     var pr = PATH.levelProgress(selLevel, built);
@@ -1230,7 +1314,9 @@
     var il = !pxOn() && ilOn();
     return '<section class="world-banner' + (pxOn() ? ' is-pixel' : '') + (il ? ' is-illus' : '') + '" data-world="' + selLevel + '" style="' + worldVars(t) + '" aria-label="Mundo ' + n + ': ' + esc(t.worldName) + '">'
       + (minOn() ? worldBand(selLevel)
-        : '<img class="world-banner__img" src="' + (il ? VESPER_MAPIL.banner(selLevel) : t.file) + '" alt="" aria-hidden="true" decoding="async" fetchpriority="high">'
+        : '<img class="world-banner__img" src="' + (il ? VESPER_MAPIL.banner(selLevel) : t.file) + '"'
+          + (il && BANNER_800[selLevel] ? ' srcset="' + BANNER_800[selLevel] + ' 800w, ' + VESPER_MAPIL.banner(selLevel) + ' 1376w" sizes="(min-width: 760px) 688px, calc(100vw - 32px)"' : '')
+          + ' alt="" aria-hidden="true" decoding="async" fetchpriority="high">'
           + ambLayer(t.ambientN))
       + '<div class="world-banner__body">'
       + '<span class="world-banner__eyebrow">Mundo ' + n + ' &middot; ' + selLevel + '</span>'
@@ -1241,7 +1327,7 @@
       + '<span class="world-banner__bar"><i style="width:' + pr.pct + '%"></i></span>'
       + '<span>' + pr.done + '/' + pr.total + '</span>'
       + '</div></div>'
-      + '<img class="world-banner__logo" src="assets/images/vesper_logo_inverted.png" alt="Vesper Academy" decoding="async">'
+      + '<img class="world-banner__logo" src="assets/images/vesper_logo_inverted.png" alt="Vesper Academy" loading="lazy" decoding="async">'   /* oculto en el ilustrado: así no se baja */
       + '</section>';
   }
 
@@ -1899,12 +1985,18 @@
     B1: "assets/images/vocab/den_b1.webp", B2: "assets/images/vocab/den_b2.webp",
     C1: "assets/images/vocab/den_c1.webp", C2: "assets/images/vocab/den_c2.webp"
   };
+  /* las mismas láminas a 192 px, para la burbuja del hub (58 px): ~10 KB, no ~50 KB */
+  var DEN_EMBLEM_SM = {
+    A1: "assets/images/vocab/den_a1_192.webp", A2: "assets/images/vocab/den_a2_192.webp",
+    B1: "assets/images/vocab/den_b1_192.webp", B2: "assets/images/vocab/den_b2_192.webp",
+    C1: "assets/images/vocab/den_c1_192.webp", C2: "assets/images/vocab/den_c2_192.webp"
+  };
   /* onerror en scope global (IIFE): respaldo = SVG de la estructura */
   window.__vdenFallback = function (img, structure) {
     try { if (img) { var p = img.parentNode; img.outerHTML = DEN_STRUCT[structure] || ""; if (p) p.classList.add("is-svg"); } } catch (e) {}
   };
-  function denEmblemImg(level, structure) {
-    var src = DEN_EMBLEM[level];
+  function denEmblemImg(level, structure, small) {
+    var src = (small && DEN_EMBLEM_SM[level]) || DEN_EMBLEM[level];
     if (!src) return DEN_STRUCT[structure] || "";
     return '<img class="den-emblem__img" src="' + src + '" alt="" loading="lazy" decoding="async" onerror="window.__vdenFallback(this,\'' + structure + '\')">';
   }
@@ -2098,7 +2190,7 @@
      Se arrastran y, al soltarlas, se pegan al borde más cercano; la posición
      se recuerda en este dispositivo. La Forja lleva su contador de
      pendientes como globito rojo. Al tocarlas abren el cajón desde su lado. */
-  var TAB_ART = { forja: "assets/images/map/tab_forja.webp" };
+  var TAB_ART = { forja: "assets/images/map/tab_forja.webp", forjaSm: "assets/images/map/tab_forja_192.webp" };
   var HEADS_KEY = "vesper_heads";
   window.__vforjaGlyph = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h11l3-2h2v4h-2l-3 1v2a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3v-1H4z"/><path d="M8 20h8M12 17v3"/></svg>';
   var _hubLevel = null;   /* mundo del hub pintado; el chip de la liga abre el cajón con su tema */
@@ -2109,9 +2201,9 @@
     var FJ = window.VESPER_FORJA, due = FJ ? FJ.dueCount() : 0;
     var h = "";
     if (hasDen) h += '<button class="vhead" type="button" data-tab="vocab" aria-haspopup="dialog" aria-label="' + esc("Vocabulario de " + d.name) + '">'
-      + '<span class="vhead__ic">' + denEmblemImg(selLevel, d.structure) + '</span><span class="vhead__lb">Vocabulario</span></button>';
+      + '<span class="vhead__ic">' + denEmblemImg(selLevel, d.structure, true) + '</span><span class="vhead__lb">Vocabulario</span></button>';
     h += '<button class="vhead" type="button" data-tab="forja" aria-haspopup="dialog" aria-label="La Forja: práctica sin final' + (due ? ", " + due + " pendientes" : "") + '">'
-      + '<span class="vhead__ic"><img src="' + TAB_ART.forja + '" alt="" decoding="async" onerror="this.outerHTML=window.__vforjaGlyph"></span>'
+      + '<span class="vhead__ic"><img src="' + TAB_ART.forjaSm + '" alt="" decoding="async" onerror="this.outerHTML=window.__vforjaGlyph"></span>'
       + '<span class="vhead__lb">Forja</span>' + (due ? '<em>' + (due > 99 ? "99+" : due) + '</em>' : "") + '</button>';
     /* la liga, con la misma regla que su chip del HUD: sólo cuando ya hay XP */
     if (st && (st.xp || 0) > 0) h += '<button class="vhead vhead--liga" type="button" data-tab="liga" aria-haspopup="dialog" aria-label="Liga semanal">'
@@ -2241,6 +2333,13 @@
   }
   var _drawerFrom = null;
   function openDrawer(kind, side, selLevel, from) {
+    /* el cajón del vocabulario cuenta salas y tarjetas cosechadas de las
+       lecciones: espera a los bancos completos */
+    var waiting = kind === "vocab" && !_contentSettled;
+    if (waiting) contentSettled().then(function () {
+      /* sigue abierto esperando: se cambia por el cajón de verdad */
+      var w = byId("wdrawer"); if (w && w.getAttribute("data-wait")) openDrawer(kind, side, selLevel, from);
+    });
     closeDrawer(true);
     _drawerFrom = from || null;
     var x = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
@@ -2249,7 +2348,12 @@
     wrap.setAttribute("style", worldVars(WORLD_THEME[selLevel] || {}));
     wrap.innerHTML = '<aside class="wdrawer wdrawer--' + side + '" role="dialog" aria-modal="true" aria-labelledby="wdrawerT" data-kind="' + kind + '">'
       + '<button class="wdrawer__x" type="button" aria-label="Cerrar">' + x + '</button>'
-      + drawerBody(kind, selLevel) + '</aside>';
+      + (waiting
+        /* mientras llegan los bancos: el mismo cajón, con un aviso (como la liga) */
+        ? '<span class="wdrawer__ey">Vocabulario</span><h2 class="wdrawer__t" id="wdrawerT">Vocabulario</h2>'
+          + '<p class="wdrawer__p" role="status">Cargando las salas…</p>'
+        : drawerBody(kind, selLevel)) + '</aside>';
+    if (waiting) wrap.setAttribute("data-wait", "1");
     document.body.appendChild(wrap);
     void wrap.offsetWidth;
     wrap.classList.add("on");
@@ -2261,7 +2365,7 @@
     if (kind === "liga") need("league").then(function () { paintLigaDrawer(selLevel); }, function () {
       var t = byId("wlgTimer"); if (t) t.textContent = "La liga no está disponible sin conexión.";
     });
-    track("side_tab_open", { tab: kind, level: selLevel });
+    if (!waiting) track("side_tab_open", { tab: kind, level: selLevel });
   }
   /* los botones "ir a" del cajón; la liga los vuelve a pintar en cada
      repintado, así que se enganchan de nuevo después de cada uno */
@@ -7221,28 +7325,73 @@
   function each(sel, fn) { var n = document.querySelectorAll(sel); for (var i = 0; i < n.length; i++) fn(n[i]); }
 
   /* ---------- boot ---------- */
-  if (!L || !Object.keys(L).length) {
+  function noLessons() {
     show('<div class="wrap"><div class="card center">' + mascot("thinking", "Algo falló al cargar tus lecciones.")
       + '<h1>Sin lecciones</h1><p class="muted">No se cargaron los datos. Suele ser un problema momentáneo de conexión.</p>'
       + '<button class="btn btn-gold" id="reloadL">Reintentar</button>'
       + ((window.VesperApp && VesperApp.isApp) ? '' : '<a class="btn btn-ghost" href="index.html">Ir al inicio</a>') + '</div></div>');
     track("lessons_load_fail", {});
     byId("reloadL").onclick = function () { location.reload(); };
-    return;
   }
   /* Sin la paleta flotante (VESPER_THEME.mountFloat): a 390 px tapaba el
      selector de mundos y el banner, y el encabezado del hub ya tiene su
      propio botón «Vestir a Vesper». */
   var wants = [];
+  /* cualquier ?id= abre contenido: primero los bancos completos. Sin índice
+     (no llegó) el hub también los espera. */
+  if (id || !Object.keys(L).length) wants.push("content");
+  if (mapPxWanted()) wants.push("mappx");
   if (id === "exams" || /^(boss|exam):/.test(id || "")) wants.push("exams");
   if (id === "forja" || (id || "").indexOf("forja:") === 0) wants.push("forja");
-  Promise.all(wants.map(need)).then(route, route);
+  /* allSettled a mano: el enrutador espera a TODOS (antes, el primero que
+     fallaba lo soltaba mientras los demás seguían bajando) */
+  Promise.all(wants.map(function (w) { return need(w).then(null, function () {}); })).then(boot);
+  function boot() {
+    if (wants.indexOf("content") >= 0) _contentSettled = true;
+    if (!Object.keys(L).length) { noLessons(); return; }
+    /* con ?id= y sin los bancos (sin red y sin copia guardada) no se abre una
+       lección a medias: se avisa, como cuando no carga nada */
+    if (id && !_full) { noLessons(); return; }
+    route();
+  }
+  /* ¿piel pixel del mapa? (misma regla que VESPER_MAPPX.on(), sin el
+     minimalista: si el alumno cambia de estilo, la piel ya está aquí) */
+  function mapPxWanted() {
+    try {
+      var q = /[?&]mapa=(pixel|grabado|ilustrado)\b/.exec(location.search);
+      return q ? q[1] === "pixel" : localStorage.getItem("vesper_map_style") === "pixel";
+    } catch (e) { return false; }
+  }
   if (!id) afterLoad(function () {
+    /* los bancos completos, primero: el buscador, el recinto y cualquier
+       lección que se abra después ya los tienen */
+    need("content").then(onContentInHub, function () {});
     need("league").then(fillLeagueTile, function () {});
     need("forja").then(function () { refreshForjaCard(); }, function () {});
     /* el vocabulario extra, para que el recinto abra sin esperar */
     need("vocab").then(function () { _denCache = null; }, function () {});
   });
+
+  /* En el hub, al llegar los bancos: si el índice estaba viejo (algo que
+     el hub pinta cambió) se repinta el hub; si no, no se toca nada. */
+  var _idxStale = false;
+  function hubSig() {
+    if (!PATH) return "";
+    return ORDER.map(function (k) {
+      var l = L[k]; if (!l) return k + ":-";
+      return [k, l.level, l.title, l.track, l.topic, l.tipo, l.rev, l.xpReward, PATH.skillOf(l), (l.exercises || []).length].join("|");
+    }).join("\n");
+  }
+  function onContentInHub() {
+    /* la ficha Vocabulario (minimalista) cuenta salas y tarjetas cosechadas
+       de las lecciones: con el índice salían menos */
+    var sub = document.querySelector('.mprac__card[data-mtab="vocab"] .mprac__tx span'), d = _hubLevel && densData()[_hubLevel];
+    if (sub && d && d.branches) { var pr = denProgress(d); sub.textContent = d.branches.length + " salas · " + pr.done + "/" + pr.total + " tarjetas"; }
+    if (!_idxStale) return;
+    if (window.console) console.warn("vesper_lessons_index.js está viejo: corre node tools/build_lessons_index.mjs");
+    var a = byId("app");
+    if (a && !a.querySelector(".boot-shell") && !byId("wdrawer") && _hubLevel) renderIndex(_hubLevel);
+  }
 
   /* tras llegar vesper_forja.js: los conteos reales en la tarjeta del hub */
   function refreshForjaCard() {

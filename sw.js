@@ -14,7 +14,7 @@
    ============================================================ */
 "use strict";
 
-var CACHE_VERSION = "vesper-v116-965624e4";
+var CACHE_VERSION = "vesper-v117-65918196";
 var CORE = [
   /* Comunes. El Vesper Engine (herramienta del profesor) ya no se precarga
      en el teléfono de cada alumno: se guarda la primera vez que el profesor
@@ -32,6 +32,7 @@ var CORE = [
   "chat.html",
   "configuracion.html",
   "perfil.html",
+  "vesper_lessons_index.js",   /* el hub se pinta con este; los bancos llegan después */
   "vesper_lessons.js",
   "vesper_activities.js",
   "vesper_content_pack.js",

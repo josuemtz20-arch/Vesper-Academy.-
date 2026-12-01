@@ -184,6 +184,9 @@
 # El codigo de la app de leccion.html (antes en linea; se separo para cachearlo).
 !/leccion_app.js
 !/vesper_lessons.js
+# Indice ligero de las lecciones para pintar el hub sin los bancos completos
+# (AUTO-GENERADO por tools/build_lessons_index.mjs; check_lessons.mjs lo revisa).
+!/vesper_lessons_index.js
 !/vesper_mascot.js
 !/vesper_progress.js
 !/vesper_sync.js
