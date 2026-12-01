@@ -149,9 +149,25 @@ window.VESPER_MAPIL = (function () {
     C1: { vocab: ["casa_c1_vocab", 300, 300, 100], forja: ["casa_c1_forja", 300, 298, 100] },
     C2: { vocab: ["casa_c2_vocab", 300, 298, 100], forja: ["casa_c2_forja", 299, 300, 100] }
   };
+  /* ---- Pie del mapa (2026-11-30, arena «pie del mapa», opción A + C) ----
+     Bajo el Guardián, dos objetos del mundo: el que carga las medallas
+     colgadas de hilos y el asiento de Vesper. Arte que ya existe (las
+     pegatinas de cada mundo), nada nuevo. arbol: [archivo, ancho y alto
+     naturales, alto en pantalla (px, celular), dónde acaba la copa (fracción
+     desde arriba: de ahí cuelgan los hilos)]. banca: [archivo, ancho, alto,
+     alto en pantalla, altura del asiento (fracción desde abajo), centro del
+     gato (fracción del ancho)]. */
+  var PIE = {
+    A1: { arbol: ["a1_4", 246, 300, 196, .56], banca: ["a1_8", 300, 275, 78, .42, .44] },
+    A2: { arbol: ["a2_1", 173, 300, 204, .6],  banca: ["a2_6", 300, 222, 62, .66, .42] },
+    B1: { arbol: ["b1_4", 232, 300, 196, .52], banca: ["b1_5", 296, 300, 86, .44, .5] },
+    B2: { arbol: ["b2_2", 181, 300, 204, .44], banca: ["b2_8", 300, 204, 62, .7, .36] },
+    C1: { arbol: ["c1_2", 202, 300, 196, .46], banca: ["c1_3", 265, 300, 92, .2, .56] },
+    C2: { arbol: ["c2_5", 172, 300, 200, .44], banca: ["c2_8", 247, 300, 92, .66, .36] }
+  };
   function camino(lv) {
     var c = CAMINO[lv] || CAMINO.A1, r = ROAD[lv] || ROAD.A1;
-    return { velo: c.velo, ox: c.ox, sx: c.sx, sy: c.sy, luz: c.luz, hito: c.hito, dec: c.dec, ext: c.ext, casas: CASAS[lv] || CASAS.A1,
+    return { velo: c.velo, ox: c.ox, sx: c.sx, sy: c.sy, luz: c.luz, hito: c.hito, dec: c.dec, ext: c.ext, casas: CASAS[lv] || CASAS.A1, pie: PIE[lv] || PIE.A1,
       road: r, dir: DIR, ground: DIR + "ground_" + lv.toLowerCase() + ".webp", banner: banner(lv) };
   }
 

@@ -3548,49 +3548,74 @@
       + '</section>';
   }
 
-  /* ===== PIE DEL MAPA (2026-11-30) =========================================
-     Josue, al ver el final del camino vivo: «esta parte se ve horrible…, no
-     tiene nada que ver con lo demás». Eran tres tarjetas planas iguales sobre
-     fondo liso (Logros, Examen de nivel y el anuncio del examen gratis) y el
-     examen salía dos veces. Ahora el pie es parte del mundo: el suelo sigue
-     debajo del Guardián, la senda baja hasta una vitrina de medallas (las
-     monedas pintadas, cuatro en su estante: las ganadas y las que vienen) y
-     termina en un letrero de pergamino con UN examen: el gratis con profesor
-     es la acción; los exámenes por nivel de la app quedan como renglón del
-     mismo letrero. Sólo en Ilustrado (camOn): los otros estilos siguen igual. */
-  function cvPieHtml(freshIds) {
-    var list = achList(), vit = "";
+  /* ===== PIE DEL MAPA v3 (2026-11-30) ======================================
+     Josue sobre el pie anterior (tres cajas planas, luego vitrina de tierra y
+     pergamino colgado): «se ve horrible… no tiene nada que ver con lo demás»
+     y «se sigue viendo mal». En la arena eligió «el A con injertos del C»:
+     sin cajas, objetos del mundo sobre el suelo. Debajo del Guardián el
+     sendero pasa junto a un árbol (o soporte) del mundo con las medallas
+     colgadas de hilos y junto a Vesper, sentado en un asiento del mundo, que
+     dice con su letra lo que falta para el próximo logro (la moneda va al
+     lado, como sello) y su consejo. Acaba en un cruce: un poste con una
+     tabla de oro (examen de nivel gratis con profesor: la acción) y una de
+     madera (exámenes de la app, A1 a C2). Los objetos de cada mundo salen
+     de VESPER_MAPIL.camino(lv).pie. Sólo en Ilustrado (camOn). Si el
+     Guardián es la parada de hoy, Vesper ya está sentado junto a él: aquí
+     no se repite (quedan su asiento y su letra). paintCamino lleva el
+     sendero hasta el pie del poste y lo abre en dos. */
+  var PIE_UNIDAD = { xp: ["XP", "XP"], lessons: ["lección", "lecciones"], streak: ["día de racha", "días de racha"],
+    perfect: ["lección perfecta", "lecciones perfectas"], combo: ["acierto seguido", "aciertos seguidos"],
+    goal: ["meta", "metas"], days: ["día", "días"], forja: ["ronda", "rondas"],
+    master: ["maestría", "maestrías"], exam: ["examen", "exámenes"], shield: ["escudo", "escudos"] };
+  function pieFalta(a) {
+    var n = Math.max(0, a.goal - a.cur), u = PIE_UNIDAD[String(a.id).split("-")[0]];
+    if (!u || !n) return 'Ya casi es tuya: <b>' + esc(a.name) + '</b>';
+    return 'Te falta' + (n === 1 ? '' : 'n') + ' <b>' + n.toLocaleString("es-MX") + '&nbsp;' + u[n === 1 ? 0 : 1] + '</b> para tu ' + esc(a.name);
+  }
+  function cvPieHtml(freshIds, lv, jefeAqui) {
+    var C = VESPER_MAPIL.camino(lv), PZ = C.pie, list = achList(), arbol = "", dice = "";
+    var nx = list.length ? achNext(list) : null;
     if (list.length) {
       var fresh = {}; (freshIds || []).forEach(function (x) { fresh[x] = 1; });
       var c = achCounts(list);
       var ganadas = list.filter(function (a) { return a.unlocked; }).map(function (a, i) { return { a: a, i: i }; })
         .sort(function (x, y) { return (x.a.date === y.a.date) ? y.i - x.i : (x.a.date < y.a.date ? 1 : -1); })
         .map(function (o) { return o.a; });
-      var vienen = list.filter(function (a) { return !a.unlocked && !a.secret && !a.dynamic; })
+      var vienen = list.filter(function (a) { return !a.unlocked && !a.secret && !a.dynamic && a !== nx; })
         .sort(function (x, y) { var rx = x.goal ? x.cur / x.goal : 0, ry = y.goal ? y.cur / y.goal : 0; return (ry - rx) || (x.goal - y.goal); });
-      var nx = achNext(list), prox = "";
-      /* el próximo ya tiene su renglón: en el estante no se repite */
-      var estante = ganadas.slice(0, 4).concat(vienen.filter(function (a) { return a !== nx; })).slice(0, 4);
-      if (nx) {
-        prox = '<button type="button" class="cv-vitrina__prox t-' + nx.tier + '" data-ach="' + esc(nx.id) + '">'
-          + '<span class="cv-vitrina__pk">Próximo</span><b>' + esc(nx.name) + '</b>'
-          + '<span class="cv-vitrina__pc">' + nx.cur + '/' + nx.goal + '</span>'
-          + '<span class="cv-vitrina__pb" aria-hidden="true"><i style="width:' + Math.round(100 * nx.cur / Math.max(1, nx.goal)) + '%"></i></span></button>';
-      }
-      vit = '<section class="cv-vitrina" aria-labelledby="cvVitT">'
-        + '<a class="cv-vitrina__cab" href="?id=logros"><span class="cv-vitrina__t" id="cvVitT">Tus medallas</span>'
-        + '<span class="cv-vitrina__n" aria-label="' + c.earned + ' de ' + c.total + ' ganadas">' + c.earned + '<small>/' + c.total + '</small></span></a>'
-        + '<div class="cv-vitrina__fila">' + estante.map(function (a) { return medalHtml(a, fresh[a.id] ? ' is-new' : ''); }).join("") + '</div>'
-        + prox
-        + '<a class="cv-vitrina__todo" href="?id=logros">Ver los ' + c.total + ' logros</a></section>';
+      /* cuelgan las ganadas más nuevas y las que vienen; la próxima es el sello de Vesper */
+      var cuelgan = ganadas.slice(0, 4).concat(vienen).slice(0, 4);
+      /* cuelgan en dos alturas alternas (como un candil): así caben cuatro
+         monedas de 46 px aun bajo una copa angosta, sin encimarse */
+      var HILO = [10, 58, 14, 62], A = PZ.arbol, nuevo = 0;
+      var paso = Math.min(200, Math.max(150, A[3] * A[1] / A[2] * .9)) / 3;
+      var monedas = cuelgan.map(function (a, i) {
+        var label = achName(a) + ". " + (a.unlocked ? "Ganado" : "Por ganar") + ". " + TIER_NAME[a.tier] + "." + (!a.unlocked && a.goal > 1 ? " " + a.cur + " de " + a.goal + "." : "");
+        return '<button type="button" class="cv-moneda t-' + a.tier + (a.unlocked ? ' on' : '') + '" data-ach="' + esc(a.id) + '" aria-label="' + esc(label) + '"'
+          + ' style="--dx:' + Math.round((i - 1.5) * paso) + 'px;--hilo:' + HILO[i] + 'px;--d:' + (-1.3 * i).toFixed(1) + 's">' + achDisc(a)
+          + (fresh[a.id] && !nuevo++ ? '<span class="cv-pega" aria-hidden="true">Nuevo</span>' : '') + '</button>';   /* una sola pegatina: la más nueva */
+      }).join("");
+      arbol = '<section class="cv-arbol" aria-labelledby="cvArbT">'
+        + '<div class="cv-arbol__dib" style="--ah:' + A[3] + 'px;--yf:' + A[4] + '">'
+        + '<img src="' + C.dir + A[0] + '.webp" width="' + A[1] + '" height="' + A[2] + '" alt="" loading="lazy" decoding="async">' + monedas + '</div>'
+        + '<h2 class="cv-arbol__t" id="cvArbT">Tus medallas <span class="cv-cuenta" aria-label="' + c.earned + ' de ' + c.total + ' ganadas">' + c.earned + '<small>/' + c.total + '</small></span></h2>'
+        + '<a class="cv-arbol__ver" href="?id=logros">Ver los ' + c.total + ' logros</a></section>';
     }
-    var letrero = '<section class="cv-letrero" aria-label="Examen de nivel">'
-      + '<button class="cv-letrero__go" type="button" data-cta-src="leccion-hub">'
-      + '<span class="cv-letrero__ic">' + CTA_ICON + '</span>'
-      + '<span class="cv-letrero__tx"><b>Examen de nivel gratis</b><span>Un profesor te arma un plan para hablar.</span></span>'
-      + '<span class="cv-letrero__fl" aria-hidden="true">&rarr;</span></button>'
-      + '<button class="cv-letrero__alt" type="button" id="examGo">O ponte a prueba aquí, de A1 a C2</button></section>';
-    return '<div class="cv-pie2"><span class="cv-pie2__senda" aria-hidden="true"></span>' + vit + letrero + '</div>';
+    var B = PZ.banca, pj = currentLook(), sit = SIT_ART[pj.pelaje] || SIT_ART.classic;
+    var gato = jefeAqui ? '' : '<span class="cv-banca__gato" aria-hidden="true" style="left:' + (B[5] * 100) + '%;bottom:' + (B[4] * 100) + '%;'
+      + 'background-image:url(\'assets/images/mascot/walk/' + pj.pelaje + '_sit.webp\');aspect-ratio:' + sit[0] + '/112;animation-duration:' + sit[1] + 's"></span>';
+    var sello = nx ? '<button type="button" class="cv-sello2 t-' + nx.tier + '" data-ach="' + esc(nx.id) + '" aria-label="' + esc("Próximo logro: " + nx.name + ", " + nx.cur + " de " + nx.goal + ".") + '">' + achDisc(nx) + '</button>' : '';
+    if (nx) dice += '<p class="cv-dice">' + pieFalta(nx) + '</p>';
+    dice += '<p class="cv-dice cv-dice--consejo">¿Mi consejo? Que un profesor te arme un plan.'
+      + '<svg class="cv-dice__pluma" viewBox="0 0 60 44" aria-hidden="true" focusable="false"><path d="M6 4c6 16 18 26 40 30"/><path d="M37 25l10 9-12 3"/></svg></p>';
+    var vesper = '<div class="cv-vesper' + (jefeAqui ? ' sin-gato' : '') + '">'
+      + '<span class="cv-banca" aria-hidden="true" style="width:' + Math.round(B[3] * B[1] / B[2]) + 'px;height:' + B[3] + 'px">'
+      + '<img src="' + C.dir + B[0] + '.webp" width="' + B[1] + '" height="' + B[2] + '" alt="" loading="lazy" decoding="async">' + gato + '</span>'
+      + sello + '<div class="cv-vesper__dice">' + dice + '</div></div>';
+    var cruce = '<section class="cv-cruce" aria-label="Examen de nivel"><span class="cv-poste" id="cvPoste" aria-hidden="true"></span>'
+      + '<button class="cv-tabla cv-tabla--oro" type="button" data-cta-src="leccion-hub"><span class="cv-tabla__cara"><b>Examen de nivel gratis</b><span>Un profesor te arma un plan</span></span></button>'
+      + '<button class="cv-tabla cv-tabla--madera" type="button" id="examGo"><span class="cv-tabla__cara"><b>Exámenes de la app</b><span>Ponte a prueba, de A1 a C2</span></span></button></section>';
+    return '<div class="cv-pie3" id="cvPie">' + arbol + vesper + cruce + '</div>';
   }
 
   /* Ficha de un logro (diálogo modal ligero). */
@@ -4176,6 +4201,20 @@
       pts.push([Math.round(r.left - o.left + r.width / 2), Math.round(r.top - o.top + r.height * (aq && !ns[i].classList.contains("cv-jefe") ? .93 : (hit ? .86 : .5)))]);
       if (aq) corte = pts.length;
     }
+    /* PIE DEL MAPA v3: del Guardián el sendero baja por el hueco junto al
+       árbol de medallas, pasa por el asiento de Vesper y llega al pie del
+       poste, donde se abre en dos ramas que salen del mapa */
+    var nCamino = pts.length, ramas = [], pie = byId("cvPie"), poste = byId("cvPoste");
+    if (pie && poste && poste.offsetWidth) {
+      var ult = pts[pts.length - 1], arb = pie.querySelector(".cv-arbol"), ves = pie.querySelector(".cv-vesper");
+      var lado = Math.max(34, Math.round(((arb || ves) ? (arb || ves).getBoundingClientRect().left - o.left : o.width * .5) / 2));
+      pts.push([ult[0], Math.round(o.height)]);
+      if (arb) { var ra = arb.getBoundingClientRect(); pts.push([lado, Math.round(ra.top - o.top + ra.height * .45)]); }
+      if (ves) { var rv = ves.getBoundingClientRect(); pts.push([lado, Math.round(rv.top - o.top + rv.height * .5)]); }
+      var rp = poste.getBoundingClientRect(), pb = [Math.round(rp.left - o.left + rp.width / 2), Math.round(rp.bottom - o.top - 6)];
+      pts.push(pb);
+      ramas = [[pb, [Math.round(o.width * .04), pb[1] + 104]], [pb, [Math.round(o.width * .96), pb[1] + 104]]];
+    }
     function traza(p) {
       var d = "M" + p[0][0] + " " + p[0][1];
       for (var j = 1; j < p.length; j++) { var a = p[j - 1], b = p[j], m = (a[1] + b[1]) / 2; d += " C" + a[0] + " " + Math.round(m + 6) + " " + b[0] + " " + Math.round(m - 6) + " " + b[0] + " " + b[1]; }
@@ -4183,11 +4222,13 @@
     }
     function circ(x, y, rr) { x = +x.toFixed(1); y = +y.toFixed(1); rr = +rr.toFixed(1); return "M" + (x - rr) + " " + y + "a" + rr + " " + rr + " 0 1 0 " + (2 * rr) + " 0a" + rr + " " + rr + " 0 1 0 " + (-2 * rr) + " 0z"; }
     var svg = byId("cvRastro"); if (!svg || pts.length < 2) return;
-    var NS = "http://www.w3.org/2000/svg", geo = document.createElementNS(NS, "path");
-    geo.setAttribute("d", traza(pts));
-    svg.appendChild(geo);
-    var Lg = geo.getTotalLength(), A = "", B = "", Cc = "", Pp = "", sem = 20261130, t;
+    var NS = "http://www.w3.org/2000/svg", A = "", B = "", Cc = "", Pp = "", sem = 20261130, t;
     function rnd() { sem = (sem * 16807) % 2147483647; return sem / 2147483647; }
+    [pts].concat(ramas).forEach(function (tramo) {
+    var geo = document.createElementNS(NS, "path");
+    geo.setAttribute("d", traza(tramo));
+    svg.appendChild(geo);
+    var Lg = geo.getTotalLength();
     for (t = 0; t <= Lg; t += 5) {
       var q = geo.getPointAtLength(t), rr = 11 + 2.8 * Math.sin(t / 43) + 1.9 * Math.sin(t / 17 + 2);
       A += circ(q.x, q.y + 2, rr + 5); B += circ(q.x, q.y, rr); Cc += circ(q.x + 2.5, q.y - 1.5, rr * .42);
@@ -4197,8 +4238,9 @@
       }
     }
     svg.removeChild(geo);
-    /* la región de los filtros cubre todo el sendero, por largo que sea */
-    var Hh = Math.max(3600, Math.round(o.height + 1200));
+    });
+    /* la región de los filtros cubre todo el sendero, por largo que sea (pie incluido) */
+    var Hh = Math.max(3600, Math.round(cv.getBoundingClientRect().bottom - o.top + 1200));
     each("#cvRastro filter", function (fl) { fl.setAttribute("height", Hh); });
     svg.querySelector(".cv-rastro__sombra").setAttribute("d", A);
     svg.querySelector(".cv-rastro__tierra").setAttribute("d", B);
@@ -4220,7 +4262,7 @@
     svg.querySelector(".cv-rastro__huellas").innerHTML = out;
     /* MAPA CLARO: lo que falta por andar, en penumbra (lo andado queda claro y con huellas) */
     var falta = svg.querySelector(".cv-rastro__falta");
-    if (falta) falta.setAttribute("d", corte < pts.length ? traza(pts.slice(corte - 1)) : "");
+    if (falta) falta.setAttribute("d", corte < nCamino ? traza(pts.slice(corte - 1, nCamino)) : "");
     /* decorado suelto en los márgenes: sólo escritorio (en el celular estorbaría a los rótulos) */
     var sl = byId("cvSueltos");
     if (sl) {
@@ -4228,7 +4270,7 @@
       if (ancho) {
         var cb = cv.getBoundingClientRect(), top0 = o.top - cb.top, n = Math.max(4, Math.floor(o.height / 150));
         /* ni la luz, ni el hito, ni las pegatinas de las casitas: una casa suelta en el margen parecía otra casita que no abre nada */
-        var casaArt = C.casas ? [C.casas.vocab[0], C.casas.forja[0]] : [];
+        var casaArt = (C.casas ? [C.casas.vocab[0], C.casas.forja[0]] : []).concat(C.pie ? [C.pie.arbol[0], C.pie.banca[0]] : []);   /* ni el árbol de medallas ni el asiento de Vesper */
         var ext = C.ext.filter(function (e) { return e[0] !== C.luz[0] && e[0] !== C.hito[0] && casaArt.indexOf(e[0]) < 0; });
         for (i = 0; ext.length && i < n; i++) {
           var p = ext[i % ext.length], H = Math.round(p[3] * 1.25), side = i % 2;
@@ -4526,7 +4568,7 @@
     var cam = camOn();
     if (cam) {
       /* CAMINO VIVO: el mundo es la pantalla; debajo del Guardián, el pie del
-         mapa (vitrina de medallas y letrero del examen: cvPieHtml) */
+         mapa (árbol de medallas, Vesper y el poste del examen: cvPieHtml) */
       _cvLevel = selLevel; _hubLevel = selLevel;
       var cvb = caminoHtml(selLevel, built, st, srsDue);
       AVATAR_LESSON = cvb.aqui;
@@ -4535,7 +4577,7 @@
         + '<div id="searchResults" class="search-results" aria-live="polite" hidden></div></div>';
       /* PIE DEL MAPA: dentro de la sección, para que el suelo del mundo siga debajo */
       var cvHtml = cvb.html.replace('%%BUSCAR%%', buscar);
-      cvHtml = cvHtml.slice(0, cvHtml.lastIndexOf('</section>')) + cvPieHtml(freshAch) + '</section>';
+      cvHtml = cvHtml.slice(0, cvHtml.lastIndexOf('</section>')) + cvPieHtml(freshAch, selLevel, cvb.aqui === "boss:" + selLevel) + '</section>';
       show('<div class="wrap wrap--cv">'
         + cvHtml
         + cvSheetsHtml(selLevel, built, st)
@@ -4558,7 +4600,7 @@
       + '<div class="hub-toast" id="toast"></div>');
 
     bindCta();
-    bindAchMedals(document.querySelector(".logros, .cv-vitrina"));
+    bindAchMedals(document.querySelector(".logros, .cv-pie3"));
     if (freshAch.length) {
       sfx("achievement");
       /* ceremonia de medalla (antes era sólo un toast de texto). Si en esta
