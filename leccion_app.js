@@ -3548,6 +3548,51 @@
       + '</section>';
   }
 
+  /* ===== PIE DEL MAPA (2026-11-30) =========================================
+     Josue, al ver el final del camino vivo: «esta parte se ve horrible…, no
+     tiene nada que ver con lo demás». Eran tres tarjetas planas iguales sobre
+     fondo liso (Logros, Examen de nivel y el anuncio del examen gratis) y el
+     examen salía dos veces. Ahora el pie es parte del mundo: el suelo sigue
+     debajo del Guardián, la senda baja hasta una vitrina de medallas (las
+     monedas pintadas, cuatro en su estante: las ganadas y las que vienen) y
+     termina en un letrero de pergamino con UN examen: el gratis con profesor
+     es la acción; los exámenes por nivel de la app quedan como renglón del
+     mismo letrero. Sólo en Ilustrado (camOn): los otros estilos siguen igual. */
+  function cvPieHtml(freshIds) {
+    var list = achList(), vit = "";
+    if (list.length) {
+      var fresh = {}; (freshIds || []).forEach(function (x) { fresh[x] = 1; });
+      var c = achCounts(list);
+      var ganadas = list.filter(function (a) { return a.unlocked; }).map(function (a, i) { return { a: a, i: i }; })
+        .sort(function (x, y) { return (x.a.date === y.a.date) ? y.i - x.i : (x.a.date < y.a.date ? 1 : -1); })
+        .map(function (o) { return o.a; });
+      var vienen = list.filter(function (a) { return !a.unlocked && !a.secret && !a.dynamic; })
+        .sort(function (x, y) { var rx = x.goal ? x.cur / x.goal : 0, ry = y.goal ? y.cur / y.goal : 0; return (ry - rx) || (x.goal - y.goal); });
+      var nx = achNext(list), prox = "";
+      /* el próximo ya tiene su renglón: en el estante no se repite */
+      var estante = ganadas.slice(0, 4).concat(vienen.filter(function (a) { return a !== nx; })).slice(0, 4);
+      if (nx) {
+        prox = '<button type="button" class="cv-vitrina__prox t-' + nx.tier + '" data-ach="' + esc(nx.id) + '">'
+          + '<span class="cv-vitrina__pk">Próximo</span><b>' + esc(nx.name) + '</b>'
+          + '<span class="cv-vitrina__pc">' + nx.cur + '/' + nx.goal + '</span>'
+          + '<span class="cv-vitrina__pb" aria-hidden="true"><i style="width:' + Math.round(100 * nx.cur / Math.max(1, nx.goal)) + '%"></i></span></button>';
+      }
+      vit = '<section class="cv-vitrina" aria-labelledby="cvVitT">'
+        + '<a class="cv-vitrina__cab" href="?id=logros"><span class="cv-vitrina__t" id="cvVitT">Tus medallas</span>'
+        + '<span class="cv-vitrina__n" aria-label="' + c.earned + ' de ' + c.total + ' ganadas">' + c.earned + '<small>/' + c.total + '</small></span></a>'
+        + '<div class="cv-vitrina__fila">' + estante.map(function (a) { return medalHtml(a, fresh[a.id] ? ' is-new' : ''); }).join("") + '</div>'
+        + prox
+        + '<a class="cv-vitrina__todo" href="?id=logros">Ver los ' + c.total + ' logros</a></section>';
+    }
+    var letrero = '<section class="cv-letrero" aria-label="Examen de nivel">'
+      + '<button class="cv-letrero__go" type="button" data-cta-src="leccion-hub">'
+      + '<span class="cv-letrero__ic">' + CTA_ICON + '</span>'
+      + '<span class="cv-letrero__tx"><b>Examen de nivel gratis</b><span>Un profesor te arma un plan para hablar.</span></span>'
+      + '<span class="cv-letrero__fl" aria-hidden="true">&rarr;</span></button>'
+      + '<button class="cv-letrero__alt" type="button" id="examGo">O ponte a prueba aquí, de A1 a C2</button></section>';
+    return '<div class="cv-pie2"><span class="cv-pie2__senda" aria-hidden="true"></span>' + vit + letrero + '</div>';
+  }
+
   /* Ficha de un logro (diálogo modal ligero). */
   function openAchSheet(achId, trigger) {
     var a = null;
@@ -4480,17 +4525,19 @@
        y el vocabulario asoman como pestañas en los huecos del sendero. */
     var cam = camOn();
     if (cam) {
-      /* CAMINO VIVO: el mundo es la pantalla; lo de abajo (vitrina, examen de
-         nivel, examen de ubicación) sigue igual debajo del sendero */
+      /* CAMINO VIVO: el mundo es la pantalla; debajo del Guardián, el pie del
+         mapa (vitrina de medallas y letrero del examen: cvPieHtml) */
       _cvLevel = selLevel; _hubLevel = selLevel;
       var cvb = caminoHtml(selLevel, built, st, srsDue);
       AVATAR_LESSON = cvb.aqui;
       var buscar = '<div class="cv-buscar">'
         + searchUI.replace('<div class="hub-search" id="hubSearch" hidden>', '<div class="hub-search" id="hubSearch" hidden><div class="cv-buscar__cab"><b>Buscar lecciones</b><button class="cv-hoja__x" type="button" id="cvSearchX" aria-label="Cerrar la búsqueda">' + CV_ICN.x + '</button></div>')
         + '<div id="searchResults" class="search-results" aria-live="polite" hidden></div></div>';
+      /* PIE DEL MAPA: dentro de la sección, para que el suelo del mundo siga debajo */
+      var cvHtml = cvb.html.replace('%%BUSCAR%%', buscar);
+      cvHtml = cvHtml.slice(0, cvHtml.lastIndexOf('</section>')) + cvPieHtml(freshAch) + '</section>';
       show('<div class="wrap wrap--cv">'
-        + cvb.html.replace('%%BUSCAR%%', buscar)
-        + '<div class="cv-pie">' + trophyHtml + examBanner + placementCard("leccion-hub") + '</div>'
+        + cvHtml
         + cvSheetsHtml(selLevel, built, st)
         + '<div class="hub-toast" id="toast"></div></div>');
     } else
@@ -4511,7 +4558,7 @@
       + '<div class="hub-toast" id="toast"></div>');
 
     bindCta();
-    bindAchMedals(document.querySelector(".logros"));
+    bindAchMedals(document.querySelector(".logros, .cv-vitrina"));
     if (freshAch.length) {
       sfx("achievement");
       /* ceremonia de medalla (antes era sólo un toast de texto). Si en esta
