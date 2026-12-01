@@ -16,7 +16,10 @@
 <link rel="apple-touch-icon" href="assets/images/apple_touch_icon.png?v=3">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Pixelify+Sans:wght@500;600;700&family=Fredoka:wght@500;600;700&family=Inria+Serif:ital,wght@0,400;0,700;1,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!-- Fuentes sin bloquear el primer pintado (display=swap ya mostraba la letra de
+     respaldo mientras llegan): la hoja de Google se aplica al cargar. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Pixelify+Sans:wght@500;600;700&family=Fredoka:wght@500;600;700&family=Inria+Serif:ital,wght@0,400;0,700;1,700&family=Inter:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Pixelify+Sans:wght@500;600;700&family=Fredoka:wght@500;600;700&family=Inria+Serif:ital,wght@0,400;0,700;1,700&family=Inter:wght@400;500;600;700&display=swap"></noscript>
 <link rel="stylesheet" href="assets/css/vesper_tokens.css">
 <script src="vesper_cuenta.js"></script>
 <script defer src="vesper_turnstile.js"></script>
@@ -44,22 +47,41 @@
   Instalar app
 </button>
 
-<script defer src="vesper_lessons.js"></script>
-<script defer src="vesper_activities.js"></script>
-<script defer src="vesper_content_pack.js"></script>
-<script defer src="vesper_expansion.js"></script>
-<script defer src="vesper_expansion2.js"></script>
-<script defer src="vesper_expansion3.js"></script>
-<script defer src="vesper_toefl_pack.js"></script>
-<script defer src="vesper_levels_pack.js"></script>
-<script defer src="vesper_themes_pack.js"></script>
-<script defer src="vesper_themes_pack2.js"></script>
-<script defer src="vesper_themes_pack3.js"></script>
-<script defer src="vesper_advanced_pack.js"></script>
-<script defer src="vesper_expansion4_a.js"></script>
-<script defer src="vesper_expansion4_b.js"></script>
-<script defer src="vesper_expansion4_c2.js"></script>
-<script defer src="vesper_expansion4_c1.js"></script>
+<!-- Bancos de lecciones (~1 MB). El hub ya no los espera: se pinta con
+     vesper_lessons_index.js (tools/build_lessons_index.mjs) y leccion_app.js
+     los pide con need("content") en reposo, o antes de abrir una lección.
+     Al abrir una lección (?id=) se precargan desde aquí para no perder tiempo.
+     vesper_lessons.js va AL FINAL a propósito: es el único que reasigna
+     window.VESPER_LESSONS, y así la fusión ocurre justo después de él. -->
+<script>
+window.VESPER_PACKS = ["vesper_activities.js", "vesper_content_pack.js", "vesper_expansion.js",
+  "vesper_expansion2.js", "vesper_expansion3.js", "vesper_toefl_pack.js", "vesper_levels_pack.js",
+  "vesper_themes_pack.js", "vesper_themes_pack2.js", "vesper_themes_pack3.js",
+  "vesper_advanced_pack.js", "vesper_expansion4_a.js", "vesper_expansion4_b.js",
+  "vesper_expansion4_c2.js", "vesper_expansion4_c1.js", "vesper_lessons.js"];
+(function () {
+  if (/[?&]id=/.test(location.search)) VESPER_PACKS.forEach(function (s) {
+    var l = document.createElement("link"); l.rel = "preload"; l.as = "script"; l.href = s;
+    document.head.appendChild(l);
+  });
+  /* Tras publicar, el service worker (o la caché HTTP) puede servir UNA vez el
+     leccion_app.js viejo con este HTML nuevo; el viejo esperaba los bancos aquí
+     y pintaría "Sin lecciones". Si pasa: se borra esa copia de las cachés del SW,
+     se pide la nueva a la red y se recarga una vez. */
+  document.addEventListener("DOMContentLoaded", function () {
+    if (window.__leccionIdx) return;
+    var k = "vesper_leccion_idx_reload";
+    try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, "1"); } catch (e) { return; }
+    var url = new URL("leccion_app.js", location.href).href;
+    var limpia = window.caches ? caches.keys().then(function (ks) {
+      return Promise.all(ks.map(function (n) { return caches.open(n).then(function (c) { return c.delete(url); }); }));
+    }).catch(function () {}) : Promise.resolve();
+    limpia.then(function () { return fetch(url, { cache: "reload" }); })
+      .then(function () { location.reload(); }, function () { location.reload(); });
+  });
+})();
+</script>
+<script defer src="vesper_lessons_index.js"></script>
 <script defer src="vesper_mascot.js"></script>
 <script defer src="vesper_theme.js"></script>
 <script defer src="vesper_adaptive.js"></script>
@@ -67,7 +89,6 @@
 <script defer src="vesper_progress.js"></script>
 <script defer src="vesper_cosmetics.js"></script>
 <script defer src="vesper_path.js"></script>
-<script defer src="vesper_map_pixel.js"></script>
 <script defer src="vesper_map_illus.js"></script>
 <script defer src="vesper_srs.js"></script>
 <script defer src="vesper_economy.js"></script>

@@ -13,7 +13,11 @@ const all = [...html.matchAll(/<script[^>]+src="([^"?#]+\.js)/g)].map(m => m[1])
 // Cargar en un contexto sin DOM los scripts que leccion.html incluye antes de
 // leccion_app.js. Los de datos corren sin problema; los de UI que fallan se
 // ignoran, salvo que sean uno de los packs que leccion_app.js fusiona.
-const before = all.slice(0, Math.max(0, all.indexOf("leccion_app.js")));
+// Los bancos ya no van como <script>: leccion.html los lista en window.VESPER_PACKS
+// y leccion_app.js los pide con need("content"). Se cargan igual, al final.
+const { packList } = await import("./build_lessons_index.mjs");
+const packs = packList(ROOT);
+const before = all.slice(0, Math.max(0, all.indexOf("leccion_app.js"))).filter(f => !packs.includes(f)).concat(packs);
 const ctx = vm.createContext({ console });
 ctx.window = ctx; ctx.self = ctx;
 const loaded = [], skipped = [];
@@ -118,5 +122,11 @@ console.log("Ejercicios por tipo: " + Object.entries(types).map(([t, n]) => `${t
 warns.slice(0, 30).forEach(w => console.log("⚠ " + w));
 if (warns.length > 30) console.log(`⚠ … y ${warns.length - 30} avisos más`);
 errors.forEach(e => console.log("✗ " + e));
+// El índice ligero del hub (vesper_lessons_index.js) debe salir de estos bancos.
+try {
+  const { buildIndex, OUT } = await import("./build_lessons_index.mjs");
+  const cur = existsSync(join(ROOT, OUT)) ? readFileSync(join(ROOT, OUT), "utf8").replace(/\r\n/g, "\n") : "";
+  if (cur !== buildIndex(ROOT)) errors.push(`${OUT} está viejo: corre  node tools/build_lessons_index.mjs`);
+} catch (e) { errors.push(`índice del hub: ${e.message}`); }
 console.log(errors.length ? `\n${errors.length} errores` : "\n✓ sin errores");
 process.exit(errors.length ? 1 : 0);

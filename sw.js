@@ -14,7 +14,7 @@
    ============================================================ */
 "use strict";
 
-var CACHE_VERSION = "vesper-v116-64e54aa5";
+var CACHE_VERSION = "vesper-v117-b74201d7";
 var CORE = [
   /* Comunes. El Vesper Engine (herramienta del profesor) ni se precarga ni
      se guarda al abrirlo (2026-11-30): las páginas y datos restringidos
@@ -32,6 +32,7 @@ var CORE = [
   "chat.html",
   "configuracion.html",
   "perfil.html",
+  "vesper_lessons_index.js",   /* el hub se pinta con este; los bancos llegan después */
   "vesper_lessons.js",
   "vesper_activities.js",
   "vesper_content_pack.js",
