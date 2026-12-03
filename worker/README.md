@@ -364,6 +364,10 @@ Durable Object falla, 503 y no se hace nada.
 | `FORMSUBMIT_ENDPOINT` | **secreto** | — (**obligatorio para el correo**) | `https://formsubmit.co/ajax/<alias secreto>`. Sin él, `/mail/contact` contesta 503 `mail_unconfigured`. `wrangler secret put FORMSUBMIT_ENDPOINT` |
 | `TURNSTILE_SECRET` | secreto | — | Activa Turnstile en chat, entrevista, `/exam/start`, `/exam/course/start`, `/lead/placement`, `/report/ai` y `/mail/contact`. Sin él, `verifyTurnstile()` deja pasar (nada se rompe antes de configurarlo). La site key pública va en `../vesper_turnstile.js`. |
 | `EXAM_REQUIRE_OWNER` | variable | `"0"` | `"1"` = `/exam/answer` y `/exam/finish` exigen el idToken del dueño de un intento abierto con sesión (401 `auth` sin token). Encenderla en el paso 3 del orden de despliegue. |
+| `MAIL_PROVIDER` | variable | — | `"resend"` o `"brevo"`: `/mail/contact` envía por su API en vez de FormSubmit. Sin él, sigue FormSubmit. |
+| `MAIL_API_KEY` | **secreto** | — | API key privada del proveedor. `wrangler secret put MAIL_API_KEY` |
+| `MAIL_FROM` | variable | — | Remitente de un dominio verificado, p. ej. `Vesper Academy <contacto@vesperacademy.com>`. |
+| `MAIL_TO` | variable | `contacto@vesperacademy.com` | Destino del aviso a la academia. |
 | `MAIL_ORAL_AUTORESPONSE` | variable | `"1"` | `"0"` apaga la copia al alumno en `oral_interview`. |
 | `LEAGUE_FIRST_WEEK` | variable | `"2026-W28"` | Primera semana con liga en la nube: `/account/delete` borra desde ahí (la más vieja en el respaldo de Firestore del 2026-11-30). |
 | `LEAGUE_TZ_OFFSET_MIN` | variable | `"-360"` | Zona de la liga en minutos (CDMX). |
@@ -372,9 +376,29 @@ Durable Object falla, 503 y no se hace nada.
 `RL_*` nuevos (por defecto; `0` desactiva ese límite):
 
 - Liga: `RL_LEAGUE_BOARD_PER_MIN` 30 / `_PER_DAY` 1500 por IP,
-  `RL_LEAGUE_BOARD_UID_PER_MIN` 20 / `_UID_PER_DAY` 800;
+  `RL_LEAGUE_BOARD_UID_PER_MIN` 20 / `_UID_PER_DAY` 120;
   `RL_LEAGUE_XP_PER_MIN` 40 / `_PER_DAY` 3000 por IP,
-  `RL_LEAGUE_XP_UID_PER_MIN` 4 / `_UID_PER_DAY` 600.
+  `RL_LEAGUE_XP_UID_PER_MIN` 4 / `_UID_PER_DAY` 100;
+  topes globales (todas las cuentas juntas) `RL_LEAGUE_BOARD_GLOBAL_PER_DAY`
+  1000 y `RL_LEAGUE_XP_GLOBAL_PER_DAY` 3000. Se cuentan después de los de IP
+  y cuenta. Costo sin caché: tablero ≈ 17 lecturas (league_place + runQuery de
+  la sala), xp = 2 lecturas + 1 escritura; peor caso ≈ 23 K lecturas y 3 K
+  escrituras al día, menos de la mitad de la cuota de Firestore (~50 K
+  lecturas/día para todo el proyecto).
+  **Riesgo aceptado:** con ~9 cuentas (tablero: 9 × 120 ≥ 1000) o ~30
+  (xp: 30 × 100 = 3000) un atacante agota el tope global del día y la liga cae
+  a modo simulado para todos hasta la medianoche UTC. Se acepta porque protege
+  la cuota de Firestore de todo el sitio (libros, exámenes, cuentas). Mejora
+  futura: un contador global aparte para inscritos y otro para gratuitas.
+- `LEAGUE_ROOM_FILL` (variable, `"20"`): lugares por sala nueva de Bronce.
+  Una cuenta sin `league_place/{uid}` se coloca en su primer XP:
+  `league_rooms/bronce = { c, ts }` es un contador atómico (commit con
+  `increment`); el lugar c va a `bronce-(100 + floor((c-1)/FILL))`, de
+  bronce-100 a bronce-999 y vuelta a 100 (league_admin.py numera desde
+  bronce-1 y el cierre del lunes vacía las salas 100+). Luego se escribe
+  `league_place/{uid} = { tier: 0, div, week, ts }` con `exists:false`. Si no
+  se puede colocar, `/league/xp` contesta 503 sin escribir el miembro y la app
+  lo reintenta con el siguiente XP. Abrir el tablero no coloca a nadie.
 - Borrar cuenta: `RL_ACCOUNT_DELETE_PER_MIN` 5 / `_PER_DAY` 20 por IP,
   `RL_ACCOUNT_DELETE_UID_PER_DAY` 10, `RL_ACCOUNT_DELETE_GLOBAL_PER_DAY` 300.
 - Vidas: `RL_ENTITLEMENTS_PER_MIN` 300 / `_PER_DAY` 5000 por IP (un salón

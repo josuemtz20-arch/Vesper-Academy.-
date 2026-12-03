@@ -33,6 +33,12 @@ enabled = true
 #                     usa TURNSTILE_SECRET)
 # Secreto OBLIGATORIO para /mail/contact (sin él contesta 503):
 #   FORMSUBMIT_ENDPOINT  https://formsubmit.co/ajax/<alias secreto>
+# Proveedor transaccional para /mail/contact (sustituye a FormSubmit; sin
+# MAIL_PROVIDER se sigue usando FORMSUBMIT_ENDPOINT):
+#   MAIL_PROVIDER  "resend" | "brevo"            (variable)
+#   MAIL_API_KEY   API key privada del proveedor (SECRETO: wrangler secret put)
+#   MAIL_FROM      remitente verificado, p. ej. Vesper Academy <contacto@vesperacademy.com>
+#   MAIL_TO        opcional; destino del aviso (por defecto contacto@vesperacademy.com)
 
 # ── Límite de uso: contador en Durable Object ──
 # Una instancia por IP (y una "global"). No hay que crear nada a mano: el

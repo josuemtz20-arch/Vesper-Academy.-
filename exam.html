@@ -665,6 +665,7 @@ footer img{height:30px;width:30px;object-fit:contain;vertical-align:middle;margi
       });
     }
     function showResults(out){
+      /* el Worker ya no manda desglose por sección (sería oráculo de la clave): solo la vista local lo trae */
       const perSection = {};
       (out.bySection || []).forEach(s => { perSection[s.section] = { c: s.correct, t: s.total }; });
       const correct = out.score;
@@ -699,8 +700,8 @@ footer img{height:30px;width:30px;object-fit:contain;vertical-align:middle;margi
       let bd = "";
       EX.sections.forEach((sec, si) => {
         if (sec.type === "open") { bd += `<div class="bd-item"><div class="bd-t">${sec.title}</div><div class="bd-s" style="font-size:.85rem;color:var(--muted)">Teacher-graded</div></div>`; return; }
-        const ps = perSection[si] || { c:0, t:(sec.questions||[]).length };
-        bd += `<div class="bd-item"><div class="bd-t">${sec.title}</div><div class="bd-s">${ps.c}/${ps.t}</div></div>`;
+        const ps = perSection[si];
+        bd += `<div class="bd-item"><div class="bd-t">${sec.title}</div><div class="bd-s">${ps ? ps.c + "/" + ps.t : (sec.questions||[]).length + " questions"}</div></div>`;
       });
       const next = NEXT_BOOK[examId];
       const nextBtn = next && pct >= 50

@@ -14,7 +14,7 @@
    ============================================================ */
 "use strict";
 
-var CACHE_VERSION = "vesper-v117-b74201d7";
+var CACHE_VERSION = "vesper-v117-ea22be4d";
 var CORE = [
   /* Comunes. El Vesper Engine (herramienta del profesor) ni se precarga ni
      se guarda al abrirlo (2026-11-30): las páginas y datos restringidos

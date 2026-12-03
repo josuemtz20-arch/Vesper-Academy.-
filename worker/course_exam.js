@@ -13,15 +13,14 @@
  *           clave en el Durable Object del intento y manda el examen SIN
  *           `answer`.
  *   POST /exam/course/finish {attemptId, answers, idToken, alias?}
- *        -> {score, total, percent, passed, threshold, level, bySection,
- *           saved}. Solo el dueño del intento. Califica, y escribe
+ *        -> {score, total, percent, passed, threshold, level, saved}. Solo el dueño del intento. Califica, y escribe
  *           exam_results (examType "exam", examId "exam:<id>", gradedBy
  *           "worker") con un nombre fijo por intento: repetir el finish no
  *           duplica la nota y reintenta si guardar falló.
  * No devuelve la respuesta correcta de cada pregunta, ni ✓/✗ por pregunta:
  * con eso, dos o tres intentos reconstruían la clave y circulaba en el
- * salón. Solo la nota y el desglose por sección (lo que ya mostraba la
- * pantalla de resultados).
+ * salón. Solo la nota global, como los exámenes de nivel: un desglose por
+ * sección por intento también servía de oráculo parcial de la clave.
  * `answers`: arreglo en el orden de las preguntas cerradas del examen
  * (secciones que no son "open"), con el índice elegido o null.
  * ============================================================ */
@@ -85,21 +84,16 @@ export function splitExam(EX) {
 /* Nota con la clave guardada. `answers` del cliente: índices o null. */
 export function gradeCourse(c, answers) {
   const arr = Array.isArray(answers) ? answers : [];
-  const per = {};
   let correct = 0;
   c.key.forEach((k, i) => {
-    const si = c.secOf[i];
-    per[si] = per[si] || { section: si, correct: 0, total: 0 };
-    per[si].total++;
     const a = arr[i];
-    if (Number.isInteger(a) && k >= 0 && a === k) { correct++; per[si].correct++; }
+    if (Number.isInteger(a) && k >= 0 && a === k) correct++;
   });
   const total = Math.max(1, c.key.length);
   const percent = Math.round(100 * correct / total);
   return {
     examType: "exam", examId: "exam:" + c.examId, level: c.level,
-    score: correct, total: total, percent: percent, threshold: c.pass, passed: percent >= c.pass,
-    bySection: Object.keys(per).map((k) => per[k]).sort((a, b) => a.section - b.section)
+    score: correct, total: total, percent: percent, threshold: c.pass, passed: percent >= c.pass
   };
 }
 

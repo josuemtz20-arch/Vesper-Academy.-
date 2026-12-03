@@ -9,8 +9,8 @@
      verifica su correo entra SOLA, sin aprobación, a las páginas de
      publicPages (app de lecciones, liga, perfil, tienda, onboarding,
      examen de nivel). Ver accessLevel():
-       "enrolled" -> en la allowlist de Firestore (students/ o
-                     teachers/) o admin: abre todo;
+       "enrolled" -> en la allowlist de Firestore (students/,
+                     teachers/ o roles/ admin|coordinator) o admin: abre todo;
        "free"     -> sesión con correo verificado, sin allowlist: en las
                      páginas de pago ve la pantalla «Tu cuenta es
                      gratuita… inscríbete» (showEnrollScreen);
@@ -30,10 +30,11 @@
    - Un doc con revoked: true (lo marca el Worker al eliminar la cuenta)
      cuenta como inexistente.
    - Las páginas de publicPages no requieren sesión.
-   - staffPages (access_admin.html) exigen admin o roles/{correo}.
+   - staffPages (access_admin.html, portal_escuela.html) exigen admin o
+     roles/{correo} con role admin|coordinator.
    - Áreas de profesor (portal_profesores.html, vesper_engine.html):
      además de lo anterior, VesperAuth.teacherAccess() exige el doc
-     teachers/{correo} o roles/{correo}. Ya NO hay contraseña de
+     teachers/{correo} o roles/{correo} admin|coordinator. Ya NO hay contraseña de
      profesor (se retiró el 2026-10-28: era un hash público
      comprobado en el navegador, sin valor de seguridad).
    - Todo esto es la PUERTA de la interfaz. La seguridad real son
@@ -73,7 +74,7 @@
       "entrevista.html"
     ],
     /* Solo admin o staff (roles/{correo}); ni alumnos ni profesores. */
-    staffPages: ["access_admin.html"],
+    staffPages: ["access_admin.html", "portal_escuela.html"],
     /* Worker de Cloudflare (chat, libros, exámenes, liga, cuenta, vidas). */
     workerUrl: "https://patient-feather-4364.josuemtz20.workers.dev",
     /* (2026-10-28) Aquí vivía `teachers`: una contraseña de profesor por
@@ -113,6 +114,13 @@
      alumno no lo ve. */
   var PERSONAL_KEYS = ["vesper_profile", "vesper_chat_history", "vesper_pro_code", "vesper_student_ok",
                        "vesper_exam_pending", "vesper_lead", "vesper_entitlements_ok"];
+  /* También se borran al salir, pero NO se pasan a vesper_cuenta.js (no son
+     progreso por cuenta): pizarrón del profesor (whiteboard/index.html:
+     dibujos y lista de alumnos del sorteo) y vesper_analytics.js (eventos,
+     id de visitante y origen ?src=). vesper_analytics_consent se queda:
+     «Rechazar se respeta para siempre en ese navegador». */
+  var DEVICE_KEYS = ["vesper_board_v2", "vesper_board_v2_nombres",
+                     "vesper_events", "vesper_vid", "vesper_cta_src"];
   /* sessionStorage de la sesión: admin (cosmético), filtro del portal,
      foto de la liga, chat y vidas ilimitadas (vesper_economy.js) */
   var SESSION_KEYS = ["vesper_chat_session", "vesper_is_admin", "vesper_prof_filter",
@@ -133,6 +141,9 @@
     for (i = 0; i < PERSONAL_KEYS.length; i++) {
       try { localStorage.removeItem(PERSONAL_KEYS[i]); } catch (e) {}
     }
+    for (i = 0; i < DEVICE_KEYS.length; i++) {
+      try { localStorage.removeItem(DEVICE_KEYS[i]); } catch (e) {}
+    }
     for (i = 0; i < SESSION_KEYS.length; i++) {
       try { sessionStorage.removeItem(SESSION_KEYS[i]); } catch (e) {}
       try { localStorage.removeItem(SESSION_KEYS[i]); } catch (e) {}   /* por si una versión vieja lo dejó aquí */
@@ -142,6 +153,7 @@
     try { if (window.VESPER_ECONOMY && VESPER_ECONOMY.forgetEntitlements) VESPER_ECONOMY.forgetEntitlements(); } catch (e) {}
     forgetIdentity();
     approvalInFlight = {};
+    ownDocMemo = {};
   }
 
   /* ── Equipo compartido (punto 12) ──
@@ -272,13 +284,17 @@
     } catch (e) {}
   }
 
-  /* Aprobado si su correo está en students/ o teachers/ de Firestore. */
+  /* Aprobado si su correo está en students/ o teachers/ de Firestore, o
+     tiene roles/{correo} admin|coordinator sin revocar (coordinadores y
+     segundos admins no tienen doc en teachers/). */
   function isApprovedRemote(user) {
     var email = String(user.email || "").trim().toLowerCase();
     return user.getIdToken().then(function (token) {
       return fsGetOwnDoc(token, "students", email).then(function (doc) {
         if (doc) { seedProfileFromStudentDoc(doc); return true; }
-        return fsDocExists(token, "teachers", email);
+        return ownDocCached(token, "teachers", email).then(function (t) {
+          return t || isStaffRole(token, email);
+        });
       });
     });
   }
@@ -347,7 +363,8 @@
 
   /* Nivel de acceso de una sesión (ver la cabecera):
        "none"     -> sin usuario o con el correo sin verificar;
-       "enrolled" -> admin, students/{correo} o teachers/{correo};
+       "enrolled" -> admin, students/{correo}, teachers/{correo} o
+                     roles/{correo} admin|coordinator;
        "free"     -> todo lo demás (cuenta gratuita).
      Sin red hacia Firestore, un inscrito puede salir "free": la puerta
      muestra entonces el error con «Reintentar» (ver lastApprovalError). Decide solo la PANTALLA. Libros, exámenes,
@@ -405,10 +422,11 @@
     location.replace(url);
   }
 
-  /* ¿El usuario con sesión es profesor o admin? El admin entra siempre; el
-     resto debe tener su doc en teachers/{correo en minúsculas} (misma
-     allowlist que ya gobierna manuales). Solo lectura; resuelve bool.
-     La usa el panel de calificaciones (portal_calificaciones.html). */
+  /* ¿El usuario con sesión es profesor, coordinador o admin? El admin entra
+     siempre; el resto debe tener su doc en teachers/{correo en minúsculas}
+     (misma allowlist que ya gobierna manuales) o roles/{correo} con role
+     admin|coordinator sin revocar. Solo lectura; resuelve bool.
+     La usan portal_calificaciones.html y portal_boleta.html. */
   function isTeacher(user) {
     if (!user) return Promise.resolve(false);
     var email = String(user.email || "").trim().toLowerCase();
@@ -416,7 +434,9 @@
       return Promise.resolve(true);
     }
     return user.getIdToken().then(function (token) {
-      return fsDocExists(token, "teachers", email);
+      return ownDocCached(token, "teachers", email).then(function (t) {
+        return t || isStaffRole(token, email);
+      });
     }).catch(function () { return false; });
   }
 
@@ -441,12 +461,35 @@
         throw new Error("HTTP " + r.status);
       });
   }
+  /* ownDocStatus con memoria en esta carga de página: la puerta, la barra,
+     isTeacher() y teacherAccess() preguntan por los mismos docs. Solo se
+     guarda la respuesta de Firestore; un error (sin red) se olvida para que
+     el reintento vuelva a preguntar. Se vacía en clearPersonalData(). */
+  var ownDocMemo = {};
+  function ownDocCached(token, collection, email, roles) {
+    var key = collection + "|" + email + "|" + (roles ? roles.join(",") : "");
+    if (!ownDocMemo[key]) {
+      ownDocMemo[key] = ownDocStatus(token, collection, email, roles)["catch"](function (e) {
+        delete ownDocMemo[key];
+        throw e;
+      });
+    }
+    return ownDocMemo[key];
+  }
+  /* roles/{correo} con role admin|coordinator y sin revoked: lo mismo que
+     isStaff() de firestore.rules (sin el bootstrap del fundador, que se
+     comprueba aparte con CONFIG.adminEmail). */
+  var STAFF_ROLES = ["admin", "coordinator"];
+  function isStaffRole(token, email) {
+    return ownDocCached(token, "roles", email, STAFF_ROLES);
+  }
 
   /* Puerta de las áreas de profesor (portal_profesores.html,
      vesper_engine.html). Sustituye a la antigua contraseña de profesor.
      Resuelve:
-       "ok"      -> admin, doc teachers/{correo} o cualquier roles/{correo}
-                    (coordinación también usa el portal);
+       "ok"      -> admin, doc teachers/{correo} o roles/{correo} con role
+                    admin|coordinator sin revocar (coordinación también usa
+                    el portal; role "teacher" solo no basta);
        "denied"  -> todo lo demás. FAIL-CLOSED (2026-11-30): si no se pudo
                     comprobar (sin red a Firestore) también es "denied", tras
                     un reintento; VesperAuth.lastTeacherError dice "offline"
@@ -457,13 +500,14 @@
      resultados los protegen además las reglas de Firestore. */
   function teacherAccess() {
     if (isLocal || !isConfigured) return Promise.resolve("ok");
-    return roleAccess(["teachers", "roles"]);
+    return roleAccess(["teachers", "roles"], { roles: STAFF_ROLES });
   }
   /* admin, o roles/{correo} con role admin|coordinator y sin revoked (como
-     isStaff() de las reglas): la usan staffPages (access_admin.html) */
+     isStaff() de las reglas): la usan staffPages (access_admin.html,
+     portal_escuela.html) */
   function staffAccess() {
     if (isLocal || !isConfigured) return Promise.resolve("ok");
-    return roleAccess(["roles"], { roles: ["admin", "coordinator"] });
+    return roleAccess(["roles"], { roles: STAFF_ROLES });
   }
   function roleAccess(collections, need) {
     window.VesperAuth.lastTeacherError = "";
@@ -481,7 +525,7 @@
           }
           function check(token, i) {
             if (i >= collections.length) return Promise.resolve(false);
-            return ownDocStatus(token, collections[i], email, need && need[collections[i]]).then(function (t) {
+            return ownDocCached(token, collections[i], email, need && need[collections[i]]).then(function (t) {
               return t || check(token, i + 1);
             });
           }

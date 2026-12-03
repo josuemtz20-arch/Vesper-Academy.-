@@ -33,14 +33,31 @@ export const LEAGUE_PATHS = ["/league/board", "/league/xp"];
 
 export const LEAGUE_RATE_DEFAULTS = {
   RL_LEAGUE_BOARD_PER_MIN: 30, RL_LEAGUE_BOARD_PER_DAY: 1500,       // por IP
-  RL_LEAGUE_BOARD_UID_PER_MIN: 20, RL_LEAGUE_BOARD_UID_PER_DAY: 800,
+  /* 120/día por cuenta: la app pide el tablero al abrir sesión (luego lo
+     guarda 3 h en sessionStorage) y al abrir la liga; 120 sobra para un humano */
+  RL_LEAGUE_BOARD_UID_PER_MIN: 20, RL_LEAGUE_BOARD_UID_PER_DAY: 120,
   RL_LEAGUE_XP_PER_MIN: 40, RL_LEAGUE_XP_PER_DAY: 3000,             // por IP (salón con NAT)
   /* 4/min por cuenta: ritmo humano (la app rebota ~1.2 s y lo que no entra
-     se manda con el siguiente XP). Antes 12/min x 600 = 7 200 XP/min. */
-  RL_LEAGUE_XP_UID_PER_MIN: 4, RL_LEAGUE_XP_UID_PER_DAY: 600,
+     se manda con el siguiente XP). Antes 12/min x 600 = 7 200 XP/min.
+     100/día: un día fuerte (LEAGUE_DAILY_CAP en pasos de 600) cabe de sobra. */
+  RL_LEAGUE_XP_UID_PER_MIN: 4, RL_LEAGUE_XP_UID_PER_DAY: 100,
+  /* Topes GLOBALES diarios (todas las cuentas juntas). La cuota de Firestore
+     es ~50 K lecturas al día para TODO el proyecto, así que la liga no puede
+     comérsela aunque muchas cuentas se queden dentro de su tope por uid.
+     Costo por petición sin caché: tablero = 1 (league_place) + runQuery de la
+     división (1 + un doc por real, ~16 con una sala llena) ≈ 17; xp = 2
+     lecturas + 1 escritura (ya no fuerza otro runQuery, ver addXp).
+     Peor caso sin ninguna caché: 1 000 x 17 + 3 000 x 2 ≈ 23 K lecturas, menos
+     de la mitad de la cuota, y 3 000 escrituras de ~40 K. En la práctica las
+     cachés por isolate bajan mucho el tablero. Súbelos en [vars] al crecer. */
+  RL_LEAGUE_BOARD_GLOBAL_PER_DAY: 1000,
+  RL_LEAGUE_XP_GLOBAL_PER_DAY: 3000,
   /* XP aceptado por cuenta y día local (no es un contador de peticiones:
      se lleva en el documento del miembro, ver capDaily) */
-  LEAGUE_DAILY_CAP: 4000
+  LEAGUE_DAILY_CAP: 4000,
+  /* lugares por sala nueva de Bronce (ver assignRoom). Un poco más que SIZE:
+     parte de quien entra la primera semana deja de jugar a los pocos días */
+  LEAGUE_ROOM_FILL: 20
 };
 
 /* topes: los mismos que tenían firestore.rules y vesper_league_cloud.js */
@@ -275,6 +292,123 @@ async function loadDivision(ctx, token, week, div) {
   return reals;
 }
 
+/* Tras escribir el XP: se corrige la fila del usuario DENTRO de la división
+   en caché (o se agrega) en vez de borrar la entrada, que obligaba a otro
+   runQuery de hasta 100 docs en cada /league/xp. Se muta el arreglo para no
+   alargar su caducidad (20 s): las otras isolates siguen igual de atrasadas
+   que antes. Si cambió de división, se quita de la vieja. */
+function patchDivCache(week, div, uid, name, xp, oldDiv) {
+  if (oldDiv && oldDiv !== div) {
+    const old = divCache.get(week + "|" + oldDiv);
+    if (old) { const i = old.findIndex((r) => r.uid === uid); if (i >= 0) old.splice(i, 1); }
+  }
+  const reals = divCache.get(week + "|" + div);
+  if (!reals) return;
+  const row = reals.find((r) => r.uid === uid);
+  if (row) { row.name = name; row.xp = xp; }
+  else reals.push({ uid: uid, name: name, xp: xp });
+}
+
+/* ---------- salas nuevas de Bronce (cuentas sin league_place) ----------
+ * Antes toda cuenta sin colocación caía en "bronce-1": con muchas cuentas
+ * gratuitas nuevas en una semana, esa sala crecía sin límite (una tabla de
+ * cientos, y runQuery de la división cada vez más caro).
+ *
+ * Ahora, en el PRIMER XP de una cuenta sin colocación, se le escribe
+ * league_place/{uid} = {tier:0, div:"bronce-N", week, ts}. N sale de un
+ * contador ATÓMICO league_rooms/bronce.c: un commit con increment (sin
+ * precondición, así que cuentas simultáneas nunca chocan) devuelve el valor
+ * nuevo c, y la sala es la del lugar c: bronce-(100 + floor((c-1)/FILL)).
+ * Luego se escribe league_place con exists:false; si ya existía (otra
+ * petición de la misma cuenta), se respeta la que hay.
+ * Solo cuenta a quien juega (abrir el tablero no escribe nada: sigue viendo
+ * bronce-1 hasta su primer XP).
+ *   - Las salas del Worker van de bronce-100 a bronce-999 (y vuelven a 100):
+ *     league_admin.py sembrar/cerrar numera desde bronce-1 y reparte a todos
+ *     los que jugaron cada lunes, así que no chocan, y cerrar vacía las
+ *     salas 100+ cada semana (quien no jugó pasa a una de las suyas).
+ *   - El id de la división no se pinta en la app: solo siembra los rivales.
+ *     Ojo: el cliente guarda la colocación 3 h en sessionStorage; hasta que
+ *     la renueve, siembra sus rivales de práctica con "bronce-1" (los reales
+ *     sí llegan bien del tablero). Es cosmético y la liga la cierra el
+ *     servidor con la sala buena.
+ *   - Si la colocación no se puede escribir, el XP contesta 503 y NO escribe
+ *     el miembro: la app lo reintenta con su siguiente XP y la cuenta nunca
+ *     queda jugando sin colocación (así cada XP vuelve a intentarlo).
+ *   - Un miembro de esta semana sin colocación y con XP 0 también se coloca.
+ *     Con XP > 0 (solo entradas de antes de este cambio) no se mueve a mitad
+ *     de semana: los demás ya lo ven en su tabla; el lunes lo coloca cerrar.
+ *   - Un lugar contado cuyo league_place luego falla o ya existía queda como
+ *     hueco en la sala: no importa (las salas se rellenan con rivales).
+ *   - Cambiar LEAGUE_ROOM_FILL recalcula la sala de los lugares que siguen;
+ *     solo afecta a colocaciones nuevas.
+ *   - Costo: una sola vez por cuenta, 2 commits (contador y league_place). */
+export const ROOM_FIRST = 100, ROOM_LAST = 999;
+const ROOMS_REL = "league_rooms/bronce";
+function roomFillOf(env) {
+  const v = env && env.LEAGUE_ROOM_FILL != null ? parseInt(env.LEAGUE_ROOM_FILL, 10) : NaN;
+  return isNaN(v) || v < 1 ? LEAGUE_RATE_DEFAULTS.LEAGUE_ROOM_FILL : v;
+}
+/* sala del lugar c (1, 2, ...): FILL lugares por sala, vuelta a 100 tras 999 */
+export function roomOf(c, fill) {
+  const idx = Math.floor((Math.max(1, c) - 1) / fill) % (ROOM_LAST - ROOM_FIRST + 1);
+  return "bronce-" + (ROOM_FIRST + idx);
+}
+
+/* commit que devuelve writeResults (fs_rest.commit no los devuelve) */
+async function commitResults(ctx, token, writes) {
+  const r = await fetch(ctx.fsBase() + ":commit", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+    body: JSON.stringify({ writes: writes })
+  });
+  if (!r.ok) {
+    const e = new Error("commit " + r.status + " " + (await r.text()).slice(0, 200));
+    e.status = r.status;
+    throw e;
+  }
+  return r.json();
+}
+
+/* devuelve la colocación nueva (o la que ya existía), o null si no se pudo */
+async function assignRoom(env, ctx, token, uid, week) {
+  const placeRel = "league_place/" + uid, ts = new Date().toISOString();
+  try {
+    const res = await commitResults(ctx, token, [{
+      update: { name: docName(ctx, ROOMS_REL), fields: { ts: { stringValue: ts } } },
+      updateMask: { fieldPaths: ["ts"] },
+      updateTransforms: [{ fieldPath: "c", increment: { integerValue: "1" } }]
+    }]);
+    const tr = (((res || {}).writeResults || [])[0] || {}).transformResults;
+    let c = tr && tr[0] ? parseInt(tr[0].integerValue, 10) : NaN;
+    if (isNaN(c)) {
+      /* respuesta sin transformResults (no debería pasar): se relee el
+         contador; con cuentas simultáneas puede dar un lugar más adelante */
+      const got = await batchGet(ctx, token, [ROOMS_REL]);
+      c = int((got.get(ROOMS_REL) || {}).fields, "c") || 1;
+    }
+    const div = roomOf(c, roomFillOf(env));
+    try {
+      await commit(ctx, token, [{
+        update: { name: docName(ctx, placeRel),
+                  fields: { tier: { integerValue: "0" }, div: { stringValue: div },
+                            week: { stringValue: week }, ts: { stringValue: ts } } },
+        currentDocument: { exists: false }
+      }]);
+    } catch (e) {
+      if (e.status !== 409 && e.status !== 400 && e.status !== 412) throw e;
+      /* ya existía: la escribió otra petición (o league_admin.py) */
+      const got = await batchGet(ctx, token, [placeRel]);
+      const p = got.get(placeRel);
+      return p ? readPlacement(p.fields) : null;
+    }
+    return { status: "ok", tier: 0, div: div, week: week, last: null };
+  } catch (e) {
+    console.error("league assignRoom:", e && e.message);
+    return null;
+  }
+}
+
 async function board(env, ctx, user) {
   const off = tzOffsetMin(env), now = Date.now();
   const week = isoWeek(now, off);
@@ -296,9 +430,16 @@ async function addXp(env, ctx, user, body, retried) {
   const placeRel = "league_place/" + user.uid;
   const memRel = "leagues/" + week + "/members/" + user.uid;
   const got = await batchGet(ctx, token, [placeRel, memRel]);
-  const place = readPlacement((got.get(placeRel) || {}).fields);
-  placeCache.set(user.uid + "|" + week, place, PLACE_TTL);
+  let place = readPlacement((got.get(placeRel) || {}).fields);
   const mem = got.get(memRel);
+  /* sin colocación y sin XP visible esta semana: sala nueva de Bronce (ver
+     assignRoom). Si no se puede colocar, 503 sin escribir el miembro. */
+  if (place.status === "none" && !(mem && (int(mem.fields, "xp") || 0) > 0)) {
+    const np = await assignRoom(env, ctx, token, user.uid, week);
+    if (!np) return UNAVAILABLE;
+    place = np;
+  }
+  placeCache.set(user.uid + "|" + week, place, PLACE_TTL);
   const prevXp = mem ? (int(mem.fields, "xp") || 0) : 0;
   const dayUsed = mem && str(mem.fields, "day") === today ? (int(mem.fields, "dayXp") || 0) : 0;
   const capped = capDaily(prevXp, capXp(prevXp, !!mem, body.add), dayUsed, dailyCapOf(env));
@@ -329,7 +470,7 @@ async function addXp(env, ctx, user, body, retried) {
     if (!retried && (e.status === 409 || e.status === 400 || e.status === 412)) return addXp(env, ctx, user, body, true);
     throw e;
   }
-  divCache.del(week + "|" + place.div);
+  patchDivCache(week, place.div, user.uid, alias, capped.xp, mem ? str(mem.fields, "div") : "");
   return [200, { week: week, xp: capped.xp, accepted: capped.accepted }];
 }
 
@@ -349,6 +490,9 @@ export async function handleLeague(path, body, env, ctx) {
   if (!user.verified) return NOT_VERIFIED;
   const rlu = await ctx.rate((isXp ? "league-xp-uid:" : "league-board-uid:") + user.uid, ctx.limitOf(P + "_UID_PER_MIN"), ctx.limitOf(P + "_UID_PER_DAY"));
   if (!rlu.ok) return TOO_FAST(rlu);
+  /* global al final: quien ya agotó su tope por IP o por cuenta no gasta el de todos */
+  const rlg = await ctx.rate(isXp ? "league-xp-global" : "league-board-global", 0, ctx.limitOf(P + "_GLOBAL_PER_DAY"));
+  if (!rlg.ok) return TOO_FAST(rlg);
   if (isXp && body.alias && !cleanAlias(body.alias)) {
     /* alias rechazado: se suma el XP igual, pero se avisa */
     const out = await addXp(env, ctx, user, Object.assign({}, body, { alias: "" }));

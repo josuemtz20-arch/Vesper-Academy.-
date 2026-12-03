@@ -175,7 +175,66 @@ function clientFields(body) {
   return out;
 }
 
-async function send(env, payload) {
+/* ---------- proveedor transaccional (Resend / Brevo) ----------
+ * Variables del Worker (valores NO van en el código):
+ *   MAIL_PROVIDER  "resend" | "brevo"  (sin él se usa FormSubmit, como antes)
+ *   MAIL_API_KEY   secreto: API key privada del proveedor
+ *   MAIL_FROM      remitente verificado, "Vesper Academy <contacto@vesperacademy.com>"
+ *   MAIL_TO        (opcional) destino del aviso; por defecto contacto@vesperacademy.com */
+const MAIL_DEFAULT_TO = "contacto@vesperacademy.com";
+const MAIL_ERR = (code, msg, st) => [st, { error: msg, code }];
+/* "Resend " o "BREVO" también valen; cualquier otro valor no vacío falla cerrado (503). */
+const mailProvider = (env) => String(env.MAIL_PROVIDER || "").trim().toLowerCase();
+
+function parseFrom(s) {
+  const m = /^\s*(?:"?([^"<]*?)"?\s*)?<([^<>\s]+)>\s*$/.exec(s);
+  return m ? { name: (m[1] || "").trim(), email: m[2] } : { name: "", email: String(s).trim() };
+}
+/* aviso a la academia: todos los campos que no empiezan con "_" en texto plano */
+function noticeText(payload) {
+  return Object.keys(payload).filter((k) => k[0] !== "_" && k !== "email")
+    .map((k) => k + ": " + payload[k]).join("\n");
+}
+async function providerPost(env, msg) {
+  const from = parseFrom(String(env.MAIL_FROM || ""));
+  let url, headers, body;
+  if (mailProvider(env) === "resend") {
+    url = "https://api.resend.com/emails";
+    headers = { "Content-Type": "application/json", Authorization: "Bearer " + env.MAIL_API_KEY };
+    body = { from: from.name ? from.name + " <" + from.email + ">" : from.email, to: [msg.to], subject: msg.subject, text: msg.text };
+    if (msg.replyTo) body.reply_to = msg.replyTo;
+  } else {
+    url = "https://api.brevo.com/v3/smtp/email";
+    headers = { "Content-Type": "application/json", Accept: "application/json", "api-key": env.MAIL_API_KEY };
+    body = { sender: from.name ? { name: from.name, email: from.email } : { email: from.email },
+             to: [{ email: msg.to }], subject: msg.subject, textContent: msg.text };
+    if (msg.replyTo) body.replyTo = { email: msg.replyTo };
+  }
+  const r = await fetch(url, { method: "POST", headers, body: JSON.stringify(body) });
+  if (!r.ok) {
+    const j = await r.json().catch(() => ({}));
+    console.error("mail: " + mailProvider(env), r.status, String(j.message || j.error || "").slice(0, 120));
+    return false;
+  }
+  return true;
+}
+async function sendViaProvider(env, payload) {
+  const bad = MAIL_ERR("mail_unconfigured", "El correo no está configurado en el servidor.", 503);
+  if (mailProvider(env) !== "resend" && mailProvider(env) !== "brevo") return bad;
+  if (!env.MAIL_API_KEY || !parseFrom(String(env.MAIL_FROM || "")).email) return bad;
+  const subject = String(payload._subject || "Vesper Academy");
+  const ok = await providerPost(env, { to: String(env.MAIL_TO || MAIL_DEFAULT_TO), subject, text: noticeText(payload),
+    replyTo: payload.email && !payload._autoresponse ? payload.email : "" });
+  if (!ok) return MAIL_ERR("mail_failed", "No se pudo enviar. Inténtalo de nuevo más tarde.", 502);
+  /* copia al alumno (solo oral_interview): texto fijo armado aquí */
+  if (payload._autoresponse && payload.email) {
+    await providerPost(env, { to: payload.email, subject, text: payload._autoresponse, replyTo: MAIL_DEFAULT_TO }).catch(() => false);
+  }
+  return [200, { ok: true }];
+}
+
+export async function send(env, payload) {
+  if (mailProvider(env)) return sendViaProvider(env, payload);
   const url = String(env.FORMSUBMIT_ENDPOINT || "");
   if (!/^https:\/\/formsubmit\.co\/ajax\/[A-Za-z0-9._@-]+$/.test(url)) return [503, { error: "El correo no está configurado en el servidor.", code: "mail_unconfigured" }];
   const r = await fetch(url, {
@@ -220,7 +279,7 @@ export async function handleMail(path, body, env, ctx) {
     built = form === "placement" ? buildPlacement(f, nowIso) : buildPlanes(f, nowIso);
     if (Array.isArray(built)) return built;
     let human = false;
-    try { human = await ctx.verifyTurnstile(env, body.turnstileToken, ctx.ip); } catch (e) { human = false; }
+    try { human = await ctx.verifyTurnstile(env, body.turnstileToken, ctx.rawIp); } catch (e) { human = false; }
     if (!human) return [403, { error: "Confirma que no eres un robot.", code: "turnstile_required" }];
     const g = await ctx.rate("mail-global", 0, ctx.limitOf("RL_MAIL_GLOBAL_PER_DAY"));
     if (!g.ok) return [429, { error: "Hoy ya no se reciben más envíos. Escríbenos por WhatsApp.", code: "rate_limited", retryAfter: g.retryAfter || 3600 }];

@@ -1243,7 +1243,7 @@
       ctx.appendChild(num);
       cbtn(svg("plus"), "Letra m\u00e1s grande", function () { applySel(function (t) { t.s = stepSize(t.s || 21, 1); }); });
       vsep();
-      cbtn('<span class="vbb-A">A<b style="background:' + (o.c || "#1e5fa8") + '"></b></span>', "Color de letra", function (b) {
+      cbtn('<span class="vbb-A">A<b style="background:' + safeColor(o.c, "#1e5fa8") + '"></b></span>', "Color de letra", function (b) {
         openPop(b, function (p) { paletteInto(p, "Color de letra", PALETTE, o.c, function (c) { applySel(function (t) { t.c = c; }); }, true); });
       });
       cbtn(svg("hl"), "Fondo del texto (resaltar)", function (b) {
@@ -1266,7 +1266,7 @@
         applySel(function (t) { if (nextAl === "left") delete t.al; else t.al = nextAl; });
       });
     } else {
-      cbtn('<span class="vbb-sw" style="background:' + (o.c || "#1e5fa8") + ';width:18px;height:18px"></span>', "Color", function (b) {
+      cbtn('<span class="vbb-sw" style="background:' + safeColor(o.c, "#1e5fa8") + ';width:18px;height:18px"></span>', "Color", function (b) {
         openPop(b, function (p) { paletteInto(p, "Color", PALETTE, o.c, function (c) { applySel(function (s) { s.c = c; }); }, true); });
       });
       if (o.k === "rect" || o.k === "ellipse") {

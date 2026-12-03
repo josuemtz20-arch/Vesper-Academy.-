@@ -158,34 +158,6 @@
       });
     });
 
-    /* ---------- 5. Formulario plegable ---------- */
-    var disclose = app.querySelector(".m-disclose");
-    var form = app.querySelector(".m-form");
-    on(disclose, "click", function () {
-      var open = form.classList.toggle("is-open");
-      disclose.setAttribute("aria-expanded", open ? "true" : "false");
-      if (open) { var first = form.querySelector("input"); if (first) first.focus(); }
-    });
-
-    /* Envío por AJAX a formsubmit.co (igual que la portada de escritorio) */
-    if (form && form.tagName === "FORM") {
-      on(form, "submit", function (e) {
-        e.preventDefault();
-        var btn = form.querySelector("button"), msg = app.querySelector(".m-formmsg");
-        btn.disabled = true; btn.textContent = "Enviando…";
-        fetch(form.action, { method: "POST", body: new FormData(form), headers: { Accept: "application/json" } })
-          .then(function (r) {
-            if (!r.ok) throw new Error("http " + r.status);
-            form.classList.remove("is-open");
-            if (msg) msg.textContent = "¡Gracias! Un asesor te contactará en menos de 24 horas.";
-          })
-          .catch(function () {
-            btn.disabled = false; btn.textContent = "Quiero que me escriban";
-            if (msg) msg.textContent = "No pudimos enviarlo. Escríbenos a contacto@vesperacademy.com.";
-          });
-      });
-    }
-
     /* ---------- 6. Año del pie ---------- */
     all(".m-year").forEach(function (el) { el.textContent = new Date().getFullYear(); });
 
