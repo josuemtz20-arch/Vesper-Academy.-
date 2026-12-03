@@ -1,0 +1,30 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "vesper-book",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "_scripts/serve_range.py"
+      ],
+      "autoPort": true
+    },
+    {
+      "name": "static",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-c",
+        "import http.server, os; http.server.test(HandlerClass=http.server.SimpleHTTPRequestHandler, port=int(os.environ.get('PORT', '8770')))"
+      ],
+      "autoPort": true
+    },
+    {
+      "name": "book-range",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "_scripts/serve_range.py"
+      ],
+      "port": 8795
+    }
+  ]
+}
