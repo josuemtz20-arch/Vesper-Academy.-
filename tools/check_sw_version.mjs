@@ -19,9 +19,11 @@ const files = [...core[1].replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/"([^"]+)"/g
 const missing = files.filter(f => !existsSync(f));
 if (missing.length) { console.error("✗ CORE apunta a archivos que no existen:", missing.join(", ")); process.exit(1); }
 
+const lf = b => Buffer.from(b.toString("latin1").replace(/\r\n/g, "\n"), "latin1");
 const h = createHash("sha256");
-/* Igual que core_hash() de preflight.py: contenido + nombre de cada entrada. */
-for (const f of files) { h.update(readFileSync(f)); h.update(Buffer.from(f, "utf8")); }
+/* Igual que core_hash() de preflight.py: contenido + nombre de cada entrada.
+   CRLF -> LF: con core.autocrlf cada copia de Windows tiene otros bytes que git. */
+for (const f of files) { h.update(lf(readFileSync(f))); h.update(Buffer.from(f, "utf8")); }
 const want = h.digest("hex").slice(0, 8);
 
 if (ver[2] === want) { console.log(`✓ CACHE_VERSION ${ver[1]}-${want} coincide con CORE (${files.length} archivos)`); process.exit(0); }
