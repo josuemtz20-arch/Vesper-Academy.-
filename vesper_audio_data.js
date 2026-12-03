@@ -4170,6 +4170,842 @@ window.VESPER_DATA = {
      "file": "cp4/lesson_8_model.mp3",
      "transcript": "<strong>Model dialogue: The great pancake flip</strong><br><br><em>Rob:</em> Good evening, and welcome to the kitchen. Our player tonight: Leo. And here comes Leo with the frying pan.<br><br><em>Tina:</em> Look at that focus, Rob. He's done this before. Well, he says he has.<br><br><em>Rob:</em> He shakes the pan. Once. Twice. The pancake is loose. Here we go.<br><br><em>Tina:</em> Oh, he's looking at the ceiling. He's not gonna flip it that high. He is.<br><br><em>Rob:</em> The pancake is in the air. Can you believe it? It's turning, it's turning.<br><br><em>Tina:</em> And it lands. Half in the pan, half on the stove.<br><br><em>Rob:</em> Oh, so close. Talk about bad luck.<br><br><em>Tina:</em> But wait, he's not throwing in the towel. He picks it up with his fingers. Very hot fingers.<br><br><em>Rob:</em> Back in the pan. Second attempt. A small flip this time, nice and safe.<br><br><em>Tina:</em> And there it is. Perfect landing. The crowd goes wild.<br><br><em>Rob:</em> The crowd is his cat, Tina. And she's leaving the room.<br><br>"
     }
+   },
+   {
+    "n": 9,
+    "title": "Walls That Talk",
+    "icon": "fa-map-location-dot",
+    "seed": "P4-9",
+    "art": "map",
+    "vocab": [
+     {
+      "term": "mural",
+      "def": "a big painting on a wall, usually outside",
+      "ex": "We will swing by one of my favorite murals."
+     },
+     {
+      "term": "stencil",
+      "def": "a piece of card or plastic with a shape cut out; you paint through the holes",
+      "ex": "This is Stencil Alley."
+     },
+     {
+      "term": "alleyway",
+      "def": "a narrow street between or behind buildings",
+      "ex": "Next we cut through an alleyway."
+     },
+     {
+      "term": "weathered",
+      "def": "old and changed by sun, rain and wind",
+      "ex": "It's pretty weathered now, the colors are fading."
+     },
+     {
+      "term": "swing by",
+      "def": "to visit a place quickly on your way somewhere",
+      "ex": "We will swing by one of my favorite murals."
+     },
+     {
+      "term": "soak up",
+      "def": "to enjoy a place slowly with all your senses",
+      "ex": "Just soak it up for a minute."
+     },
+     {
+      "term": "stumble upon",
+      "def": "to find something by chance",
+      "ex": "I've never stumbled upon a moment like this."
+     },
+     {
+      "term": "off the beaten path",
+      "def": "in a quiet place where tourists don't usually go",
+      "ex": "It's off the beaten path."
+     },
+     {
+      "term": "Right this way.",
+      "def": "a polite way to say: follow me",
+      "ex": "Right this way."
+     },
+     {
+      "term": "Watch your step.",
+      "def": "be careful where you walk",
+      "ex": "Watch your step, though, the sidewalk's cracked."
+     },
+     {
+      "term": "Is that so?",
+      "def": "really? (often a little ironic, like a challenge)",
+      "ex": "Is that so?"
+     },
+     {
+      "term": "Come to think of it",
+      "def": "now that I think about it again",
+      "ex": "Come to think of it, he always said he was famous in Philly."
+     }
+    ],
+    "audio": "cp4/lesson_9.mp3",
+    "transcript": "<strong>PART 1: Just graffiti?</strong><br><em>Renee:</em> Okay, everybody, welcome to Walls That Talk. I'm Renee. We start right here, outside the Bean Counter on South Street, and we finish at Sal's, with a cheesesteak. Any questions before we go?<br><br><em>Hank:</em> Yeah. How long is this? No offense, but it's just graffiti, right?<br><br><em>Lily:</em> Dad.<br><br><em>Renee:</em> Is that so? Give me ninety minutes. Right this way. We walk two blocks east, and then we turn left at the bike shop.<br><br><i>[street traffic, footsteps]</i><br><br><em>Renee:</em> And here's our first stop, the Glass Garden. One artist covered this whole building in broken mirrors, plates and bottles. It took him forty years.<br><br><em>Lily:</em> Forty years? Can we go inside?<br><br><em>Renee:</em> Not today. Just soak it up for a minute. Look up. Watch your step, though, the sidewalk's cracked.<br><br><em>Hank:</em> Okay, that's actually kind of beautiful.<br><br><em>Renee:</em> Kind of? Now, next we cut through an alleyway. Straight ahead, then the first right after the church.<br><br><em>Lily:</em> Where does it go?<br><br><em>Renee:</em> Nowhere famous. It's off the beaten path. Most tourists never see it.<br><br><i>[footsteps echo]</i><br><br><em>Renee:</em> This is Stencil Alley. Artists cut a design out of cardboard, hold it on the wall, and spray. Fast and cheap. That one, the cat in sunglasses, took about ten seconds.<br><br><em>Hank:</em> Ten seconds? I could do that.<br><br><em>Renee:</em> Great. The police would love to meet you.<br><br><strong>PART 2: The man on the wall</strong><br><em>Hank:</em> Are we near the art museum? I want to run up the Rocky steps.<br><br><em>Renee:</em> The museum? Sorry, that's twenty minutes the other way. We'll skip it. But we will swing by one of my favorite murals. Come out of the alley, turn left on Pine Street, and walk three blocks.<br><br><em>Lily:</em> Is it a big one?<br><br><em>Renee:</em> It's big, and it's old. Here we are. The Mailman, painted in 1985. It's pretty weathered now, the colors are fading, but the neighbors won't let the city paint over it.<br><br><em>Hank:</em> Wait. Who's the guy?<br><br><em>Renee:</em> A real mailman. He worked this street for thirty years. Everybody knew him. He carried dog treats in his bag.<br><br><em>Hank:</em> Dog treats?<br><br><em>Renee:</em> Dog treats. Why?<br><br><em>Hank:</em> Because my dad carried dog treats. My dad was a mailman. Here, in Philadelphia. We moved to Ohio when I was ten.<br><br><em>Lily:</em> Dad, look at the name at the bottom. Walter Brooks.<br><br><em>Hank:</em> That's my dad's name. That's my dad.<br><br><em>Renee:</em> That's your dad? Are you serious?<br><br><em>Hank:</em> Come to think of it, he always said he was famous in Philly. We thought he was joking.<br><br><em>Lily:</em> And you said it was just graffiti.<br><br><em>Hank:</em> I didn't know my father was on it. Can you take a picture of me with him?<br><br><em>Renee:</em> Of course. I've done this tour two hundred times, and I've never stumbled upon a moment like this.<br><br><em>Hank:</em> Where's Sal's from here?<br><br><em>Renee:</em> One block south, on the corner. And today, the cheesesteak's on me.<br><br>",
+    "model": {
+     "title": "A tour of Calle Morelos",
+     "file": "cp4/lesson_9_model.mp3",
+     "transcript": "<strong>Model dialogue: A tour of Calle Morelos</strong><br><br><em>Carmen:</em> Okay, Josh, welcome to my neighborhood. We start right here, outside the bakery where I buy bread every morning.<br><br><em>Josh:</em> It smells amazing. Is it famous?<br><br><em>Carmen:</em> Only with us. The owner gives free cookies to kids after school. Right this way. Walk two blocks and turn left at the pharmacy.<br><br><em>Josh:</em> Left at the pharmacy. Got it. Where are we going?<br><br><em>Carmen:</em> And here's our first stop: the little park. The story behind this place is funny. My brother broke his arm on that tree. Twice.<br><br><em>Josh:</em> Twice? The same tree?<br><br><em>Carmen:</em> The same tree. Watch your step, the roots are big. Now, straight ahead, then the first right after the church.<br><br><em>Josh:</em> Is it far?<br><br><em>Carmen:</em> No, two minutes. And this is the last stop: the market. On Sundays, my grandma sells tamales here.<br><br><em>Josh:</em> Does she still sell them?<br><br><em>Carmen:</em> Every Sunday, at seven. Any questions before we eat?<br><br><em>Josh:</em> Just one. How many tamales can I buy?<br><br>"
+    }
+   },
+   {
+    "n": 10,
+    "title": "The Book Club Split",
+    "icon": "fa-book",
+    "seed": "P4-10",
+    "art": "literature",
+    "vocab": [
+     {
+      "term": "page-turner",
+      "def": "a book so exciting that you want to keep reading",
+      "ex": "Total page-turner."
+     },
+     {
+      "term": "blurb",
+      "def": "the short text on the back of a book that tells you why it is good",
+      "ex": "The blurb on the back."
+     },
+     {
+      "term": "unreliable narrator",
+      "def": "the person who tells the story, but you cannot trust what they say",
+      "ex": "An unreliable narrator done right."
+     },
+     {
+      "term": "epilogue",
+      "def": "the last short part of a book, after the main story ends",
+      "ex": "And the epilogue."
+     },
+     {
+      "term": "get through",
+      "def": "to finish something long or difficult",
+      "ex": "Did you actually get through it?"
+     },
+     {
+      "term": "put down",
+      "def": "to stop reading a book (not want to put it down = it is very exciting)",
+      "ex": "A page-turner you will not put down until the very last page."
+     },
+     {
+      "term": "read between the lines",
+      "def": "to understand a meaning that is not said directly",
+      "ex": "You have to read between the lines."
+     },
+     {
+      "term": "judge a book by its cover",
+      "def": "to decide what something is like only from how it looks",
+      "ex": "And they say you can't judge a book by its cover."
+     },
+     {
+      "term": "Sorry to cut in",
+      "def": "a polite way to interrupt someone",
+      "ex": "Sorry to cut in, but she doesn't just lie."
+     },
+     {
+      "term": "Let me finish.",
+      "def": "please don't interrupt me, I'm not done",
+      "ex": "Owen, let me finish."
+     },
+     {
+      "term": "Big surprise.",
+      "def": "said with sarcasm: this is not surprising at all",
+      "ex": "Big surprise."
+     },
+     {
+      "term": "Can I just say…",
+      "def": "a soft way to start your opinion or to take a turn",
+      "ex": "Can I just say, the middle really drags on."
+     }
+    ],
+    "audio": "cp4/lesson_10.mp3",
+    "transcript": "<strong>PART 1: Five stars, zero stars</strong><br><em>Jen:</em> Okay, book club is officially open. Snacks are out, phones are down. So, The Girl on the Ferry. I'll go first. I loved it. Total page-turner. I read the last hundred pages in one night.<br><br><em>Owen:</em> Oh, great. So we're starting with the fan club.<br><br><em>Jen:</em> Owen, let me finish. The narrator, Claire, lies to us the whole time, and we don't know it. An unreliable narrator done right.<br><br><em>Dario:</em> Sorry to cut in, but she doesn't just lie. She lies about the weather. Chapter three, it's sunny. Chapter four, same day, it's snowing.<br><br><em>Jen:</em> That's the point. You have to read between the lines.<br><br><em>Owen:</em> Read between the lines. Sure. There were no lines, Jen. There were six hundred pages.<br><br><em>Dario:</em> Can I just say, the middle really drags on. Forty pages about her garden.<br><br><em>Owen:</em> Thank you. Exactly.<br><br><em>Jen:</em> The garden is a clue.<br><br><em>Owen:</em> Big surprise. Everything's a clue when you love the book.<br><br><em>Dario:</em> Okay, but be fair, Owen. Did you actually get through it?<br><br><em>Owen:</em> I got through enough.<br><br><em>Dario:</em> How much is enough?<br><br><em>Owen:</em> Page eighty. And the epilogue. And the movie trailer.<br><br><em>Jen:</em> You read the ending first? Who does that?<br><br><em>Owen:</em> People with jobs, Jen.<br><br><em>Jen:</em> I have a job. I read on the bus.<br><br><em>Dario:</em> Okay, so at least you know the twist.<br><br><em>Owen:</em> Of course. The husband did it. Classic.<br><br><em>Jen:</em> The husband didn't do it, Owen. The husband isn't even real.<br><br><em>Owen:</em> Okay. I'm going to need that trailer again.<br><br><strong>PART 2: The blurb</strong><br><em>Dario:</em> Here's what I don't get, Jen. You never pick thrillers. You pick books about sad women in France. Why this one?<br><br><em>Jen:</em> Can I just say, it doesn't matter why.<br><br><em>Owen:</em> Oh, now she's quiet. Interesting.<br><br><em>Dario:</em> Wait. Hold on. Owen, turn the book over. The blurb on the back. Read it.<br><br><em>Owen:</em> A page-turner you will not put down until the very last page. Jen Kowalski, book blogger, Phoenix.<br><br><em>Dario:</em> Jen. You wrote the blurb.<br><br><em>Jen:</em> Okay, yes. I sent my review to the publisher, and they put it on the paperback. I'm on a book. My mom bought five copies.<br><br><em>Dario:</em> So you had to love it.<br><br><em>Jen:</em> I didn't have to. I wanted to. But, okay, maybe I liked it a little more after they printed my name.<br><br><em>Owen:</em> Wow. And they say you can't judge a book by its cover. Turns out you can. You just write the cover.<br><br><em>Dario:</em> So, honest scores. Out of five. Jen?<br><br><em>Jen:</em> Four. The garden part was long. Sorry, garden.<br><br><em>Dario:</em> I say three. Great twist, terrible weather. Owen?<br><br><em>Owen:</em> From the eighty pages I read? Five. Best eighty pages of my life.<br><br><em>Jen:</em> You're impossible.<br><br><em>Owen:</em> Next month, I pick. And I'm picking a book with pictures.<br><br>",
+    "model": {
+     "title": "Book or movie?",
+     "file": "cp4/lesson_10_model.mp3",
+     "transcript": "<strong>Model dialogue: Book or movie?</strong><br><br><em>Nadia:</em> So, Like Water for Chocolate. I think the book is much better than the movie, because the recipes give every chapter…<br><br><em>Ben:</em> Sorry to cut in, but have you seen the movie recently?<br><br><em>Nadia:</em> Let me finish. The recipes give every chapter a feeling. You taste the sadness.<br><br><em>Ben:</em> Okay, fair. Go ahead.<br><br><em>Nadia:</em> That's it. In the movie, the food is just food. What do you think, Ben?<br><br><em>Ben:</em> I see your point, but the movie made me cry. The wedding scene, everybody crying into the cake.<br><br><em>Nadia:</em> Just to add to that, that's from the book too.<br><br><em>Ben:</em> Can I just say, I never finished the book.<br><br><em>Nadia:</em> Big surprise.<br><br><em>Ben:</em> Hey. I got through half. And I loved that half.<br><br><em>Nadia:</em> Then here's your homework: the other half before next week.<br><br>"
+    }
+   },
+   {
+    "n": 11,
+    "title": "Second-Hand Treasures",
+    "icon": "fa-shirt",
+    "seed": "P4-11",
+    "art": "fashion",
+    "vocab": [
+     {
+      "term": "markup",
+      "def": "the extra money a seller adds to what they paid",
+      "ex": "The markup on this stuff is crazy."
+     },
+     {
+      "term": "mint condition",
+      "def": "like new, with no damage at all",
+      "ex": "That's a 1980s Levi's, mint condition."
+     },
+     {
+      "term": "one-of-a-kind",
+      "def": "the only one; there is no other like it",
+      "ex": "Take your time, everything on this rack is one-of-a-kind."
+     },
+     {
+      "term": "knockoff",
+      "def": "a cheap copy of a famous brand",
+      "ex": "Or is it a knockoff?"
+     },
+     {
+      "term": "talk someone down",
+      "def": "convince a seller to lower the price",
+      "ex": "She talked you down to seventy-five, and I got twenty."
+     },
+     {
+      "term": "rip-off",
+      "def": "something that costs much more than it should",
+      "ex": "Honestly, Jess, that's a rip-off."
+     },
+     {
+      "term": "throw in",
+      "def": "add something extra for free in a deal",
+      "ex": "Seventy-five, and you throw in that scarf."
+     },
+     {
+      "term": "drive a hard bargain",
+      "def": "be tough when you negotiate a price",
+      "ex": "You drive a hard bargain."
+     },
+     {
+      "term": "Can you do any better?",
+      "def": "a polite way to ask for a lower price",
+      "ex": "It's beautiful, though. Can you do any better?"
+     },
+     {
+      "term": "Meet me halfway.",
+      "def": "let's both give a little and choose a middle price",
+      "ex": "Meet me halfway. Seventy-five."
+     },
+     {
+      "term": "I'll sleep on it.",
+      "def": "I'll decide later, maybe tomorrow",
+      "ex": "I'll sleep on it."
+     },
+     {
+      "term": "You've got yourself a deal.",
+      "def": "I accept your offer",
+      "ex": "Then you've got yourself a deal."
+     }
+    ],
+    "audio": "cp4/lesson_11.mp3",
+    "transcript": "<strong>PART 1: The price tag</strong><br><i>[busy outdoor market, music in the distance]</i><br><br><em>Ray:</em> Morning. Take your time, everything on this rack is one-of-a-kind. Denim, leather, or suede, what are you looking for?<br><br><em>Jess:</em> I'm just looking. Okay, not really. That jean jacket. The one with the patches.<br><br><em>Ray:</em> Good eye. That's a 1980s Levi's, mint condition. One hundred and eighty.<br><br><em>Owen:</em> A hundred and eighty dollars? For a jacket somebody already sweated in?<br><br><em>Jess:</em> Owen. Shh. It's beautiful, though. Can you do any better?<br><br><em>Ray:</em> For you? One fifty. And that's practically a gift.<br><br><em>Jess:</em> How about eighty?<br><br><em>Ray:</em> Eighty? Oh, come on, you're killing me. Do you want a jacket, or do you want me to pay you to take it?<br><br><em>Owen:</em> Honestly, Jess, that's a rip-off. The markup on this stuff is crazy. He probably got it for ten bucks at a garage sale.<br><br><em>Ray:</em> Hey, hey. I drive to Pennsylvania at five in the morning for these. Gas, coffee, my back, you know what I'm saying?<br><br><em>Jess:</em> Okay, okay. A hundred. Cash.<br><br><em>Ray:</em> Cash, Venmo, or card, I don't care. One thirty. That's final.<br><br><em>Jess:</em> Hmm. I'll sleep on it.<br><br><em>Ray:</em> Sleep on it, and tomorrow it's on somebody else's back. It's Saturday, sweetheart. This place gets packed.<br><br><strong>PART 2: The name on the tag</strong><br><em>Owen:</em> Wait. Let me see that. No way. Look inside the pocket. O.B., in black marker.<br><br><em>Jess:</em> So?<br><br><em>Owen:</em> Owen Brooks. O.B. That's my jacket. My mom wrote that when I was fourteen. I sold a whole box of old clothes to a guy last month. For twenty dollars.<br><br><em>Ray:</em> Okay. It's possible I recognize you.<br><br><em>Jess:</em> You paid twenty for the whole box, and you're asking one eighty for one jacket?<br><br><em>Ray:</em> I washed it. I fixed the zipper. That's value.<br><br><em>Owen:</em> Did you also take the gum out of the pocket? Because I left gum in there.<br><br><em>Ray:</em> There was gum?<br><br><em>Owen:</em> And is it even a real Levi's? Or is it a knockoff? Because I bought it at a mall in New Jersey.<br><br><em>Ray:</em> Alright, alright. Ninety.<br><br><em>Jess:</em> Sixty.<br><br><em>Ray:</em> Sixty? You drive a hard bargain. Meet me halfway. Seventy-five.<br><br><em>Jess:</em> Seventy-five, and you throw in that scarf. The red one, not the gray one.<br><br><em>Ray:</em> The red one or the gray one, they're both cashmere. Fine. The red one.<br><br><em>Jess:</em> Then you've got yourself a deal.<br><br><em>Ray:</em> Pleasure doing business. And Owen, my friend, got any more boxes at home?<br><br><em>Owen:</em> Unbelievable. She talked you down to seventy-five, and I got twenty. I want my jacket back.<br><br><em>Jess:</em> You had it for fourteen years. It's my turn.<br><br>",
+    "model": {
+     "title": "The lamp deal",
+     "file": "cp4/lesson_11_model.mp3",
+     "transcript": "<strong>Model dialogue: The lamp deal</strong><br><br><em>Tom:</em> Hi. How much are you asking for this lamp?<br><br><em>Nina:</em> Sixty dollars. It's from the seventies, and it works perfectly.<br><br><em>Tom:</em> It's nice, but sixty is a bit steep. It's got a scratch right here, though.<br><br><em>Nina:</em> That's character. Okay, fifty.<br><br><em>Tom:</em> Can you do any better? What if I take the lamp and the little mirror?<br><br><em>Nina:</em> Both? Seventy-five for the two.<br><br><em>Tom:</em> Sixty for the two.<br><br><em>Nina:</em> Meet me halfway. Sixty-eight.<br><br><em>Tom:</em> Sixty-five, and you throw in the light bulb.<br><br><em>Nina:</em> You drive a hard bargain. Fine. You've got yourself a deal.<br><br>"
+    }
+   },
+   {
+    "n": 12,
+    "title": "Level Up",
+    "icon": "fa-gamepad",
+    "seed": "P4-12",
+    "art": "gaming",
+    "vocab": [
+     {
+      "term": "respawn",
+      "def": "come back to life in a game after you die",
+      "ex": "If you die, you respawn in the basement, so don't panic."
+     },
+     {
+      "term": "cooldown",
+      "def": "the time you must wait before you can use a power again",
+      "ex": "Cooldown. You can throw it every ten seconds."
+     },
+     {
+      "term": "lag",
+      "def": "a delay because the internet or the computer is slow",
+      "ex": "That's the lag."
+     },
+     {
+      "term": "leaderboard",
+      "def": "a list of the best players and their scores",
+      "ex": "We're number one on the world leaderboard."
+     },
+     {
+      "term": "hold down",
+      "def": "keep pressing a button without letting go",
+      "ex": "Now hold down X to knead the dough."
+     },
+     {
+      "term": "power through",
+      "def": "continue with energy even when it is difficult",
+      "ex": "Respawn, run upstairs, and power through."
+     },
+     {
+      "term": "get the hang of",
+      "def": "learn how to do something after some practice",
+      "ex": "Nobody gets the hang of it in twenty minutes."
+     },
+     {
+      "term": "a piece of cake",
+      "def": "very easy",
+      "ex": "See? A piece of cake."
+     },
+     {
+      "term": "Bear with me.",
+      "def": "please be patient for a moment",
+      "ex": "Okay, bear with me, I'll go slow."
+     },
+     {
+      "term": "There you go.",
+      "def": "said when someone does it right",
+      "ex": "Your other left. There you go."
+     },
+     {
+      "term": "Easy does it.",
+      "def": "slowly and carefully",
+      "ex": "Easy does it."
+     },
+     {
+      "term": "You're a natural.",
+      "def": "you are good at this without practice",
+      "ex": "Somebody says you're a natural."
+     }
+    ],
+    "audio": "cp4/lesson_12.mp3",
+    "transcript": "<strong>PART 1: Welcome to the kitchen</strong><br><i>[upbeat game music]</i><br><br><em>Kai:</em> What's up, chat, welcome back. Tonight is special. My friend Priya has never played a video game in her life, and she's gonna help me break the record in Ghost Bakery.<br><br><em>Priya:</em> I played Tetris once. On a plane. Does that count?<br><br><em>Kai:</em> It does not count. Okay, bear with me, I'll go slow. First, you pick your chef. You want the skeleton or the witch?<br><br><em>Priya:</em> The witch. Obviously.<br><br><em>Kai:</em> Good. Then you run to the pantry and you grab the flour. The pantry's the blue door.<br><br><em>Priya:</em> Which way is the blue door? I'm walking into a wall. I'm still walking into the wall.<br><br><em>Kai:</em> Your other left. There you go. Now hold down X to knead the dough. Don't tap it. Hold it.<br><br><em>Priya:</em> I'm holding it, and my witch is just dancing.<br><br><em>Kai:</em> That's the lag. My internet's been weird all day. Oh, chat says hi, Priya. Somebody says you're a natural.<br><br><em>Priya:</em> Somebody's lying, but I like them.<br><br><em>Kai:</em> Next, you put the dough in the oven and you set the timer. Then you wait for the bell. If you take it out early, it explodes.<br><br><em>Priya:</em> It explodes? Why does a cake explode?<br><br><em>Kai:</em> It's a ghost bakery, Priya. Nothing makes sense.<br><br><i>[oven bell rings]</i><br><br><em>Kai:</em> Bell. Take it out, take it out, go.<br><br><strong>PART 2: The door behind the oven</strong><br><em>Kai:</em> Okay, last two steps. You decorate the cake, and then you deliver it to the ghost at the window before the candle goes out. If you die, you respawn in the basement, so don't panic.<br><br><em>Priya:</em> I just died.<br><br><em>Kai:</em> How did you even... It's fine. Respawn, run upstairs, and power through. We have ninety seconds.<br><br><em>Priya:</em> Wait, why can't I throw the flour again?<br><br><em>Kai:</em> Cooldown. You can throw it every ten seconds. Easy does it.<br><br><em>Priya:</em> Kai, what happens if I put the cake in the oven twice?<br><br><em>Kai:</em> Nobody does that. Just deliver it.<br><br><em>Priya:</em> Too late. Oh. Kai. There's a door behind the oven. And there are, like, fifty ghosts in there.<br><br><i>[fifty tiny bells, a ghost choir]</i><br><br><em>Kai:</em> What? Chat, are you seeing this? Fifty orders at once. Priya, we're number one on the world leaderboard.<br><br><em>Priya:</em> See? A piece of cake. Literally.<br><br><em>Kai:</em> No. No way. Nobody gets the hang of it in twenty minutes. What is going on?<br><br><em>Priya:</em> Okay, fine. I may have watched six hours of tutorials last night. I didn't want to embarrass myself on your stream.<br><br><em>Kai:</em> So you were pretending this whole time? The wall? The dancing witch?<br><br><em>Priya:</em> The wall was real.<br><br>",
+    "model": {
+     "title": "How to play Lotería",
+     "file": "cp4/lesson_12_model.mp3",
+     "transcript": "<strong>Model dialogue: How to play Lotería</strong><br><br><em>Sam:</em> So how do you play Lotería? Is it like bingo?<br><br><em>Lucy:</em> Kind of. The goal is to fill a line on your card before anyone else.<br><br><em>Sam:</em> Okay. What do I do first?<br><br><em>Lucy:</em> First, you take a card and some beans. Then the caller turns over a picture and says a little poem.<br><br><em>Sam:</em> A poem? Like, a riddle?<br><br><em>Lucy:</em> Exactly. Once you've guessed the picture, you put a bean on it. The trick is to listen to the poem, not wait for the name.<br><br><em>Sam:</em> Got it. And when do I win?<br><br><em>Lucy:</em> When you've got a full line, you shout \"¡Lotería!\" Whatever you do, don't shout it too early. Everybody checks. Does that make sense so far?<br><br><em>Sam:</em> Totally. I think I can do this.<br><br><em>Lucy:</em> And that's basically it. Bear with the first round. After that, it's a piece of cake.<br><br>"
+    }
+   },
+   {
+    "n": 13,
+    "title": "The Concert Hall Hearing",
+    "icon": "fa-scale-balanced",
+    "seed": "P4-13",
+    "art": "debate",
+    "vocab": [
+     {
+      "term": "taxpayer",
+      "def": "a person who pays taxes to the government",
+      "ex": "For the average taxpayer, that's about sixty-four dollars a year."
+     },
+     {
+      "term": "zoning",
+      "def": "city rules about what you can build in each area",
+      "ex": "The site needs a zoning change, and it only has parking for two hundred cars."
+     },
+     {
+      "term": "cost overrun",
+      "def": "when a project costs more than the plan said",
+      "ex": "A cost overrun like that isn't a drop in the bucket for families on Pine Street."
+     },
+     {
+      "term": "petition",
+      "def": "a document many people sign to ask for or against something",
+      "ex": "I have a petition with two thousand signatures."
+     },
+     {
+      "term": "foot the bill",
+      "def": "pay for something, often something expensive",
+      "ex": "It went eleven million dollars over budget, and guess who footed the bill?"
+     },
+     {
+      "term": "pay off",
+      "def": "bring good results later",
+      "ex": "Every dollar of this will pay off."
+     },
+     {
+      "term": "back down",
+      "def": "stop fighting for your position",
+      "ex": "Then I'll back down."
+     },
+     {
+      "term": "a drop in the bucket",
+      "def": "a very small amount compared with what is needed",
+      "ex": "A cost overrun like that isn't a drop in the bucket for families on Pine Street."
+     },
+     {
+      "term": "With all due respect",
+      "def": "a polite start before you disagree strongly",
+      "ex": "With all due respect, I've heard less than a pizza a month before."
+     },
+     {
+      "term": "Let me be clear.",
+      "def": "I want to say this directly, with no confusion",
+      "ex": "Let me be clear: this isn't a luxury."
+     },
+     {
+      "term": "Point taken.",
+      "def": "I understand and accept your point",
+      "ex": "Point taken about the market."
+     },
+     {
+      "term": "Hear me out.",
+      "def": "please listen to my whole idea before you answer",
+      "ex": "Then hear me out."
+     }
+    ],
+    "audio": "cp4/lesson_13.mp3",
+    "transcript": "<strong>PART 1: The case for</strong><br><i>[a gavel, a room going quiet]</i><br><br><em>Hart:</em> Good evening. This is a public hearing on the proposed Riverside Concert Hall. Each speaker gets three minutes, and please keep it civil. Mr. Grant, you have the floor.<br><br><em>Theo:</em> Thank you. I teach music at Lincoln High, and I'm here because our kids have nowhere to play. Our youth orchestra performs in a gym. Under a basketball hoop.<br><br><em>Theo:</em> The hall would cost forty-eight million dollars. The city would pay thirty, and the Kessler family has promised the other eighteen.<br><br><em>Hart:</em> Thirty million from the city.<br><br><em>Theo:</em> Yes. For the average taxpayer, that's about sixty-four dollars a year. Less than a pizza a month. In return, we get twelve hundred seats, three hundred and fifty construction jobs, and forty-five permanent ones.<br><br><em>Theo:</em> And every dollar of this will pay off. Restaurants, hotels, visitors on a Friday night. Let me be clear: this isn't a luxury. We do need it. This town does need a place to hear itself.<br><br><i>[applause]</i><br><br><em>Hart:</em> Thank you. Please hold the applause. Ms. Park, you have three minutes.<br><br><strong>PART 2: The case against</strong><br><em>Linda:</em> With all due respect, I've heard less than a pizza a month before. That's what they said about the river stadium. It went eleven million dollars over budget, and guess who footed the bill? We did. A cost overrun like that isn't a drop in the bucket for families on Pine Street.<br><br><em>Theo:</em> The stadium had a different contractor.<br><br><em>Linda:</em> I'm not finished. The site needs a zoning change, and it only has parking for two hundred cars. Twelve hundred seats, two hundred spaces. Do the math.<br><br><em>Linda:</em> And here's what nobody's saying. The hall goes exactly where the Saturday farmers' market is. Seventy vendors. My bakery is one of them. I have a petition with two thousand signatures.<br><br><em>Hart:</em> Mr. Grant, a quick response?<br><br><em>Theo:</em> Point taken about the market. Honestly, I didn't know.<br><br><em>Linda:</em> And for the record, I'm not against music. I played the cello for twenty years. I'd buy the first ticket. Just not on top of my bread.<br><br><em>Theo:</em> Then hear me out. What about the old Riverside Mall? It's empty, it's already zoned for big crowds, it's got a parking garage, and the architect told me it would save around nine million.<br><br><em>Linda:</em> You'd put a concert hall in a shopping mall?<br><br><em>Theo:</em> Next to the old food court. The sound, we'd have to work on that.<br><br><em>Linda:</em> Then I'll back down. If it's the mall, I'll tear up my petition tonight.<br><br><i>[murmurs, a few people clapping]</i><br><br><em>Hart:</em> Well. That's a first for this room. The council will vote in two weeks.<br><br>",
+    "model": {
+     "title": "The skate park vote",
+     "file": "cp4/lesson_13_model.mp3",
+     "transcript": "<strong>Model dialogue: The skate park vote</strong><br><br><em>Mrs. Lee:</em> Mr. Cole, you have the floor. Two minutes.<br><br><em>Andre:</em> Thank you. I'm here tonight because our teenagers skate in parking lots. The city wants a skate park in Elm Park. It costs two million dollars.<br><br><em>Mrs. Lee:</em> And who foots the bill?<br><br><em>Andre:</em> The city pays half. A sports company pays the other half. The numbers are clear: that's about ten dollars per family.<br><br><em>Mrs. Lee:</em> With all due respect, the neighbors say it will be noisy at night.<br><br><em>Andre:</em> Point taken, but the park closes at nine. Let me be clear: this keeps kids off the streets.<br><br><em>Mrs. Lee:</em> And what about the old trees?<br><br><em>Andre:</em> Hear me out: we build it on the empty basketball court, not on the grass. No trees come down.<br><br><em>Mrs. Lee:</em> That's new information. I'd support it if that's in writing.<br><br><em>Andre:</em> It is. Thank you for your time.<br><br>"
+    }
+   },
+   {
+    "n": 14,
+    "title": "Open Mic Comedy",
+    "icon": "fa-microphone",
+    "seed": "P4-14",
+    "art": "social",
+    "vocab": [
+     {
+      "term": "tight five",
+      "def": "a comic's best five minutes of jokes, well practiced",
+      "ex": "Our next comic is doing her tight five for the very first time at this club."
+     },
+     {
+      "term": "callback",
+      "def": "a joke that brings back something from earlier in the show",
+      "ex": "That's called a callback."
+     },
+     {
+      "term": "bomb",
+      "def": "(for a show or a comic) fail completely; nobody laughs",
+      "ex": "Last time I was here, I bombed so hard the bartender gave me a free drink."
+     },
+     {
+      "term": "one-liner",
+      "def": "a joke in one short sentence",
+      "ex": "My one-liners are like my relationships: short, and nobody remembers them."
+     },
+     {
+      "term": "crack up",
+      "def": "start laughing a lot",
+      "ex": "The whole family cracked up at the funeral."
+     },
+     {
+      "term": "fall flat",
+      "def": "fail to make people laugh or react",
+      "ex": "Some jokes fall flat."
+     },
+     {
+      "term": "bring the house down",
+      "def": "make the whole audience laugh or cheer very loudly",
+      "ex": "Now that's how you bring the house down."
+     },
+     {
+      "term": "get a rise out of",
+      "def": "say something to make a person react or get annoyed",
+      "ex": "He was trying to get a rise out of me."
+     },
+     {
+      "term": "I kid you not",
+      "def": "I'm serious; this really happened",
+      "ex": "I kid you not, last time I was here, I bombed so hard the bartender gave me a free drink."
+     },
+     {
+      "term": "Picture this",
+      "def": "imagine this scene",
+      "ex": "Picture this: minute one, hi, mija."
+     },
+     {
+      "term": "Don't get me wrong",
+      "def": "don't misunderstand me (before a complaint)",
+      "ex": "Don't get me wrong, I love my family."
+     },
+     {
+      "term": "Bless his heart",
+      "def": "said with love about someone who is a little silly",
+      "ex": "And my dad. Bless his heart."
+     }
+    ],
+    "audio": "cp4/lesson_14.mp3",
+    "transcript": "<strong>PART 1: Family business</strong><br><i>[small bar, glasses, a few people talking]</i><br><br><em>Rob:</em> Alright, alright. Our next comic is doing her tight five for the very first time at this club. Give it up for Gabby Flores.<br><br><i>[light applause]</i><br><br><em>Gabby:</em> Thank you. Wow. Seven people and a bartender. In my family, that's a sold-out show.<br><br><em>Gabby:</em> So my parents moved here from Mexico when I was six, and I learned English the hard way. In third grade I spilled juice on my pants, and I wanted to tell my teacher I was embarrassed. But in Spanish, embarazada means pregnant.<br><br><em>Gabby:</em> So I stand up, eight years old, and I say, Mrs. Kowalski, I'm embarazada. She called my mother. My mother called my grandmother. By dinner, my uncle in Phoenix had sent a crib.<br><br><i>[laughter]</i><br><br><em>Gabby:</em> Don't get me wrong, I love my family. But they only communicate through voice notes. My mom's voice notes are like podcasts. Eleven minutes. Picture this: minute one, hi, mija. Minute nine, she's still describing the parking lot at Costco. Minute eleven: oh, and your cousin's getting married. Bye.<br><br><em>Gabby:</em> And my dad. Bless his heart. My dad thinks LOL means lots of love. My aunt posted that her dog passed away. My dad commented: LOL. And under that, my mom: me too, LOL.<br><br><em>Gabby:</em> The whole family cracked up at the funeral. Yes. We had a funeral for the dog.<br><br><i>[big laughter]</i><br><br><strong>PART 2: Dating and other disasters</strong><br><em>Gabby:</em> So, I'm single. I know. Shocking. Last month I signed up for a cooking class to meet a man. Long story short... the only thing I picked up was a knife.<br><br><i>[one person laughs]</i><br><br><em>Gabby:</em> Okay. Some jokes fall flat. That one fell flat. That's fine. My one-liners are like my relationships: short, and nobody remembers them.<br><br><i>[laughter]</i><br><br><em>Gabby:</em> But I did meet a guy at the gym. Very handsome. Big arms. Small talk. He was trying to get a rise out of me, so he says, do you even work out? And I said, every night. At three in the morning. I work out all my problems.<br><br><em>Gabby:</em> I kid you not, last time I was here, I bombed so hard the bartender gave me a free drink. Out of pity. Tonight I'm hoping for two.<br><br><em>Gabby:</em> Anyway, the gym guy and I went on one date. He asked me what I do. I said, I'm a comedian. He said, oh, so you don't have a job.<br><br><em>Gabby:</em> And you know what? He was right. I'm single, I'm broke, and twenty years later, I'm still embarazada.<br><br><i>[big laughter and applause]</i><br><br><em>Gabby:</em> That's called a callback. I learned it on YouTube. Thank you, you've been amazing, all seven of you.<br><br><em>Rob:</em> Gabby Flores, everybody. Now that's how you bring the house down. Bartender, I think she earned that second drink.<br><br>",
+    "model": {
+     "title": "The wrong wedding",
+     "file": "cp4/lesson_14_model.mp3",
+     "transcript": "<strong>Model dialogue: The wrong wedding</strong><br><br><em>Jake:</em> Okay, tell me the wedding story. Everybody says it's hilarious.<br><br><em>Mia:</em> So this one time, I was invited to my coworker's wedding. Picture this: a beautiful garden, three hundred people, a mariachi band.<br><br><em>Jake:</em> Sounds great.<br><br><em>Mia:</em> It was. I hug the bride, I dance with the grandmother, I cry during the speeches. And I'm thinking, wow, I love this family.<br><br><em>Jake:</em> And?<br><br><em>Mia:</em> And then, out of nowhere, I see my coworker. Walking into the garden next door. In her wedding dress.<br><br><em>Jake:</em> No.<br><br><em>Mia:</em> I kid you not. I was at the wrong wedding. For two hours.<br><br><em>Jake:</em> What did you do?<br><br><em>Mia:</em> Long story short... I took a piece of cake, and I walked very slowly to the right wedding.<br><br>"
+    }
+   },
+   {
+    "n": 15,
+    "title": "The Audition Panel",
+    "icon": "fa-masks-theater",
+    "seed": "P4-15",
+    "art": "theater",
+    "vocab": [
+     {
+      "term": "understudy",
+      "def": "an actor who learns a role and plays it if the main actor can't",
+      "ex": "But I want you as the understudy."
+     },
+     {
+      "term": "stage presence",
+      "def": "a special energy on stage that makes people watch you",
+      "ex": "That's stage presence."
+     },
+     {
+      "term": "pitchy",
+      "def": "singing a little too high or too low, not on the right note",
+      "ex": "But the high note at the end was a little pitchy."
+     },
+     {
+      "term": "showstopper",
+      "def": "a moment so good that the audience applauds for a long time",
+      "ex": "For what it's worth, the dance break was a showstopper."
+     },
+     {
+      "term": "take it from the top",
+      "def": "start again from the beginning",
+      "ex": "Can I take it from the top?"
+     },
+     {
+      "term": "hold back",
+      "def": "not show all your feelings or energy",
+      "ex": "You were holding back in the first verse, like you were scared of the microphone."
+     },
+     {
+      "term": "rough around the edges",
+      "def": "good, but not polished or finished yet",
+      "ex": "Technically, you're rough around the edges."
+     },
+     {
+      "term": "knock it out of the park",
+      "def": "do something extremely well",
+      "ex": "You'll knock it out of the park."
+     },
+     {
+      "term": "For what it's worth",
+      "def": "this is my opinion; maybe it helps",
+      "ex": "For what it's worth, the dance break was a showstopper."
+     },
+     {
+      "term": "If anything",
+      "def": "if I must say something, it's this (often the opposite of what you expect)",
+      "ex": "If anything, you need to be bigger."
+     },
+     {
+      "term": "I'll be straight with you",
+      "def": "I'll tell you the truth directly",
+      "ex": "I'll be straight with you, Rosa."
+     },
+     {
+      "term": "I hate to say it",
+      "def": "I'm sorry, but this is true (before a negative comment)",
+      "ex": "I hate to say it, but when you stopped, I almost said next."
+     }
+    ],
+    "audio": "cp4/lesson_15.mp3",
+    "transcript": "<strong>PART 1: The audition</strong><br><em>Vivian:</em> Next. Number forty-two. Name, and what you're doing for us.<br><br><em>Rosa:</em> Hi. I'm Rosa Mendez. I'm singing Midnight on Neon Avenue, from the show, and I'll dance the second verse.<br><br><em>Dev:</em> Whenever you're ready.<br><br><i>[piano; Rosa sings and tap-dances; after fifteen seconds she stops]</i><br><br><em>Rosa:</em> Sorry. I'm so sorry. Can I take it from the top?<br><br><em>Vivian:</em> No. Keep going from there.<br><br><i>[piano again, fast tap dancing, a long high note, silence]</i><br><br><em>Hank:</em> Okay. Wow. For what it's worth, the dance break was a showstopper. Your feet were faster than our drummer.<br><br><em>Dev:</em> I'll be straight with you, Rosa. Your low notes? Lovely. But the high note at the end was a little pitchy. And you were holding back in the first verse, like you were scared of the microphone.<br><br><em>Rosa:</em> I was. I still am.<br><br><em>Vivian:</em> I hate to say it, but when you stopped, I almost said next. But then you came back, and you didn't apologize again. That's stage presence. You can't teach that.<br><br><em>Hank:</em> If anything, you need to be bigger. Arms, face, everything. You're in a theater, not an elevator.<br><br><em>Vivian:</em> Technically, you're rough around the edges. Your breathing is all over the place. But you've got something.<br><br><strong>PART 2: Who signed her up?</strong><br><em>Vivian:</em> So where did you train?<br><br><em>Rosa:</em> Here. Kind of.<br><br><em>Dev:</em> Here in Chicago?<br><br><em>Rosa:</em> Here in this building. I clean the theater. Night shift. When everybody leaves, I turn on one light and I practice on this stage. For two years.<br><br><em>Hank:</em> Wait. You're the janitor?<br><br><em>Rosa:</em> Facilities assistant. But yes.<br><br><em>Hank:</em> Two years? Alone? With the mop?<br><br><em>Rosa:</em> Sometimes the mop is my partner. It's a very patient dancer.<br><br><em>Dev:</em> Honestly, that explains the tap shoes I keep finding in the lost and found.<br><br><em>Dev:</em> Then how did you get on the list? These auditions were by invitation only.<br><br><em>Vivian:</em> I put her on it.<br><br><em>Hank:</em> You what?<br><br><em>Vivian:</em> One night in October I forgot my reading glasses and came back at eleven. Somebody was singing the whole second act to an empty house. I stood in the back for forty minutes.<br><br><em>Rosa:</em> You heard me? Oh my God. I thought nobody ever...<br><br><em>Vivian:</em> Rosa, here's the deal. You're not ready to be our lead. Not yet. But I want you as the understudy. You learn the part, you work with Dev on that high note, and if Sasha gets sick one night, you go on.<br><br><em>Rosa:</em> The understudy. That's... yes. Yes, absolutely.<br><br><em>Hank:</em> And Rosa, next time you practice at midnight, invite us. You'll knock it out of the park.<br><br><em>Rosa:</em> Only if somebody else mops the stage.<br><br>",
+    "model": {
+     "title": "The tongue-twister show",
+     "file": "cp4/lesson_15_model.mp3",
+     "transcript": "<strong>Model dialogue: The tongue-twister show</strong><br><br><em>Paula:</em> Thank you, Ethan. That was your tongue twister performance. Are you ready for some feedback?<br><br><em>Ethan:</em> I think so. Be gentle.<br><br><em>Paula:</em> What I loved was your energy. You looked at the camera and you smiled the whole time.<br><br><em>Ethan:</em> Thanks. I was so nervous.<br><br><em>Paula:</em> I'll be straight with you: the first line was good... but it was too fast. I lost some words.<br><br><em>Ethan:</em> Can I ask what you mean by too fast? Like, all of it?<br><br><em>Paula:</em> Mostly \"she sells sea shells\". If anything, I'd like to see more pauses. Next time, try it at half the speed.<br><br><em>Ethan:</em> Okay. Half the speed, more pauses. Thank you, that's really helpful.<br><br><em>Paula:</em> And for what it's worth, your ending was the best part. Very funny face.<br><br><em>Ethan:</em> That wasn't a face. That was me running out of air.<br><br>"
+    }
+   },
+   {
+    "n": 16,
+    "title": "No Spoilers!",
+    "icon": "fa-comments",
+    "seed": "P4-16",
+    "art": "conversation",
+    "vocab": [
+     {
+      "term": "showrunner",
+      "def": "the person in charge of a TV series: the stories, the writers and the big decisions",
+      "ex": "Anyway, can we talk about the showrunner?"
+     },
+     {
+      "term": "cliffhanger",
+      "def": "an ending that stops at a very exciting moment, so you need to see what happens next",
+      "ex": "Season three ended on a huge cliffhanger, so I've been guessing for months."
+     },
+     {
+      "term": "recap",
+      "def": "a short summary of what happened in an episode or a game",
+      "ex": "I woke up during the credits and read the recap on my phone."
+     },
+     {
+      "term": "fan theory",
+      "def": "an idea that fans invent to explain a mystery in a story before it is revealed",
+      "ex": "I have a fan theory."
+     },
+     {
+      "term": "fall behind",
+      "def": "not keep up; be later or slower than you planned or than other people",
+      "ex": "I've, um, kind of fallen behind."
+     },
+     {
+      "term": "let slip",
+      "def": "say something secret by accident",
+      "ex": "And if anyone lets slip one more thing about that dog, I'm leaving this call."
+     },
+     {
+      "term": "jump the shark",
+      "def": "(a series) become silly or bad because the writers try something too crazy to keep people watching",
+      "ex": "That's where the show jumped the shark."
+     },
+     {
+      "term": "sleep through",
+      "def": "stay asleep while something (a noise, a show, an alarm) happens",
+      "ex": "You're telling me you managed to sleep through the finale?"
+     },
+     {
+      "term": "Tell me about it.",
+      "def": "I completely agree; I know exactly how bad it is",
+      "ex": "Tell me about it."
+     },
+     {
+      "term": "Can I jump in?",
+      "def": "a polite way to ask if you can speak now, when others are talking",
+      "ex": "Okay, can I jump in?"
+     },
+     {
+      "term": "I'm just saying.",
+      "def": "added after an opinion to say 'don't be angry, it's only my opinion'",
+      "ex": "That's different. I'm just saying."
+     },
+     {
+      "term": "Wait. Back up.",
+      "def": "stop and go back to something you said a moment ago, because I am surprised or confused",
+      "ex": "Wait. Back up. There's a talking dog?"
+     }
+    ],
+    "audio": "cp4/lesson_16.mp3",
+    "transcript": "<strong>PART 1: The rules</strong><br><i>[video call connecting]</i><br><br><em>Priya:</em> Okay, is everybody here? Rosa, your camera's frozen. Oh, no, wait, that's just your face.<br><br><em>Rosa:</em> Very funny. I'm here. And before anybody says a word, I have rules.<br><br><em>Danny:</em> Rules? It's a video call, not a courtroom.<br><br><em>Rosa:</em> Rule number one: I haven't seen the finale. I've, um, kind of fallen behind. I'm still on season three.<br><br><em>Danny:</em> Season three? Rosa, there are five seasons. You're two whole seasons behind.<br><br><em>Rosa:</em> I know. I mean, I have a job, Danny. Some of us don't watch TV at work.<br><br><em>Danny:</em> I watch it on my lunch break. That's different. I'm just saying. And last night I watched the finale at one a.m., after a double shift, and it was worth every minute.<br><br><em>Priya:</em> Okay, okay. So we talk about the finale with zero spoilers. We can do that. We're adults.<br><br><em>Danny:</em> Totally. Well, I'll just say one tiny thing about the wedding at the barn—<br><br><em>Rosa:</em> Nope. I just muted you, Danny. You're a tiny silent rectangle now.<br><br><em>Priya:</em> Look at him. He's still talking. He's waving his arms like a drowning man.<br><br><em>Rosa:</em> Fine. One more chance.<br><br><em>Danny:</em> Thank you. I was going to say the wedding was the best episode. That's it. No details.<br><br><em>Priya:</em> Also, it wasn't at a barn. It was on the boat.<br><br><em>Danny:</em> Right, the boat. That's what I meant.<br><br><em>Priya:</em> Anyway, can we talk about the showrunner? She said in an interview that she planned that ending for ten years.<br><br><em>Danny:</em> Ten years. And season four still went on forever. Eight episodes about a broken ski lift.<br><br><em>Priya:</em> Tell me about it. That's where the show jumped the shark. The talking dog? Come on.<br><br><em>Rosa:</em> Wait. Back up. There's a talking dog?<br><br><em>Danny:</em> Forget we said that.<br><br><strong>PART 2: The theory</strong><br><em>Rosa:</em> Okay, can I jump in? Season three ended on a huge cliffhanger, so I've been guessing for months. I have a fan theory. I've never told anyone.<br><br><em>Priya:</em> Go ahead. We won't say if it's right.<br><br><em>Rosa:</em> I think the grandpa isn't really dead. He's the one sending the letters. And the last scene is the whole family on the mountain, and he's up at the top, watching them.<br><br><em>Priya:</em> Rosa. Did someone tell you?<br><br><em>Rosa:</em> No. Why? Am I right?<br><br><em>Priya:</em> I need to sit down. I am sitting down. I need to sit down more.<br><br><em>Danny:</em> That's, yeah. That's kind of exactly the ending. Except the letters, I think. I mean, it was the letters, right, Priya?<br><br><em>Priya:</em> Danny, it was obviously the letters. The whole finale is about the letters. Did you even watch it?<br><br><em>Danny:</em> Okay. I have to confess something.<br><br><em>Rosa:</em> Oh, this is better than the show.<br><br><em>Danny:</em> I fell asleep. Like, twenty minutes in. I woke up during the credits and read the recap on my phone.<br><br><em>Rosa:</em> You're telling me you managed to sleep through the finale? After five seasons?<br><br><em>Danny:</em> It was a long day. And honestly, the recap was really well written.<br><br><em>Priya:</em> So the guy who watched it didn't watch it, and the girl who didn't watch it knows the ending.<br><br><em>Rosa:</em> New rule. I still have two seasons and a talking dog to go. And if anyone lets slip one more thing about that dog, I'm leaving this call.<br><br>",
+    "model": {
+     "title": "Guess the series",
+     "file": "cp4/lesson_16_model.mp3",
+     "transcript": "<strong>Model dialogue: Guess the series</strong><br><br><em>Kayla:</em> Okay, guess this one. It's basically about a chemistry teacher who has a really bad year.<br><br><em>Ben:</em> A bad year how?<br><br><em>Kayla:</em> Without giving anything away, he gets sick, he needs money, and he, um, finds a very illegal way to make it.<br><br><em>Ben:</em> Hmm. Is it a comedy?<br><br><em>Kayla:</em> Not really. I mean, there are funny moments, but it's kind of dark. It starts slow, but by season two you can't stop.<br><br><em>Ben:</em> Does he get caught?<br><br><em>Kayla:</em> Let's just say I won't spoil it. But the last episode is one of the best finales ever.<br><br><em>Ben:</em> Give me one more clue. Where does it happen?<br><br><em>Kayla:</em> In the desert. And there's an RV. That's all you get.<br><br><em>Ben:</em> It's 'Breaking Bad'.<br><br><em>Kayla:</em> Yes. And you didn't hear a single spoiler.<br><br>"
+    }
+   },
+   {
+    "n": 17,
+    "title": "Lost in Lisbon",
+    "icon": "fa-plane",
+    "seed": "P4-17",
+    "art": "travel",
+    "vocab": [
+     {
+      "term": "layover",
+      "def": "a stop between two flights, when you wait at an airport or in a city",
+      "ex": "I had a nine-hour layover in Lisbon."
+     },
+     {
+      "term": "carry-on",
+      "def": "the small bag you take with you onto the plane",
+      "ex": "I left the airport with just my carry-on."
+     },
+     {
+      "term": "cobblestones",
+      "def": "small round stones that cover old streets",
+      "ex": "Hills everywhere, yellow trams, cobblestones that destroy your ankles."
+     },
+     {
+      "term": "pickpocket",
+      "def": "a thief who takes things from your pockets or bag without you noticing",
+      "ex": "This guy is a pickpocket."
+     },
+     {
+      "term": "hop on",
+      "def": "get on a bus, train or tram quickly and easily",
+      "ex": "I hopped on the metro, and forty minutes later I'm in the old part of the city."
+     },
+     {
+      "term": "talk someone into",
+      "def": "persuade someone to do something they did not plan to do",
+      "ex": "They talked me into dinner at their place."
+     },
+     {
+      "term": "in the middle of nowhere",
+      "def": "in a place far from everything, where you don't know where you are",
+      "ex": "Ten minutes later, I'm in the middle of nowhere."
+     },
+     {
+      "term": "a blessing in disguise",
+      "def": "something that looks bad at first but later brings something good",
+      "ex": "it turned out to be a blessing in disguise."
+     },
+     {
+      "term": "Here's where it gets weird.",
+      "def": "used in a story just before the strange or surprising part",
+      "ex": "Here's where it gets weird."
+     },
+     {
+      "term": "Brace yourselves.",
+      "def": "get ready, because something shocking or difficult is coming",
+      "ex": "Brace yourselves, everybody."
+     },
+     {
+      "term": "Get out of here.",
+      "def": "(friendly) no way, I can't believe it",
+      "ex": "Get out of here."
+     },
+     {
+      "term": "No joke.",
+      "def": "it's really true; I'm serious",
+      "ex": "No joke. Same gray hat."
+     }
+    ],
+    "audio": "cp4/lesson_17.mp3",
+    "transcript": "<strong>PART 1: The man in the gray hat</strong><br><em>Carla:</em> Welcome back to Wrong Turn, the podcast about trips that went terribly, beautifully wrong. I'm Carla, and my guest today is Owen, who has a story about Lisbon. Owen, set it up for us.<br><br><em>Owen:</em> Okay. So, three years ago I was flying from Boston to Rome, and I had a nine-hour layover in Lisbon.<br><br><em>Carla:</em> Nine hours. That's not a layover, that's a vacation.<br><br><em>Owen:</em> Exactly. So I checked my big suitcase all the way to Rome, and I left the airport with just my carry-on. A backpack, my jacket, my passport. I hopped on the metro, and forty minutes later I'm in the old part of the city.<br><br><em>Carla:</em> And it's gorgeous, right?<br><br><em>Owen:</em> It's ridiculous. Hills everywhere, yellow trams, cobblestones that destroy your ankles. I go into this tiny bakery, I buy a custard tart, the famous one, pastel de nata, I pay, and I'm the happiest man in Portugal.<br><br><em>Carla:</em> I can hear a 'but' coming.<br><br><i>[tram bell]</i><br><br><em>Owen:</em> Here's where it gets weird. I hop on Tram 28. It's packed. And there's an old man in a gray hat staring at me. Not looking. Staring.<br><br><em>Carla:</em> Oh no.<br><br><em>Owen:</em> He moves closer. He taps my shoulder. He touches my backpack. And I'm thinking, okay, I've read the travel blogs. This guy is a pickpocket.<br><br><em>Carla:</em> So what did you do?<br><br><em>Owen:</em> I panicked. The doors opened, I jumped off and ran up the steepest hill in Europe. Ten minutes later, I'm in the middle of nowhere. A little street, laundry over my head, one cat, no signal. And then I put my hand in my jacket... and it's empty. No passport.<br><br><strong>PART 2: The police station</strong><br><em>Carla:</em> Brace yourselves, everybody. He's in a foreign country, his flight leaves in four hours, and his passport is gone.<br><br><em>Owen:</em> I was sure the old man took it. So I find a police station, I'm practicing my angry speech in my head, I walk in, and there, at the counter, holding my passport... is the old man.<br><br><em>Carla:</em> Get out of here.<br><br><em>Owen:</em> No joke. Same gray hat. He saw me drop my passport at the bakery, he picked it up, and he followed me onto the tram to give it back. All that tapping? He was trying to tell me.<br><br><em>Carla:</em> And you ran away from him. Up a hill.<br><br><em>Owen:</em> He's eighty-one. He followed me up the hill, too. Then his granddaughter, Inês, shows up to translate, and they won't let me go. They talked me into dinner at their place. 'Just one hour,' she said.<br><br><em>Carla:</em> How long was it?<br><br><em>Owen:</em> Four hours. Soup, grilled fish, his whole life story. I missed my flight.<br><br><em>Carla:</em> Oh, Owen.<br><br><em>Owen:</em> And the next flight to Rome was two days later. So I stayed at their family's guesthouse, Inês showed me the city, and, well, it turned out to be a blessing in disguise.<br><br><em>Carla:</em> Wait. Where are you recording this right now?<br><br><em>Owen:</em> In Lisbon. In Inês's kitchen. We got married in June.<br><br><em>Carla:</em> And the old man?<br><br><em>Owen:</em> Senhor Abílio. He's my grandfather-in-law now. And he still says I owe him a pastry.<br><br>",
+    "model": {
+     "title": "The noise outside the tent",
+     "file": "cp4/lesson_17_model.mp3",
+     "transcript": "<strong>Model dialogue: The noise outside the tent</strong><br><br><em>Lucy:</em> So there I was, camping alone in Arizona, in the middle of nowhere.<br><br><em>Raj:</em> Alone? That's brave.<br><br><em>Lucy:</em> Or stupid. It's midnight, no moon. And here's where it gets weird: I hear something outside the tent.<br><br><em>Raj:</em> What kind of something?<br><br><em>Lucy:</em> Footsteps. Small ones. Then the sound of... plastic. Someone was opening my food bag.<br><br><em>Raj:</em> Get out of here. What did you do?<br><br><em>Lucy:</em> I had no idea what to do. I took my flashlight, I opened the tent very slowly, and that's when I saw it.<br><br><em>Raj:</em> A bear?<br><br><em>Lucy:</em> A raccoon. With a whole bag of marshmallows in its hands. It looked at me like I was the thief.<br><br><em>Raj:</em> So who won?<br><br><em>Lucy:</em> The raccoon. In the end, I ate cold beans for breakfast. Looking back, it's my favorite trip ever.<br><br>"
+    }
+   },
+   {
+    "n": 18,
+    "title": "The Stage Manager Job",
+    "icon": "fa-briefcase",
+    "seed": "P4-18",
+    "art": "career",
+    "vocab": [
+     {
+      "term": "matinee",
+      "def": "a show in a theater or cinema in the afternoon",
+      "ex": "the crew is building the set for the matinee."
+     },
+     {
+      "term": "intermission",
+      "def": "the short break in the middle of a play, a concert or a film",
+      "ex": "Two years ago, our lead broke her ankle at intermission."
+     },
+     {
+      "term": "blackout",
+      "def": "in a theater, the moment when all the stage lights go off",
+      "ex": "I called a blackout cue ten seconds too early."
+     },
+     {
+      "term": "prompt book",
+      "def": "the stage manager's copy of the script, with every light, sound and actor's move written in it",
+      "ex": "I started marking every cue in my prompt book in two colors."
+     },
+     {
+      "term": "think on your feet",
+      "def": "make good decisions very quickly, without time to prepare",
+      "ex": "Can you think on your feet?"
+     },
+     {
+      "term": "step up",
+      "def": "take responsibility and act when someone is needed",
+      "ex": "You'd step up like that?"
+     },
+     {
+      "term": "keep a cool head",
+      "def": "stay calm in a difficult situation",
+      "ex": "The trick is to keep a cool head."
+     },
+     {
+      "term": "go the extra mile",
+      "def": "do more than people expect from you",
+      "ex": "we always ask candidates to go the extra mile."
+     },
+     {
+      "term": "If I'm being honest",
+      "def": "a soft way to start a true answer that may sound a little personal or negative",
+      "ex": "If I'm being honest, I want to sleep in the same bed for more than three nights."
+     },
+     {
+      "term": "That's a great question.",
+      "def": "a polite phrase to show interest and to win a few seconds to think",
+      "ex": "That's a great question."
+     },
+     {
+      "term": "Let me give you an example.",
+      "def": "a phrase that introduces a real story to prove what you say",
+      "ex": "Let me give you an example."
+     },
+     {
+      "term": "Does that answer your question?",
+      "def": "a polite way to finish an answer and check that it was enough",
+      "ex": "Does that answer your question?"
+     }
+    ],
+    "audio": "cp4/lesson_18.mp3",
+    "transcript": "<strong>PART 1: The questions</strong><br><i>[hammering in the distance]</i><br><br><em>Harriet:</em> Thanks for coming in, Theo. Sorry about the noise, the crew is building the set for the matinee. So. Tell me about your experience.<br><br><em>Theo:</em> Sure. I've been a stage manager for six years? Mostly musicals? And I managed a crew of twelve on a national tour?<br><br><em>Harriet:</em> Are you asking me or telling me?<br><br><em>Theo:</em> Sorry. Telling you. I've been a stage manager for six years. I managed a crew of twelve on a national tour, forty cities in eight months.<br><br><em>Harriet:</em> Better. So why leave touring?<br><br><em>Theo:</em> If I'm being honest, I want to sleep in the same bed for more than three nights. And I want a theater that feels like home.<br><br><em>Harriet:</em> Fair. Now the hard one. Tell me about a mistake.<br><br><em>Theo:</em> That's a great question. Let me give you an example. In my first year, I called a blackout cue ten seconds too early. The stage went dark in the middle of a kiss.<br><br><em>Harriet:</em> Oh, no.<br><br><em>Theo:</em> The audience laughed for a full minute. After the show I went to both actors and apologized, and I started marking every cue in my prompt book in two colors. I haven't missed one since.<br><br><em>Harriet:</em> Two colors. I like that. And when things go wrong in the middle of a show? Can you think on your feet?<br><br><em>Theo:</em> Two years ago, our lead broke her ankle at intermission. I had the understudy in costume and on stage in eleven minutes. Does that answer your question?<br><br><em>Harriet:</em> It does.<br><br><strong>PART 2: The crisis</strong><br><i>[door bursts open]</i><br><br><em>Dev:</em> Harriet, sorry, sorry. The lighting board just crashed. Totally dead. The matinee starts in twenty minutes and there are three hundred people in the lobby.<br><br><em>Harriet:</em> Oh, wonderful. Theo, I'm afraid we'll have to finish this another day.<br><br><em>Theo:</em> Wait. Can I help? Do you have work lights? And two people with flashlights?<br><br><em>Dev:</em> I mean, yes?<br><br><em>Theo:</em> Then we don't cancel. We run the first act with work lights, and I call simple cues by radio. It won't be pretty, but it'll be a show. And somebody tells the actors now, before they hear it from the audience.<br><br><em>Harriet:</em> You'd step up like that? You don't even work here.<br><br><em>Theo:</em> Not yet. The trick is to keep a cool head. If the stage manager panics, everybody panics.<br><br><em>Harriet:</em> Dev, how did he do?<br><br><em>Dev:</em> Honestly? Great. He didn't even blink.<br><br><em>Theo:</em> Hold on. This was a test?<br><br><em>Harriet:</em> The board is fine. We do this to every candidate. Most of them ask where the exit is.<br><br><em>Theo:</em> I know.<br><br><em>Harriet:</em> You know?<br><br><em>Theo:</em> Dev was holding the prompt book upside down. And the hammering stopped five minutes ago. Your whole crew is behind that door, listening.<br><br><i>[muffled laughter behind the door]</i><br><br><em>Harriet:</em> Theo, we always ask candidates to go the extra mile. You went two. When can you start?<br><br>",
+    "model": {
+     "title": "The museum guide interview",
+     "file": "cp4/lesson_18_model.mp3",
+     "transcript": "<strong>Model dialogue: The museum guide interview</strong><br><br><em>Grace:</em> So, Alex, why do you want to be a guide at the Science Museum?<br><br><em>Alex:</em> I'm really excited about working with kids. I've been working as a math tutor for three years, and my favorite moment is when something finally clicks.<br><br><em>Grace:</em> Nice. What's your biggest strength?<br><br><em>Alex:</em> My biggest strength is probably my energy. I can talk to forty kids at once and keep them listening.<br><br><em>Grace:</em> Tell me about a mistake.<br><br><em>Alex:</em> That's a great question. Once I prepared a whole class with the wrong exam topics. I told the parents the same day, and I gave two free classes.<br><br><em>Grace:</em> And what did you learn?<br><br><em>Alex:</em> What I learned from that was to check everything twice, and to say sorry fast.<br><br><em>Grace:</em> Last one. A kid gets lost in the museum during your tour. What do you do?<br><br><em>Alex:</em> In that situation, the first thing I'd do is stop the group and call security. Then I'd keep everyone together and calm until we find the kid.<br><br><em>Grace:</em> Good. Do you have any questions for me?<br><br><em>Alex:</em> Yes. Can I ask you a question about the team? How many guides work on weekends?<br><br>"
+    }
+   },
+   {
+    "n": 19,
+    "title": "The Lighthouse Tapes",
+    "icon": "fa-magnifying-glass",
+    "seed": "P4-19",
+    "art": "mystery",
+    "vocab": [
+     {
+      "term": "foghorn",
+      "def": "a very loud horn that warns ships when there is fog",
+      "ex": "The light just went out. And the foghorn stopped."
+     },
+     {
+      "term": "logbook",
+      "def": "a book where someone writes what happens every day, with the time",
+      "ex": "I'll write it in the logbook right now."
+     },
+     {
+      "term": "high tide",
+      "def": "the time when the sea is at its highest level",
+      "ex": "It's high tide, and the rocks are just under the water."
+     },
+     {
+      "term": "circuit breaker",
+      "def": "a switch that turns the electricity on or off in a building",
+      "ex": "The circuit breaker is off."
+     },
+     {
+      "term": "add up",
+      "def": "(of facts) make sense together; usually 'it doesn't add up'",
+      "ex": "None of this adds up."
+     },
+     {
+      "term": "throw someone off the scent",
+      "def": "give someone false information so they look in the wrong place",
+      "ex": "You're trying to throw her off the scent, Uncle Walt."
+     },
+     {
+      "term": "cover up",
+      "def": "hide a mistake or a crime so people don't discover it",
+      "ex": "Somebody in this room is covering something up."
+     },
+     {
+      "term": "own up",
+      "def": "say that you did something wrong",
+      "ex": "somebody is going to own up."
+     },
+     {
+      "term": "Says who?",
+      "def": "a direct way to say 'who decided that? I don't agree'",
+      "ex": "Says who? The salesman?"
+     },
+     {
+      "term": "Something's off.",
+      "def": "something is strange or wrong here, but I'm not sure what",
+      "ex": "Something's off."
+     },
+     {
+      "term": "Not so fast.",
+      "def": "wait, don't decide or act so quickly",
+      "ex": "Not so fast."
+     },
+     {
+      "term": "Don't play dumb.",
+      "def": "don't pretend you don't know; I know you do",
+      "ex": "Don't play dumb, Cody."
+     }
+    ],
+    "audio": "cp4/lesson_19.mp3",
+    "transcript": "<strong>PART 1: The light goes out</strong><br><i>[wind and waves]</i><br><br><em>Narrator:</em> Gull Rock Lighthouse, off the coast of Maine. Tonight is Walter Hale's last night as the keeper. Tomorrow, after forty-one years, a machine takes his job. A radio reporter, Lena Ortiz, has come to record it.<br><br><em>Lena:</em> Okay, the recorder's on. It's eleven thirty-five. Walter, how does it feel?<br><br><em>Walter:</em> How does it feel? They're replacing forty-one years of me with a gray box from Ohio. It never sleeps, never gets old. Lucky box.<br><br><em>Cody:</em> Uncle Walt, come on. The Coast Guard says the automatic system is safer.<br><br><em>Walter:</em> Says who? The salesman?<br><br><em>Cody:</em> I'm going down to the boathouse. I have to make a call.<br><br><em>Narrator:</em> Cody leaves. Walter says goodnight and walks to his cottage. The key to the tower hangs on a string around his neck, as always. It is the only key. Lena stays at the top of the tower, alone, recording the storm.<br><br><i>[a loud click, the foghorn stops]</i><br><br><em>Lena:</em> Eleven forty. The light just went out. And the foghorn stopped.<br><br><em>Narrator:</em> Out at sea, a small fishing boat is heading straight for the rocks. It's high tide, and the rocks are just under the water.<br><br><i>[a ship's horn, far away]</i><br><br><em>Lena:</em> Okay, okay. Stairs. The door to the generator room is open. It isn't broken; someone opened it with a key. The circuit breaker is off. Machines don't flip switches. On. Come on.<br><br><i>[an electric hum, the foghorn returns]</i><br><br><em>Narrator:</em> The light comes back. The boat turns away, just in time.<br><br><strong>PART 2: Questions in the cottage</strong><br><i>[knocking on a door]</i><br><br><em>Walter:</em> What is it? I've been asleep since eleven.<br><br><em>Lena:</em> The light went out, Walter. A boat almost hit the rocks.<br><br><em>Walter:</em> See? I told them. Their precious machine failed. I'll write it in the logbook right now.<br><br><em>Lena:</em> Not so fast. Can I see it? It says, 'Eleven forty. Light failed. Automatic system. Told you so.' It's already written, Walter. In your handwriting. And the ink is dry.<br><br><em>Walter:</em> I heard the boat, I looked at the clock.<br><br><em>Lena:</em> Something's off. Your coat by the door is soaking wet. It's been raining since ten.<br><br><em>Walter:</em> I went out for firewood this afternoon.<br><br><i>[door opens, rain]</i><br><br><em>Cody:</em> What's going on? I saw the light go dark from the boathouse.<br><br><em>Walter:</em> Ask him. Ask him who he's always calling at midnight. Don't play dumb, Cody. You'd sell this rock to a hotel tomorrow.<br><br><em>Cody:</em> I was on the phone with the bank, okay? Look. Eleven thirty-two to eleven fifty-one. And I don't have a key to anything. You're trying to throw her off the scent, Uncle Walt.<br><br><em>Lena:</em> None of this adds up. Or maybe it adds up too well.<br><br><em>Walter:</em> I've given forty-one years to this light.<br><br><em>Lena:</em> Somebody in this room is covering something up. And before the Coast Guard gets here, somebody is going to own up.<br><br><i>[the foghorn, long and low]</i><br><br><em>Narrator:</em> Who switched off the light at Gull Rock, and why? Lena knows. Do you? Listen again. You have all the clues.<br><br>",
+    "model": {
+     "title": "The missing violin",
+     "file": "cp4/lesson_19_model.mp3",
+     "transcript": "<strong>Model dialogue: The missing violin</strong><br><br><em>Inspector:</em> Mr. Lane, the violin disappeared during the concert. Where were you at nine fifteen?<br><br><em>Victor:</em> On stage, of course. I swear I was playing with the orchestra the whole time.<br><br><em>Inspector:</em> Then explain this: the second half started at nine thirty. At nine fifteen it was the break.<br><br><em>Victor:</em> Fine. During the break, I went outside for some air.<br><br><em>Inspector:</em> In the rain? Your jacket is perfectly dry.<br><br><em>Victor:</em> That's impossible, because... I had an umbrella.<br><br><em>Inspector:</em> You knew about the old case under the stage, didn't you?<br><br><em>Victor:</em> Everybody knows about that case.<br><br><em>Inspector:</em> No, Mr. Lane. Only the people who built the stage. Like your brother.<br><br><em>Victor:</em> ...It all makes sense now, doesn't it?<br><br><em>Inspector:</em> Meanwhile, at the airport, your brother is buying one ticket to Vienna.<br><br>"
+    }
    }
   ]
  },
