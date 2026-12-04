@@ -672,9 +672,15 @@
             }).then(function (r) {
                 return r.json().catch(function () { return {}; }).then(function (j) {
                     if (!r.ok || !j || j.ok !== true) throw new Error((j && typeof j.error === "string" && j.error) || ("HTTP " + r.status));
+                    return j;
                 });
             })
-                .then(function () { alert("¡Enviado! " + name + " recibirá un correo de bienvenida con su nivel (" + conf + ") y su curso confirmados.\n\nSi no lo ve en unos minutos, pídele que revise la carpeta de spam o promociones."); })
+                .then(function (j) {
+                    if (j && j.studentCopySent === false) {
+                        alert("⚠ El registro SÍ llegó a la academia, pero el correo a " + name + " (" + email + ") NO se pudo entregar.\n\nAvísale por otro medio su nivel (" + conf + ") y su curso, o vuelve a intentarlo más tarde.");
+                        return;
+                    }
+                    alert("¡Enviado! " + name + " recibirá un correo de bienvenida con su nivel (" + conf + ") y su curso confirmados.\n\nSi no lo ve en unos minutos, pídele que revise la carpeta de spam o promociones."); })
                 .catch(function (e) { alert("No se pudo enviar el correo: " + e.message + "\nRevisa la conexión e inténtalo de nuevo."); })
                 .then(function () { btn.disabled = false; btn.innerHTML = prev; });
         }

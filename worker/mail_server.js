@@ -228,7 +228,10 @@ async function sendViaProvider(env, payload) {
   if (!ok) return MAIL_ERR("mail_failed", "No se pudo enviar. Inténtalo de nuevo más tarde.", 502);
   /* copia al alumno (solo oral_interview): texto fijo armado aquí */
   if (payload._autoresponse && payload.email) {
-    await providerPost(env, { to: payload.email, subject, text: payload._autoresponse, replyTo: MAIL_DEFAULT_TO }).catch(() => false);
+    const copyOk = await providerPost(env, { to: payload.email, subject, text: payload._autoresponse,
+      replyTo: String(env.MAIL_TO || MAIL_DEFAULT_TO) }).catch(() => false);
+    /* el aviso a la academia ya salió: 200, pero se dice si el alumno NO recibió su copia */
+    return [200, { ok: true, studentCopySent: copyOk === true }];
   }
   return [200, { ok: true }];
 }

@@ -409,17 +409,27 @@ async function assignRoom(env, ctx, token, uid, week) {
   }
 }
 
-async function board(env, ctx, user) {
+/* gate(): descuenta el tope global del tablero UNA vez por petición, y solo
+   si hay que ir a Firestore (fallo de caché). Una respuesta servida de
+   memoria cuesta 0 lecturas y no gasta el tope de todos. Devuelve null si
+   pasa, o la respuesta 429. */
+async function board(env, ctx, user, gate) {
   const off = tzOffsetMin(env), now = Date.now();
   const week = isoWeek(now, off);
-  const token = await ctx.saAccessToken(env);
   let place = placeCache.get(user.uid + "|" + week);
   if (!place) {
+    const lim = await gate();
+    if (lim) return lim;
+    const token = await ctx.saAccessToken(env);
     const got = await batchGet(ctx, token, ["league_place/" + user.uid]);
     place = readPlacement((got.get("league_place/" + user.uid) || {}).fields);
     placeCache.set(user.uid + "|" + week, place, PLACE_TTL);
   }
-  const reals = await loadDivision(ctx, token, week, place.div);
+  if (!divCache.get(week + "|" + place.div)) {
+    const lim = await gate();
+    if (lim) return lim;
+  }
+  const reals = await loadDivision(ctx, await ctx.saAccessToken(env), week, place.div);
   return [200, publicBoard(week, place, reals, hoursElapsed(now, off), user.uid)];
 }
 
@@ -490,14 +500,26 @@ export async function handleLeague(path, body, env, ctx) {
   if (!user.verified) return NOT_VERIFIED;
   const rlu = await ctx.rate((isXp ? "league-xp-uid:" : "league-board-uid:") + user.uid, ctx.limitOf(P + "_UID_PER_MIN"), ctx.limitOf(P + "_UID_PER_DAY"));
   if (!rlu.ok) return TOO_FAST(rlu);
-  /* global al final: quien ya agotó su tope por IP o por cuenta no gasta el de todos */
-  const rlg = await ctx.rate(isXp ? "league-xp-global" : "league-board-global", 0, ctx.limitOf(P + "_GLOBAL_PER_DAY"));
-  if (!rlg.ok) return TOO_FAST(rlg);
+  /* global al final: quien ya agotó su tope por IP o por cuenta no gasta el de todos.
+     El tablero lo descuenta solo en fallo de caché (ver board); el XP siempre
+     toca Firestore, así que se descuenta aquí. */
+  if (isXp) {
+    const rlg = await ctx.rate("league-xp-global", 0, ctx.limitOf(P + "_GLOBAL_PER_DAY"));
+    if (!rlg.ok) return TOO_FAST(rlg);
+  }
   if (isXp && body.alias && !cleanAlias(body.alias)) {
     /* alias rechazado: se suma el XP igual, pero se avisa */
     const out = await addXp(env, ctx, user, Object.assign({}, body, { alias: "" }));
     if (out[0] === 200) out[1].aliasRejected = aliasProblem(body.alias) || "Alias inválido.";
     return out;
   }
-  return isXp ? addXp(env, ctx, user, body) : board(env, ctx, user);
+  if (isXp) return addXp(env, ctx, user, body);
+  let charged = false;
+  const gate = async () => {
+    if (charged) return null;
+    charged = true;
+    const rlg = await ctx.rate("league-board-global", 0, ctx.limitOf(P + "_GLOBAL_PER_DAY"));
+    return rlg.ok ? null : TOO_FAST(rlg);
+  };
+  return board(env, ctx, user, gate);
 }

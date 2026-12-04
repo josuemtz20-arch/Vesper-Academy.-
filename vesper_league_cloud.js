@@ -257,6 +257,13 @@ window.VESPER_LEAGUE_CLOUD = (function () {
         var acc = Math.max(0, Math.min(add, parseInt(j.accepted, 10) || 0));
         try { localStorage.setItem(sentKey(weekId), String(base0 + acc)); } catch (e) {}
         boardMem = null;
+        /* primer XP de una cuenta sin colocación: el Worker ya le asignó sala
+           (bronce-100+); se descarta la colocación en caché (3 h) para que la
+           siguiente carga la tome de inmediato */
+        if (acc > 0) {
+          var cp = cachedPlacement();
+          if (cp && cp.status === "none") invalidatePlacement();
+        }
         /* solo se encadena si se aceptó todo y aún falta (p. ej. más de 3000 al entrar) */
         if (acc === add && base0 + acc < target) pushScore(weekId, xp, true);
       }).catch(function () { /* nunca bloquees el progreso local por un fallo de red */ });

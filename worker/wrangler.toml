@@ -89,6 +89,14 @@ bucket_name = "vesper-libros"
 EXAM_REQUIRE_OWNER = "0"
 # "0" apaga la copia al alumno del formulario de entrevista oral
 MAIL_ORAL_AUTORESPONSE = "1"
+# ── Correo transaccional (Resend o Brevo) — ACTIVAR ──
+# Descomenta estas dos líneas (con el dominio ya verificado en el proveedor) y
+# guarda la clave aparte: `wrangler secret put MAIL_API_KEY`. OJO: `wrangler
+# deploy` SOBRESCRIBE las variables puestas a mano en el panel; si las pones
+# solo allí, el siguiente deploy las borra. Déjalas aquí.
+# MAIL_PROVIDER = "resend"        # o "brevo"
+# MAIL_FROM = "Vesper Academy <contacto@vesperacademy.com>"
+# MAIL_TO = "contacto@vesperacademy.com"   # opcional (es el valor por defecto)
 # primera semana con liga en la nube (la más vieja en el respaldo del 2026-11-30)
 LEAGUE_FIRST_WEEK = "2026-W28"
 # zona horaria de la liga en minutos (CDMX, UTC-6)

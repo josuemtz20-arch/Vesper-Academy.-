@@ -149,6 +149,31 @@ test("tope global de xp: pasado el tope, 429 y no se lee ni escribe Firestore", 
   assert.equal(rate.count("league-xp-global"), 2);
 });
 
+test("tablero: los hits de caché no consumen league-board-global; solo el fallo hacia Firestore", async () => {
+  L._resetCaches();
+  const calls = fakeFs({});
+  const env = {};
+  const rate = fakeRate();
+  const ctx = ctxFor(usersOf("a"), env, rate);
+  assert.equal((await board("a", env, ctx))[0], 200);
+  assert.equal(rate.count("league-board-global"), 1, "fallo de caché: 1");
+  const before = calls.log.length;
+  for (let i = 0; i < 5; i++) assert.equal((await board("a", env, ctx))[0], 200);
+  assert.equal(calls.log.length, before, "0 lecturas de Firestore");
+  assert.equal(rate.count("league-board-global"), 1, "5 hits de caché: sigue en 1");
+});
+
+test("tablero: con el tope global agotado, un hit de caché igual responde 200", async () => {
+  L._resetCaches();
+  fakeFs({});
+  const env = { RL_LEAGUE_BOARD_GLOBAL_PER_DAY: "1" };
+  const rate = fakeRate();
+  const ctx = ctxFor(usersOf("a", "b"), env, rate);
+  assert.equal((await board("a", env, ctx))[0], 200);
+  assert.equal((await board("a", env, ctx))[0], 200, "hit de caché, aunque el tope ya se gastó");
+  assert.equal((await board("b", env, ctx))[0], 429, "fallo de caché sin cupo");
+});
+
 /* ---------- tope por cuenta ---------- */
 test("tope por cuenta: la cuenta agotada recibe 429 sin gastar el tope global; otra cuenta sigue", async () => {
   L._resetCaches();
@@ -159,7 +184,7 @@ test("tope por cuenta: la cuenta agotada recibe 429 sin gastar el tope global; o
   assert.equal((await board("a", env, ctx))[0], 200);
   assert.equal((await board("a", env, ctx))[0], 200);
   assert.equal((await board("a", env, ctx))[0], 429);
-  assert.equal(rate.count("league-board-global"), 2, "el rechazo por cuenta no cuenta en el global");
+  assert.equal(rate.count("league-board-global"), 1, "el rechazo por cuenta y los hits de caché no cuentan en el global");
   assert.equal((await board("b", env, ctx))[0], 200);
   assert.equal((await xp("a", 5, env, ctx))[0], 200);
   assert.equal((await xp("a", 5, env, ctx))[0], 429);

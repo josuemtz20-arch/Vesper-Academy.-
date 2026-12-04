@@ -12,6 +12,8 @@
 /* Site key PÚBLICA de Turnstile: Cloudflare → Turnstile → (sitio
    vesperacademy.com) → "Site Key". Pégala aquí entre las comillas y, a la
    vez, pon el secreto en el Worker (wrangler secret put TURNSTILE_SECRET).
+   ACTIVAR: pega aquí la site key (0x4AAA…) en VESPER_TURNSTILE_SITE_KEY y,
+   antes de publicar, `wrangler secret put TURNSTILE_SECRET` en worker/.
    Vacía = sin widget: el Worker acepta mientras no tenga TURNSTILE_SECRET. */
 window.VESPER_TURNSTILE_SITE_KEY = window.VESPER_TURNSTILE_SITE_KEY || "";
 
