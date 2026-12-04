@@ -1381,6 +1381,19 @@ html[data-vesper-style="minimal"] footer .f-hand small{color:var(--m-muted);}
   .vclass[data-state="luego"] .vc-go{width:auto;min-height:44px;font-size:.85rem;padding:0 13px;}
   .vclass[data-state="luego"] .vc-go .i{display:none;}
 }
+/* ===== RECUPERACIÓN DE CLASE (2026-12-03) =====
+   El día que el alumno recupera clase en otro grupo (makeups/), la banda
+   muestra ESA clase con su Meet desde temprano y a tamaño completo, aunque
+   falten horas: el link es otro y no lo debe confundir con el de siempre.
+   Lleva una etiqueta de papel con la letra de Vesper; al terminar vuelve a
+   su clase normal. */
+.vc-mk{display:inline-flex;align-items:center;gap:8px;margin:0 0 6px !important;padding:3px 12px 4px;
+  border-radius:8px 8px 8px 2px;background:var(--va-cream,#FBF8F1);color:var(--va-ink,#1B1B2F);
+  transform:rotate(-1.5deg);box-shadow:3px 3px 0 color-mix(in srgb,var(--gold) 55%,transparent);
+  font-size:.86rem;font-weight:600;}
+.vc-mk[hidden]{display:none;}
+.vc-mk .hand{font-family:"Caveat","Segoe Print",cursive;font-size:1.32rem;font-weight:700;line-height:1;color:#2f6fb3;}
+.vclass[data-makeup] .vc-when b{color:#f5f2eb;font-weight:700;}
 @media(prefers-reduced-motion:reduce){
   .vc-dot::after{animation:none;opacity:.6;transform:scale(1.4);}
   .vc-go{transition:none;}
@@ -1446,6 +1459,7 @@ html[data-vesper-style="minimal"] footer .f-hand small{color:var(--m-muted);}
   <div class="vc-in">
     <span class="vc-ic" aria-hidden="true"><svg class="i"><use href="#i-video"/></svg></span>
     <div class="vc-txt">
+      <p class="vc-mk" id="vc-mk" hidden><span class="hand" lang="en">Make-up class!</span><span>Hoy recuperas tu clase</span></p>
       <p class="vc-state"><span class="vc-dot" aria-hidden="true"></span><span id="vc-state">Tu clase</span></p>
       <p class="vc-title"><span class="va-display" id="vc-name">Tu clase</span><span class="vc-when" id="vc-when"></span></p>
     </div>
@@ -2399,7 +2413,7 @@ var VIcon = (function(){
   var DOW = {dom:0,lun:1,mar:2,mie:3,jue:4,vie:5,sab:6};
   var NAMES = ["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
   var SOON_MIN = 30;
-  var cur = null, timer = null, clockOffset = 0;
+  var cur = null, timer = null, clockOffset = 0, makeups = [];
 
   function now(){ return new Date(Date.now() + clockOffset); }
   function parse(list){
@@ -2441,8 +2455,12 @@ var VIcon = (function(){
   }
   function $(id){ return document.getElementById(id); }
   function paint(){
-    if(!cur) return;
     var band = $("vclass"); if(!band) return;
+    var mk = todayMakeup(), mkTag = $("vc-mk");
+    if(mkTag) mkTag.hidden = !mk;
+    if(mk){ band.setAttribute("data-makeup", ""); return paintMakeup(band, mk); }
+    band.removeAttribute("data-makeup");
+    if(!cur){ band.hidden = true; hcLive = false; syncHdr(); return; }
     var slots = parse(cur.schedule), r = slots.length ? compute(slots, now()) : {state:"sin"};
     var st = $("vc-state"), when = $("vc-when"), go = $("vc-go"), got = $("vc-go-t");
     $("vc-name").textContent = cur.name;
@@ -2470,17 +2488,48 @@ var VIcon = (function(){
       got.textContent = "Link de Meet";
       go.setAttribute("aria-label","Abrir el link de Google Meet de tu clase (se abre en otra pestaña)");
     }
+    finish(band, cur.url, state, st.textContent,
+      r.state==="vivo" ? ["Your class is on. Come in!", "Tu clase ya empezó. ¡Entra!"]
+      : r.state==="pronto" ? ["Class starts in " + r.wait + " min. Get ready!", "Tu clase empieza en " + r.wait + " min. ¡Prepárate!"]
+      : null);
+  }
+  /* Recuperación de hoy (makeups/): {date:"AAAA-MM-DD", s, e (minutos), name, url}.
+     Cuenta desde que abre el día hasta que termina; luego vuelve la clase normal. */
+  function ymd(t){ var m=t.getMonth()+1, d=t.getDate(); return t.getFullYear()+"-"+(m<10?"0":"")+m+"-"+(d<10?"0":"")+d; }
+  function todayMakeup(){
+    var t = now(), day = ymd(t), mins = t.getHours()*60 + t.getMinutes();
+    for(var i=0;i<makeups.length;i++){ var m = makeups[i]; if(m.date===day && mins<m.e) return m; }
+    return null;
+  }
+  function paintMakeup(band, m){
+    var t = now(), mins = t.getHours()*60 + t.getMinutes(), wait = m.s - mins;
+    var state = wait<=0 ? "vivo" : (wait<=SOON_MIN ? "pronto" : "recupera");
+    var st = $("vc-state"), when = $("vc-when"), go = $("vc-go");
+    band.setAttribute("data-state", state);
+    $("vc-name").textContent = m.name || "Tu recuperación";
+    go.href = m.url;
+    st.textContent = state==="vivo" ? "En vivo ahora"
+                   : state==="pronto" ? (wait<=1 ? "Empieza en 1 min" : "Empieza en " + wait + " min")
+                   : "Recuperación de clase · hoy " + h12(m.s);
+    when.textContent = (state==="vivo" ? "Termina " + h12(m.e) : "Hoy " + range({s:m.s, e:m.e})) + " · ";
+    var b = document.createElement("b"); b.textContent = "entra con este link, no con el de siempre";
+    when.appendChild(b);
+    $("vc-go-t").textContent = state==="recupera" ? "Link de Meet" : "Entrar a la clase";
+    go.setAttribute("aria-label","Entrar a tu recuperación de clase por Google Meet (se abre en otra pestaña)");
+    finish(band, m.url, state, st.textContent,
+      state==="vivo" ? ["Your make-up class is on. Come in!", "Tu recuperación ya empezó. ¡Entra!"]
+      : state==="pronto" ? ["Class starts in " + wait + " min. Get ready!", "Tu recuperación empieza en " + wait + " min. ¡Prepárate!"]
+      : ["Today you make up your class!", "Hoy recuperas tu clase: el link está arriba."]);
+  }
+  function finish(band, url, state, label, say){
     band.hidden = false;
     /* Cabecera: mismo link, mismo estado. */
     var hc = $("hdr-class");
-    if(hc){ hc.href = cur.url; hcLive = (state==="vivo" || state==="pronto");
-      $("hdr-class-t").textContent = state==="vivo" ? "En vivo" : st.textContent;
-      hc.setAttribute("aria-label", (state==="vivo" ? "Tu clase está en vivo" : st.textContent) + ": entrar por Google Meet (se abre en otra pestaña)");
+    if(hc){ hc.href = url; hcLive = (state==="vivo" || state==="pronto");
+      $("hdr-class-t").textContent = state==="vivo" ? "En vivo" : label;
+      hc.setAttribute("aria-label", (state==="vivo" ? "Tu clase está en vivo" : label) + ": entrar por Google Meet (se abre en otra pestaña)");
       syncHdr(); }
     /* Vesper lo dice en su globo (lo escucha el script de la mascota). */
-    var say = r.state==="vivo" ? ["Your class is on. Come in!", "Tu clase ya empezó. ¡Entra!"]
-            : r.state==="pronto" ? ["Class starts in " + r.wait + " min. Get ready!", "Tu clase empieza en " + r.wait + " min. ¡Prepárate!"]
-            : null;
     var key = say ? say[0] : "";
     if(key !== lastSay){ lastSay = key; window.__vcSay = say;
       try{ document.dispatchEvent(new CustomEvent("vesper:class", {detail:{state:state, say:say}})); }catch(e){} }
@@ -2498,6 +2547,16 @@ var VIcon = (function(){
       if(!o || !/^https:\/\//i.test(o.url||"")) return;
       if(!(opts && opts.demo)) window.__vcReal = true;
       cur = o; paint();
+      if(!timer) timer = setInterval(paint, 20000);
+    },
+    /* list: [{date:"AAAA-MM-DD", start:"20:00", end:"21:00", name, url}] */
+    makeup: function(list){
+      makeups = (list||[]).map(function(o){
+        var a = String(o.start||"").split(":"), z = String(o.end||"").split(":");
+        return {date:o.date, s:(+a[0])*60+(+a[1]||0), e:(+z[0])*60+(+z[1]||0), name:o.name||"", url:o.url||""};
+      }).filter(function(m){ return /^\d{4}-\d{2}-\d{2}$/.test(m.date||"") && m.e>m.s && /^https:\/\//i.test(m.url); });
+      if(!makeups.length) return;
+      paint();
       if(!timer) timer = setInterval(paint, 20000);
     },
     _setClock: function(date){ clockOffset = date.getTime() - Date.now(); paint(); },
@@ -2562,11 +2621,34 @@ var VIcon = (function(){
         if(st && st!=="active") return false;
         if(!/^https:\/\//i.test(sv(f,"meetUrl"))) return false;
         var arr=(f.schedule&&f.schedule.arrayValue&&f.schedule.arrayValue.values)||[];
-        var sched=arr.map(function(v){ return v.stringValue||""; });
+        /* school_admin.py guarda {day,start,end}; también se aceptan textos "lun 18:00-19:00" */
+        var sched=arr.map(function(v){
+          if(v.stringValue) return v.stringValue;
+          var m=(v.mapValue&&v.mapValue.fields)||{};
+          return sv(m,"day") ? sv(m,"day")+" "+sv(m,"start")+"-"+sv(m,"end") : "";
+        });
         var name=sv(f,"name").split(" · ").slice(0,2).join(" · ");
         show(name, "", sv(f,"meetUrl"), schedLabel(sched) || "Diario", sched);
         return true;
       });
+  }
+  /* Recuperación de clase (makeups/{sid}__{fecha}): las reglas solo dejan
+     al alumno leer las suyas, así que la consulta filtra por su sid. Trae
+     copia del Meet y la hora del grupo destino (el alumno no lee ese grupo). */
+  function makeups(sid, token){
+    var url="https://firestore.googleapis.com/v1/projects/"+pid+"/databases/"+db+"/documents:runQuery";
+    var q={structuredQuery:{from:[{collectionId:"makeups"}],
+      where:{fieldFilter:{field:{fieldPath:"sid"},op:"EQUAL",value:{stringValue:sid}}},limit:20}};
+    return fetch(url,{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(q)})
+      .then(function(r){ return r.status===200 ? r.json() : []; })
+      .then(function(rows){
+        var list=(rows||[]).filter(function(x){ return x && x.document && x.document.fields; }).map(function(x){
+          var g=x.document.fields;
+          return {date:sv(g,"date"), start:sv(g,"start"), end:sv(g,"end"), url:sv(g,"meetUrl"),
+                  name:sv(g,"groupName")};  /* completo, con la hora: no se confunde con su grupo */
+        });
+        if(list.length && window.VClass && VClass.makeup) VClass.makeup(list);
+      }).catch(function(){});
   }
   VesperAuth.initFirebase().then(function(auth){
     auth.onAuthStateChanged(function(user){
@@ -2586,6 +2668,7 @@ var VIcon = (function(){
           if(sv(f,"group")){
             fromGroup(sv(f,"group"), tok).then(function(ok){ if(!ok) legacy(); }, legacy);
           } else legacy();
+          if(sv(f,"sid")) makeups(sv(f,"sid"), tok);
           /* Nombre del alumno desde la nube: personaliza el saludo también en
              dispositivos nuevos (donde localStorage aún no tiene perfil). */
           try{

@@ -316,6 +316,30 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // makeups/{sid}__{AAAA-MM-DD}: el alumno recupera UNA clase en otro grupo
+    // (2026-12-03). Lleva copia del Meet y la hora del grupo destino porque el
+    // alumno no puede leer ese grupo. Lee: staff, los profesores del grupo
+    // destino y el propio alumno (query `sid == <suyo>`). Escribe/borra: staff.
+    function makeupOk(d) {
+      return d.keys().hasOnly(['sid', 'groupId', 'groupName', 'date', 'start', 'end',
+                               'meetUrl', 'createdAt', 'updatedAt'])
+             && d.sid is string && d.sid.size() > 0 && d.sid.size() <= 64
+             && d.groupId is string && d.groupId.size() > 0 && d.groupId.size() <= 80
+             && d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+             && d.start is string && d.start.matches('^[0-9]{1,2}:[0-9]{2}$')
+             && d.end is string && d.end.matches('^[0-9]{1,2}:[0-9]{2}$')
+             && d.meetUrl is string && d.meetUrl.matches('^https://.{1,290}$')
+             && strMax(d, 'groupName', 120)
+             && tsOk(d, 'createdAt') && tsOk(d, 'updatedAt');
+    }
+    match /makeups/{id} {
+      allow read:   if isStaff()
+                    || teacherSeesGroup(resource.data.groupId)
+                    || (isStudentUser() && resource.data.sid == ownSid());
+      allow create, update: if isStaff() && makeupOk(request.resource.data);
+      allow delete: if isStaff();
+    }
+
     // ───────────── Progreso y juego del alumno ─────────────
     // Progreso (racha + XP + logros): self-scoped (vesper_sync.js → progress/{uid})
     //
