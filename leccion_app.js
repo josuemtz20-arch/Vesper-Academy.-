@@ -4970,6 +4970,47 @@
       var cosPend = (window.VESPER_COSMETICS && VESPER_COSMETICS.pending) ? VESPER_COSMETICS.pending() : [];
       if (cosPend.length) { toast("¡Nuevo aspecto de Vesper desbloqueado! Elígelo en Configuración"); VESPER_COSMETICS.markSeen(); }
     } catch (e) {}
+
+    /* fogata por reavivar: si perdió la racha hace menos de 48 h, Vesper se lo ofrece en el mapa */
+    try {
+      var rvv = P && P.getRevive && P.getRevive();
+      if (rvv && !byId("reviveHub")) {
+        var ec = window.VESPER_ECONOMY, haveC = ec && ec.croq ? ec.croq() : 0, okC = haveC >= rvv.cost;
+        var bx = document.createElement("div");
+        bx.id = "reviveHub"; bx.setAttribute("role", "status");
+        bx.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;max-width:460px;margin:0 auto;padding:12px 14px;border-radius:14px;background:var(--paper,#fff);color:var(--ink,#1B1B2F);border:1px solid var(--gold,#c5a059);box-shadow:0 6px 22px rgba(0,0,0,.25);font:500 .92rem/1.35 Inter,system-ui,sans-serif";
+        bx.innerHTML = '<b>Tu fogata se apagó, pero Vesper la guardó.</b><br>Tu racha de ' + rvv.streak + ' días puede volver. Te quedan unas ' + rvv.hoursLeft + ' h.'
+          + '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="reviveHubBtn" class="btn btn-gold" style="min-height:44px"' + (okC ? "" : " disabled") + '>Reavivar · ' + rvv.cost + ' croquetas</button>'
+          + '<button type="button" id="reviveHubX" class="btn btn-ghost" style="min-height:44px">Ahora no</button></div>'
+          + (okC ? "" : '<div style="margin-top:6px;opacity:.75">Tienes ' + haveC + '. Practica una lección y se junta.</div>');
+        document.body.appendChild(bx);
+        byId("reviveHubX").onclick = function () { bx.remove(); };
+        byId("reviveHubBtn").onclick = function () {
+          var rr = P.reviveStreak();
+          bx.textContent = rr.msg; bx.style.padding = "14px";
+          setTimeout(function () { bx.remove(); if (rr.ok) location.reload(); }, 1800);
+        };
+      }
+    } catch (e) {}
+
+    /* recordatorio en la app (sin push ni permisos): si el alumno lo activó, ya
+       pasó su hora y hoy no ha practicado, Vesper lo invita una vez al día. */
+    try {
+      var rem = PERS && PERS.get && PERS.get().reminders;
+      if (rem && rem.on && P && P.getState) {
+        var nowD = new Date(), tm = String(rem.time || "19:00").split(":");
+        var dueMin = (parseInt(tm[0], 10) || 0) * 60 + (parseInt(tm[1], 10) || 0);
+        var z = function (n) { return (n < 10 ? "0" : "") + n; };
+        var todayK = nowD.getFullYear() + "-" + z(nowD.getMonth() + 1) + "-" + z(nowD.getDate());
+        var doneToday = !!(P.getState().days || {})[todayK];
+        var shownK = ""; try { shownK = localStorage.getItem("vesper_rem_shown") || ""; } catch (e2) {}
+        if (!doneToday && nowD.getHours() * 60 + nowD.getMinutes() >= dueMin && shownK !== todayK) {
+          try { localStorage.setItem("vesper_rem_shown", todayK); } catch (e3) {}
+          toast("Es tu hora de practicar. Una lección corta y listo.");
+          var tt = byId("toast"); if (tt) { clearTimeout(tt._h); tt._h = setTimeout(function () { tt.classList.remove("show"); }, 6000); }
+        }
+      }
+    } catch (e) {}
   }
 
   /* ---------- Burbuja de chat flotante (Vesper "te manda un mensaje") ---------- */
@@ -5718,13 +5759,13 @@
     var E = window.VESPER_ECONOMY;
     var secs = E ? E.secsToNextHeart() : 0;
     var mins = Math.max(1, Math.ceil(secs / 60));
-    var cost = 50, canBuy = E && E.gems() >= cost;
+    var cost = 30, canBuy = E && E.croq && E.croq() >= cost;
     show('<div class="wrap">' + topbar(86) + '<div class="card center">'
-      + catReact("sleepy", "incorrect", "Te quedaste sin vidas. Recupera fuerzas y vuelve.")
+      + catReact("sleepy", "incorrect", "Vesper se cansó. Una siesta y seguimos, sin prisa.")
       + '<div class="flame">' + ic('heartBroken') + '</div>'
-      + '<h1>Sin vidas</h1>'
-      + '<p class="muted">Una vida nueva en ~' + mins + ' min &middot; ' + ic('gem') + ' ' + (E ? E.gems() : 0) + '</p>'
-      + (canBuy ? '<button class="btn btn-gold" id="buyH">Recargar vidas (50 ' + ic('gem') + ')</button>' : '')
+      + '<h1>Sin energía</h1>'
+      + '<p class="muted">Una vida nueva en ~' + mins + ' min &middot; ' + (E && E.croq ? E.croq() : 0) + ' croquetas</p>'
+      + (canBuy ? '<button class="btn btn-gold" id="buyH">Siesta larga (30 croquetas)</button>' : '')
       + '<button class="btn btn-ghost" id="backHome">Salir al mapa</button>'
       /* solo inscritos, profesores y staff pueden apagar las vidas (lo dice el Worker) */
       + (E && E.canToggleLives && E.canToggleLives()
@@ -5744,6 +5785,7 @@
     var ICN = window.VESPER_ICN;
     var gemIc = ICN ? ICN.gem : "";
     var html = '<span class="econ-gems"><span class="ei">' + gemIc + '</span>' + E.gems() + '</span>';
+    if (E.croq) html += '<span class="econ-croq" aria-label="' + E.croq() + ' croquetas" title="Croquetas">&#128062;' + E.croq() + '</span>';
     if (E.livesActive && E.livesActive()) {
       var h = E.hearts(), mx = E.maxHearts(), hh = "", i;
       for (i = 0; i < mx; i++) hh += '<span class="ei">' + (ICN ? (i < h ? ICN.heart : ICN.heartEmpty) : "") + '</span>';
@@ -6728,6 +6770,15 @@
         VESPER_ECONOMY.award(gemReward);
       }
     } catch (e) {}
+    /* croquetas (economía C): 10 por lección, +5 la primera del día (+10 % con rascador) */
+    var croqReward = 0;
+    try {
+      if (window.VESPER_ECONOMY && VESPER_ECONOMY.awardCroq && (earnedXp || 0) > 0) {   /* sin XP (repetición vacía) no hay croquetas */
+        croqReward = 10 + (info.isNewDay ? 5 : 0);
+        if (VESPER_ECONOMY.owns && VESPER_ECONOMY.owns("rascador")) croqReward = Math.ceil(croqReward * 1.1);
+        VESPER_ECONOMY.awardCroq(10 + (info.isNewDay ? 5 : 0));
+      }
+    } catch (e) {}
     /* liga semanal: tu XP real cuenta para el ranking */
     leagueAddXp(earnedXp || 0);
     var grid = P ? P.weekGrid() : [];
@@ -6799,6 +6850,14 @@
         + '<span class="rs-lab" aria-hidden="true">' + (d.isToday ? T("Hoy", "Today") : LAB.charAt(wd)) + '</span>'
         + '<span class="sr-only">' + (d.isToday ? T("hoy", "today") : WDAY[wd]) + (d.active ? T(": practicaste", ": you practised") : (d.shield ? T(": te cubrió un escudo", ": a shield covered you") : "")) + '</span></li>';
     }).join("");
+    /* fogata apagada por 1–2 días: 48 h para reavivarla con croquetas; sin culpa */
+    var reviveHtml = "";
+    if (info.revive) {
+      var canRev = window.VESPER_ECONOMY && VESPER_ECONOMY.croq && VESPER_ECONOMY.croq() >= info.revive.cost;
+      reviveHtml = '<div class="milestone" id="reviveBox">' + T("Tu fogata se apagó, pero Vesper la guardó. Tu mejor racha, " + (info.bestStreak || info.revive.streak) + ", no se borra.", "Your fire went out, but Vesper kept it. Your best streak, " + (info.bestStreak || info.revive.streak) + ", is safe.")
+        + '<br><button class="btn btn-ghost" id="reviveBtn"' + (canRev ? '' : ' disabled') + '>' + T("Reavivar la fogata · " + info.revive.cost + " croquetas", "Relight the fire · " + info.revive.cost + " kibbles") + '</button>'
+        + (canRev ? '' : '<span class="hint">' + T("Te faltan croquetas. Sigue practicando y la tienes pronto.", "Not enough kibbles yet.") + '</span>') + '</div>';
+    }
     var animNum = info.isNewDay && streak > 1 && !reduceMotion();
     var unit = T(streak === 1 ? "día de racha" : "días de racha", "day streak");
     var strip = '<div class="rs-strip">'
@@ -6825,7 +6884,9 @@
           + '<ol class="rs-days">' + cells + '</ol>'
           + '<p class="rs-week-note">' + T("Vuelve mañana y suma el día " + (streak + 1) + ".", "Come back tomorrow for day " + (streak + 1) + ".") + '</p></div>' : '')
       + strip
-      + (info.milestone ? '<div class="milestone">' + ic('trophy') + ' ' + T("¡Nuevo escudo de racha! Cubre un día que no puedas practicar.", "New streak shield! It covers a day you can't practise.") + '</div>' : '')
+      + (croqReward > 0 ? '<p class="rs-week-note" style="margin-top:8px">' + T("+" + croqReward + " croquetas para Vesper", "+" + croqReward + " kibbles for Vesper") + '</p>' : '')
+      + reviveHtml
+      + (info.milestone ? '<div class="milestone">' + ic('trophy') + ' ' + T("¡Nueva manta para tu fogata! Cubre un día que no puedas practicar.", "New blanket for your fire! It covers a day you can't practise.") + '</div>' : '')
       + achHtml
       + cosHtml
       + (hasNext ? '<button class="btn btn-gold" id="nextL">' + T("Siguiente lección", "Next lesson") + ' &rarr;</button>'
@@ -6850,6 +6911,12 @@
     var nx = byId("nextL"); if (nx) nx.onclick = function () { location.search = "?id=" + encodeURIComponent(lesson.nextLessonId); };
     var ml = byId("moreL"); if (ml) ml.onclick = function () { location.search = ""; };
     var ml2 = byId("moreL2"); if (ml2) ml2.onclick = function () { location.search = ""; };
+    var rb = byId("reviveBtn");
+    if (rb) rb.onclick = function () {
+      var r = P && P.reviveStreak ? P.reviveStreak() : { ok: false, msg: "No disponible ahora." };
+      var box = byId("reviveBox"); if (box) box.textContent = r.msg;
+      if (r.ok) { var rn = byId("rs-num"); if (rn) rn.textContent = r.streak; burstConfetti(18); }
+    };
     if (ach.length) setTimeout(function () { achReveal(ach); }, 650);
   }
 

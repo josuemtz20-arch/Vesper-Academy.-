@@ -325,15 +325,19 @@
         <label class="label" for="rem-time" style="margin:0">Hora&nbsp;</label>
         <input class="num" id="rem-time" type="time" style="width:auto" value="19:00">
       </div>
-      <p class="muted" id="rem-note" style="margin:8px 0 0;display:none">Tu navegador puede avisarte mientras la app esté
-        instalada. Si no aparece, actívalo en los permisos del sitio.</p>
+      <p class="muted" id="rem-note" style="margin:8px 0 0;display:none">Cuando abras la app después de esta hora y aún no
+        hayas practicado, Vesper te lo recordará. No enviamos notificaciones fuera de la app.</p>
     </div>
     <div class="field">
       <div class="row" style="justify-content:space-between">
-        <span class="label" id="lab-freeze" style="margin:0">Congelar racha
-          <span class="hint">Tu racha no se rompe los días que no practiques.</span></span>
-        <button class="switch" id="sw-freeze" role="switch" aria-checked="false" aria-labelledby="lab-freeze"></button>
+        <span class="label" id="lab-rest" style="margin:0">Días de siesta
+          <span class="hint">Dos días a la semana en que Vesper duerme y tu racha no se rompe. Un cambio rige desde el lunes.</span></span>
       </div>
+      <div class="row" style="margin-top:10px;gap:8px">
+        <select id="rest-a" class="num" style="width:auto" aria-label="Primer día de siesta"></select>
+        <select id="rest-b" class="num" style="width:auto" aria-label="Segundo día de siesta"></select>
+      </div>
+      <p class="muted" id="rest-note" style="margin:8px 0 0;display:none"></p>
     </div>
   </section>
 
@@ -344,19 +348,19 @@
          dice el Worker vía vesper_economy.js). Los demás ven la explicación. -->
     <div class="field" id="lives-field">
       <span class="label" style="margin:0">Vidas
-        <span class="hint">Tienes 5 corazones; cada fallo resta uno. Recuperas uno cada 30 minutos o los recargas con gemas en la tienda.</span></span>
+        <span class="hint">Tienes 5 corazones; cada fallo resta uno. Recuperas uno cada 30 minutos o le das a Vesper una siesta larga con croquetas en la tienda.</span></span>
     </div>
     <template id="tpl-challenge">
       <div class="row" style="justify-content:space-between">
         <span class="label" id="lab-challenge" style="margin:0">Modo desafío (vidas)
-          <span class="hint">Cada fallo resta un corazón; al quedarte sin vidas, esperas o las recargas con gemas. Apagado = reintentos infinitos, sin presión (incluido en tu inscripción).</span></span>
+          <span class="hint">Cada fallo resta un corazón; al quedarte sin vidas, esperas o usas una siesta larga (croquetas). Apagado = reintentos infinitos, sin presión (incluido en tu inscripción).</span></span>
         <button class="switch" id="sw-challenge" role="switch" aria-checked="false" aria-labelledby="lab-challenge"></button>
       </div>
     </template>
     <div class="field">
       <div class="row" style="justify-content:space-between;align-items:center">
         <span class="label" style="margin:0">Tus gemas
-          <span class="hint">Ganas gemas al completar lecciones. Gástalas en la tienda.</span></span>
+          <span class="hint">Ganas gemas y croquetas al completar lecciones. Las croquetas son para lo diario; las gemas, para mejoras del rincón de Vesper, en la tienda.</span></span>
         <span class="label gem-count" id="gem-count" style="margin:0;font-weight:800">0</span>
       </div>
       <a href="tienda.html" style="margin-top:12px;display:inline-block;text-decoration:none;font-weight:700;
@@ -587,9 +591,6 @@
     setSwitch(swRem, on); toggleRem(on);
     var r = P.get().reminders || { on: false, time: "19:00" }; r.on = on;
     P.set({ reminders: r }); flash();
-    if (on && "Notification" in window && Notification.permission === "default") {
-      try { Notification.requestPermission(); } catch (e) {}
-    }
   });
   var remTime = $("rem-time");
   remTime.value = (p.reminders && p.reminders.time) || "19:00";
@@ -670,7 +671,26 @@
   wireSwitch("sw-autoplay", p.autoplayAudio !== false, "autoplayAudio");
 
   /* ---------- congelar racha ---------- */
-  wireSwitch("sw-freeze", p.freezeStreak, "freezeStreak");
+  /* días de siesta (economía C): 2 por semana, el cambio rige desde el lunes */
+  (function () {
+    var VP = window.VesperProgress, a = $("rest-a"), b = $("rest-b"), note = $("rest-note");
+    if (!VP || !VP.getRestDays || !a || !b) return;
+    var NAMES = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+    function fill(sel) { sel.innerHTML = NAMES.map(function (n, i) { return '<option value="' + i + '">' + n + '</option>'; }).join(""); }
+    fill(a); fill(b);
+    function show() {
+      var r = VP.getRestDays(), d = r.next || r.days;
+      a.value = d[0]; b.value = d[1];
+      if (r.next) { note.style.display = "block"; note.textContent = "Tu nuevo descanso empieza el lunes. Esta semana siguen los de antes: " + NAMES[r.days[0]] + " y " + NAMES[r.days[1]] + "."; }
+      else note.style.display = "none";
+    }
+    function change() {
+      if (a.value === b.value) { note.style.display = "block"; note.textContent = "Elige dos días distintos."; return; }
+      VP.setRestDays([+a.value, +b.value]); flash(); show();
+    }
+    a.addEventListener("change", change); b.addEventListener("change", change);
+    show();
+  })();
 
   /* ---------- modo desafío (vidas) + gemas ---------- */
   (function () {

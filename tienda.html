@@ -88,6 +88,8 @@
   <section class="card hero">
     <div class="lbl">Tus gemas</div>
     <div class="bal"><span class="gem" id="gemic"></span> <span id="gembal">0</span></div>
+    <div class="lbl" style="margin-top:10px">Tus croquetas &#128062;</div>
+    <div class="bal"><span id="croqbal">0</span></div>
     <div class="sub">Las ganas practicando · sin dinero real</div>
   </section>
 
@@ -97,11 +99,16 @@
   </section>
 
   <section class="card">
-    <div class="sec-title">Mejoras</div>
+    <div class="sec-title">Para el día a día · croquetas</div>
     <div id="store"></div>
   </section>
 
-  <p class="note">Compra mejoras con las gemas que ganas en tus lecciones.</p>
+  <section class="card">
+    <div class="sec-title">El rincón de Vesper · gemas</div>
+    <div id="store-gem"></div>
+  </section>
+
+  <p class="note">Las croquetas (10 por lección, +5 la primera del día) sirven para lo diario. Las gemas, para mejoras que se quedan en el rincón de Vesper.</p>
 </main>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -109,6 +116,7 @@
 <script src="vesper_prefs.js"></script>
 <script src="vesper_sfx.js"></script>
 <script src="vesper_icons.js"></script>
+<script src="vesper_progress.js"></script>
 <script src="vesper_economy.js"></script>
 <script>
 (function () {
@@ -138,16 +146,21 @@
   function paint() {
     if (ICN) { var gi = $("gemic"); if (gi) gi.innerHTML = ICN.gem; }
     $("gembal").textContent = E.gems();
+    $("croqbal").textContent = E.croq();
     paintHearts();
-    var gems = E.gems();
-    $("store").innerHTML = E.STORE.map(function (it) {
-      var disabled = gems < it.cost || (it.id === "hearts" && E.hearts() >= E.maxHearts());
-      var ic = ICN ? ICN.store(it.id) : it.icon;
-      var cost = (ICN ? '<span class="bgem">' + ICN.gem + '</span>' : '') + it.cost;
+    var gems = E.gems(), croq = E.croq();
+    function row(it) {
+      var have = it.cur === "gem" ? gems : croq;
+      var owned = it.once && E.owns(it.id);
+      var disabled = owned || have < it.cost || (it.id === "hearts" && E.hearts() >= E.maxHearts());
+      var ic = (ICN && ICN.store && it.id === "hearts") ? ICN.store(it.id) : it.icon;
+      var cost = owned ? "Lo tienes" : (it.cur === "gem" ? (ICN ? '<span class="bgem">' + ICN.gem + '</span>' : '') : "&#128062; ") + it.cost;
       return '<div class="item"><span class="ic">' + ic + '</span>'
         + '<span class="tx"><b>' + it.name + '</b><span>' + it.desc + '</span></span>'
         + '<button class="buy" data-id="' + it.id + '"' + (disabled ? ' disabled' : '') + '>' + cost + '</button></div>';
-    }).join("");
+    }
+    $("store").innerHTML = E.STORE.filter(function (it) { return it.cur !== "gem"; }).map(row).join("");
+    $("store-gem").innerHTML = E.STORE.filter(function (it) { return it.cur === "gem"; }).map(row).join("");
     var btns = document.querySelectorAll(".buy");
     for (var i = 0; i < btns.length; i++) {
       btns[i].addEventListener("click", function () {

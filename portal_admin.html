@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<!-- CSP: generada por _scripts/apply_csp.py (edita alli, no aqui) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com https://challenges.cloudflare.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://vesper-academy.firebaseapp.com https://patient-feather-4364.josuemtz20.workers.dev https://challenges.cloudflare.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com; frame-src 'self' https://vesper-academy.firebaseapp.com https://www.youtube.com https://www.youtube-nocookie.com https://challenges.cloudflare.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta charset="UTF-8">
+<link rel="icon" href="assets/images/favicon_32.png?v=3" type="image/png" sizes="32x32">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vesper Academy | Administración</title>
+<meta name="robots" content="noindex, nofollow">
+<script src="vesper_cuenta.js"></script>
+<script src="vesper_app_mode.js"></script>
+<script src="vesper_auth.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inria+Serif:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="assets/css/vesper_tokens.css">
+<style>
+  /* ============================================================
+     ADMINISTRAR ACCESOS — diseño Vesper (2026-11-18)
+     ------------------------------------------------------------
+     Antes: Arial + Georgia, oro viejo #c5a059 y una caja verde a
+     mano. Ahora usa la cabecera, la noche y las tipografías del
+     Portal del Profesor, de donde se abre. Verde solo marca "lo
+     recomendado / listo"; el oro es la acción.
+     ============================================================ */
+  :root{
+    --night:var(--va-night,#14122a); --dusk:var(--va-dusk,#1f2342); --twilight:var(--va-twilight,#3a3a63);
+    --gold:var(--va-gold,#C9A84C); --star:var(--va-star,#f3e2ab);
+    --text:#EDE7D6; --muted:#b3b0c9; --hair:var(--va-hairline,rgba(201,168,76,.35));
+    --good:var(--va-success,#2D9E75);
+    --display:'Inria Serif',Georgia,serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Inter',system-ui,sans-serif;background:var(--night);color:var(--text);min-height:100vh;line-height:1.6;letter-spacing:-.011em}
+  :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+  header{background:var(--dusk);border-bottom:1px solid var(--hair);padding:0 clamp(16px,4vw,32px);min-height:62px;
+    display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:10}
+  .brand{display:flex;align-items:center;gap:12px;color:#f5f2eb;text-decoration:none}
+  .brand img{height:36px;width:36px;object-fit:contain}
+  .brand b{font-family:var(--display);font-size:1.05rem;font-weight:600;display:block}
+  .brand small{display:block;color:var(--gold);font-size:.58rem;letter-spacing:.24em;text-transform:uppercase}
+  a.back{display:inline-flex;align-items:center;gap:6px;color:var(--va-on-night-soft,rgba(245,242,235,.62));font-size:.78rem;font-weight:600;
+    text-decoration:none;padding:9px 12px;border-radius:10px;border:1px solid var(--hair);transition:color .16s,border-color .16s}
+  a.back:hover,a.back:focus-visible{color:var(--text);border-color:var(--gold)}
+  .wrap{max-width:720px;margin:0 auto;padding:clamp(24px,4vw,40px) clamp(16px,4vw,32px) 56px}
+  h1{font-family:var(--display);font-size:clamp(1.8rem,4vw,2.3rem);font-weight:600;line-height:1.1;letter-spacing:-.015em}
+  .lead{margin-top:6px;color:var(--muted);font-size:.95rem}
+  h2{font-family:var(--display);font-size:1.22rem;font-weight:600;margin:34px 0 8px;line-height:1.2}
+  p,li{font-size:.92rem;color:var(--muted)}
+  p b,li b,.note b{color:var(--text)}
+  ol{padding-left:22px} li{margin-bottom:4px}
+  a{color:var(--star)}
+  code{font-family:Consolas,'SFMono-Regular',monospace;background:var(--night);border:1px solid var(--twilight);color:var(--star);
+    padding:1px 6px;border-radius:5px;font-size:.82rem;word-break:break-word}
+  .tool{background:var(--dusk);border:1px solid var(--twilight);border-radius:18px;padding:20px;margin-top:14px}
+  .tool .cmd + .cmd{margin-top:6px}
+  label{display:block;font-size:.7rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  input{width:100%;min-height:44px;margin-top:6px;padding:10px 12px;font:inherit;font-size:.95rem;color:var(--text);
+    background:var(--night);border:1px solid var(--twilight);border-radius:10px}
+  input:focus{outline:none;border-color:var(--gold)}
+  button{margin-top:12px;min-height:44px;padding:11px 20px;font:inherit;font-size:.88rem;font-weight:700;cursor:pointer;
+    background:var(--gold);color:#1B1B2F;border:1px solid var(--gold);border-radius:10px;box-shadow:0 2px 0 color-mix(in srgb,var(--gold) 62%,#000);
+    transition:background .16s,transform .09s}
+  button:hover{background:var(--star)}
+  button:active{transform:translateY(1px)}
+  button.ghost{background:transparent;color:var(--text);border-color:var(--twilight);box-shadow:none}
+  button.ghost:hover{border-color:var(--gold);background:transparent}
+  .out{margin-top:14px;display:none}
+  .out.show{display:block}
+  .hash{font-family:Consolas,monospace;font-size:.82rem;background:var(--night);color:var(--star);border:1px solid var(--hair);
+    padding:12px;border-radius:10px;word-break:break-all}
+  .copied{color:var(--good);font-size:.85rem;font-weight:600;margin-left:10px;display:none}
+  .note{background:var(--dusk);border:1px solid var(--twilight);border-radius:14px;padding:14px 16px;font-size:.85rem;color:var(--muted);margin-top:18px}
+  .note.rec{border-color:color-mix(in srgb,var(--good) 60%,transparent);background:color-mix(in srgb,var(--good) 10%,var(--dusk))}
+  .note .tag{display:inline-block;font-size:.66rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#7fd8b4;margin-bottom:6px}
+  .note .cmds{margin-top:10px;display:grid;gap:6px}
+  .note small{display:block;margin-top:10px;font-size:.8rem}
+  .muted-note{font-size:.84rem;margin-top:8px}
+  .grid{display:grid;gap:12px;margin-top:18px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+  a.card{display:block;background:var(--dusk);border:1px solid var(--twilight);border-radius:16px;padding:16px 18px;text-decoration:none;color:var(--text);min-height:44px}
+  a.card:hover,a.card:focus-visible{border-color:var(--gold)}
+  a.card b{display:block;font-family:var(--display);font-size:1.05rem;font-weight:600}
+  a.card span{display:block;margin-top:4px;font-size:.84rem;color:var(--muted)}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="portal_admin.html"><img src="assets/images/vesper_logo_inverted.png" alt=""><span><b>Vesper Academy</b><small>Administrador</small></span></a>
+</header>
+<main class="wrap">
+  <h1>Administración</h1>
+  <p class="lead">Espacio aparte del portal del profesor y del portal del alumno. Solo entra el administrador.</p>
+
+  <div class="grid">
+    <a class="card" href="portal_escuela.html"><b>Escuela</b><span>Alumnos, grupos, periodos e inscripciones.</span></a>
+    <a class="card" href="access_admin.html"><b>Accesos</b><span>Quién puede entrar como alumno o profesor.</span></a>
+    <a class="card" href="portal_calificaciones.html"><b>Calificaciones</b><span>Resultados de exámenes y entrevistas.</span></a>
+    <a class="card" href="portal_boleta.html"><b>Boleta</b><span>Boleta mensual por alumno.</span></a>
+    <a class="card" href="portal_calendario.html"><b>Calendario</b><span>Ciclos y clases del año.</span></a>
+  </div>
+
+  <p class="muted-note">Esta página no tiene enlaces desde ningún otro lado. Se entra escribiendo
+     <code>portal_admin.html</code> o con <code>login.html?next=portal_admin.html</code>. La puerta
+     pide el correo de administrador o un doc <code>roles/{correo}</code> con role <code>admin</code>;
+     la seguridad real de los datos sigue en <code>firestore.rules</code>.
+     Aquí irán después las herramientas solo de administrador (roles, pagos, respaldos).</p>
+</main>
+</body>
+</html>

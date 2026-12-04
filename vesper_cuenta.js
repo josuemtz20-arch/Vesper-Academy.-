@@ -513,6 +513,8 @@
       a = J(a, {}); b = J(b, {});
       return JSON.stringify({
         gems: (a.gems || 0) + (b.gems || 0),          /* lo local nunca subió: se suma */
+        croq: Math.min(999, (a.croq || 0) + (b.croq || 0)),
+        owned: (function () { var o = {}, k; for (k in (b.owned || {})) if (b.owned[k] === true) o[k] = true; for (k in (a.owned || {})) if (a.owned[k] === true) o[k] = true; return o; })(),
         hearts: Math.max(a.hearts || 0, b.hearts || 0),
         lastRefill: Math.max(a.lastRefill || 0, b.lastRefill || 0) || Date.now(),
         challenge: !!(a.challenge || b.challenge),

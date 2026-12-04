@@ -129,14 +129,62 @@ window.VesperProgress = (function () {
   /* ¿"Congelar racha" activado? Se guarda en vesper_profile.vesper.freezeStreak
      (Configuración). Lee directo de localStorage para no depender del orden de
      carga de scripts; usa VESPER_PREFS si está disponible. */
-  function freezeStreakOn() {
-    try { if (window.VESPER_PREFS && VESPER_PREFS.freezeStreak) return !!VESPER_PREFS.freezeStreak(); } catch (e) {}
+  /* Economía C (2026-12-03): el congelador permanente se retiró. Esta función
+     solo lee la marca vieja para migrarla UNA vez a 3 mantas (ver migrateFreeze)
+     y la borra del perfil; ya no protege la racha. */
+  function legacyFreezeOn() {
     try {
       var prof = JSON.parse(localStorage.getItem("vesper_profile") || "null");
       return !!(prof && prof.vesper && prof.vesper.freezeStreak);
     } catch (e) {}
     return false;
   }
+  function clearLegacyFreeze() {
+    try {
+      var prof = JSON.parse(localStorage.getItem("vesper_profile") || "null");
+      if (prof && prof.vesper && prof.vesper.freezeStreak) { prof.vesper.freezeStreak = false; localStorage.setItem("vesper_profile", JSON.stringify(prof)); }
+    } catch (e) {}
+  }
+  function migrateFreeze(s) {
+    if (s.migFreeze || !legacyFreezeOn()) return false;
+    s.shields = (s.shields || 0) + 3; s.migFreeze = true; clearLegacyFreeze();
+    return true;
+  }
+
+  /* Días de siesta: 2 por semana (0 = domingo … 6 = sábado). Los que gratis no
+     rompen la racha. Un cambio rige desde el lunes siguiente (no se cambia a
+     diario para esquivar la racha). */
+  var REST_DEFAULT = [0, 6];
+  function restNow(s) {
+    var r = s.rest || (s.rest = { days: REST_DEFAULT.slice(), next: null, from: null });
+    /* al promover el cambio se guarda el juego anterior con su fecha de fin, para que los
+       días de ANTES del lunes se evalúen con los días de siesta que tenían entonces */
+    if (r.next && r.from && dayKey() >= r.from) { r.prev = { days: r.days, until: r.from }; r.days = r.next; r.next = null; r.from = null; }
+    return r.days && r.days.length === 2 ? r.days : REST_DEFAULT;
+  }
+  /* ¿el día `d` (Date) fue de siesta? usa el juego vigente en esa fecha */
+  function isRestDay(s, d) {
+    var cur = restNow(s), r = s.rest, set = (r && r.prev && r.prev.until && dayKey(d) < r.prev.until) ? r.prev.days : cur;
+    return set.indexOf(d.getDay()) >= 0;
+  }
+  /* días SIN cubrir por siesta entre lastDay y hoy (exclusivos) */
+  function uncoveredMissed(s, today) {
+    var last = parseKey(s.lastDay), dd = dayDiff(s.lastDay, today), n = 0, days = [];
+    for (var i = 1; i < dd; i++) {
+      var d = new Date(last.getFullYear(), last.getMonth(), last.getDate() + i);
+      if (!isRestDay(s, d)) { n++; days.push(dayKey(d)); }
+    }
+    return { n: n, days: days };
+  }
+  function setRestDays(days) {
+    if (!days || days.length !== 2 || days[0] === days[1]) return false;
+    var s = load(), now = new Date(), toMon = ((8 - now.getDay()) % 7) || 7;
+    restNow(s);
+    s.rest.next = [days[0] | 0, days[1] | 0];
+    s.rest.from = dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() + toMon));
+    save(s); return true;
+  }
+  function getRestDays() { var s = load(); var d = restNow(s); return { days: d.slice(), next: (s.rest && s.rest.next) || null, from: (s.rest && s.rest.from) || null }; }
 
   function defaults() { return { xp: 0, streak: 0, lastDay: null, days: {}, completed: {}, shields: 0, achievements: {}, dayCounts: {}, goalTarget: DEFAULT_GOAL, bosses: {}, stats: {} }; }
 
@@ -174,14 +222,48 @@ window.VesperProgress = (function () {
     if (!s.lastDay) return 0;
     var dd = dayDiff(s.lastDay, dayKey());
     if (dd <= 1) return s.streak || 0;
-    if (freezeStreakOn() || shieldsLeft(s) >= dd - 1) return s.streak || 0;
+    var m = uncoveredMissed(s, dayKey()).n;
+    if (m === 0 || shieldsLeft(s) >= m) return s.streak || 0;
     return 0;
+  }
+
+  /* Manta nueva (comprada en la tienda). max = tope; checkOnly solo pregunta si cabe. */
+  function addManta(max, checkOnly) {
+    var s = load();
+    if (shieldsLeft(s) >= (max || 3)) return false;
+    if (checkOnly) return true;
+    s.shields = (s.shields || 0) + 1; save(s); syncIfLoggedIn(s); return true;
+  }
+  /* ¿hay una fogata por reavivar? { cost, streak, hoursLeft } o null */
+  function getRevive() {
+    var rv = load().revive;
+    if (!rv || !rv.days || !rv.days.length || Date.now() > rv.until) return null;
+    return { cost: 40 * rv.days.length, streak: rv.streak || 0, hoursLeft: Math.max(1, Math.ceil((rv.until - Date.now()) / 3600000)) };
+  }
+  /* Reavivar la fogata: tras perder la racha por 1–2 días, 48 h para recuperarla
+     pagando croquetas por día perdido. Devuelve { ok, msg, streak }. */
+  function reviveStreak() {
+    var s = load(), rv = s.revive;
+    if (!rv || Date.now() > rv.until || !rv.days || !rv.days.length) return { ok: false, msg: "Ya no se puede reavivar." };
+    var E = window.VESPER_ECONOMY, cost = 40 * rv.days.length;
+    if (!E || !E.spendCroq) return { ok: false, msg: "No disponible ahora." };
+    if (E.croq() < cost) return { ok: false, msg: "Te faltan croquetas (" + cost + ")." };
+    E.spendCroq(cost);
+    var today = dayKey();
+    s.shields = (s.shields || 0) + rv.days.length;
+    for (var i = 0; i < rv.days.length; i++) s.completed[SHIELD_PFX + rv.days[i]] = today;
+    s.streak = (rv.streak || 0) + 1;
+    if (s.streak > (s.stats.bestStreak || 0)) s.stats.bestStreak = s.streak;
+    s.revive = null;
+    save(s); syncIfLoggedIn(s);
+    return { ok: true, msg: "¡Volvió la llama! Tu racha sigue en " + s.streak + ".", streak: s.streak };
   }
 
   /* Estado para pintar. Ojo: vesper_sync.js sube lo que devuelve esto, así que
      `shields` sigue siendo el total ganado (nunca baja); los extras no se suben. */
   function getState() {
     var s = load();
+    if (migrateFreeze(s)) save(s);   /* quien tenía el congelador recibe sus 3 mantas al abrir, no solo al practicar */
     s.savedStreak = s.streak || 0;
     s.streak = liveStreak(s);
     s.shieldsLeft = shieldsLeft(s);
@@ -297,9 +379,10 @@ window.VesperProgress = (function () {
   function completeLesson(lessonId, xpEarned, opts) {
     opts = opts || {};
     var s = load();
+    migrateFreeze(s);
     var today = dayKey();
     var isNewDay = s.lastDay !== today;
-    var advanced = false, shieldsUsed = 0, lostStreak = 0;
+    var advanced = false, shieldsUsed = 0, lostStreak = 0, revive = null;
 
     if (!s.lastDay) {
       s.streak = 1; advanced = true;
@@ -308,20 +391,22 @@ window.VesperProgress = (function () {
       if (dd === 0) { /* already counted today: keep streak */ }
       else if (dd === 1) { s.streak += 1; advanced = true; }
       else if (dd > 1) {
-        // Faltó uno o más días. Con "congelar racha" la racha no se rompe. Si no,
-        // la salvan los escudos: uno por día faltado, solo si alcanzan para
-        // todos (si no alcanzan, la racha se pierde igual y no se gasta ninguno).
-        var missed = dd - 1;
-        if (freezeStreakOn()) { s.streak += 1; advanced = true; }
+        // Faltó uno o más días. Los de siesta (2 por semana) no cuentan. Los demás
+        // los salvan las mantas: una por día faltado, solo si alcanzan para
+        // todos (si no alcanzan, la racha se pierde igual y no se gasta ninguna).
+        // Si se perdieron 1–2 días, quedan 48 h para reavivar la fogata con croquetas.
+        var miss = uncoveredMissed(s, today), missed = miss.n;
+        if (missed === 0) { s.streak += 1; advanced = true; }
         else if (shieldsLeft(s) >= missed) {
-          var last = parseKey(s.lastDay);
-          for (var i = 1; i <= missed; i++) {
-            s.completed[SHIELD_PFX + dayKey(new Date(last.getFullYear(), last.getMonth(), last.getDate() + i))] = today;
-          }
+          for (var i = 0; i < miss.days.length; i++) s.completed[SHIELD_PFX + miss.days[i]] = today;
           shieldsUsed = missed;
           s.streak += 1; advanced = true;
         }
-        else { lostStreak = s.streak || 0; s.streak = 1; advanced = true; }
+        else {
+          lostStreak = s.streak || 0; s.streak = 1; advanced = true;
+          s.revive = (missed <= 2 && lostStreak >= 3) ? { streak: lostStreak, days: miss.days, until: Date.now() + 48 * 3600 * 1000 } : null;
+          revive = s.revive ? { cost: 40 * miss.days.length, streak: lostStreak } : null;
+        }
       }
       // dd < 0 (clock moved back): leave streak as-is
     }
@@ -357,7 +442,8 @@ window.VesperProgress = (function () {
     save(s);
     syncIfLoggedIn(s); // optional, safe no-op until accounts are wired
     return { xp: s.xp, streak: s.streak, isNewDay: isNewDay, milestone: milestone, newShield: newShield,
-      shields: shieldsLeft(s), shieldsEarned: s.shields, shieldsUsed: shieldsUsed, lostStreak: lostStreak,
+      shields: shieldsLeft(s), shieldsEarned: s.shields, shieldsUsed: shieldsUsed, lostStreak: lostStreak, revive: revive,
+      bestStreak: stt.bestStreak || 0,
       newAchievements: newAchievements, dailyGoal: dg };
   }
 
@@ -463,14 +549,14 @@ window.VesperProgress = (function () {
 
   /* Cuenta hacia atrás desde lastDay; los días cubiertos por escudo hacen de
      puente (no suman), igual que en completeLesson. */
-  function recomputeStreak(days, lastDay, covered) {
+  function recomputeStreak(days, lastDay, covered, s) {
     if (!lastDay || !days || !days[lastDay]) return 0;
     covered = covered || {};
     var n = 0, d = parseKey(lastDay);
     for (;;) {
       var k = dayKey(d);
       if (days[k]) n++;
-      else if (!covered[k]) break;
+      else if (!covered[k] && !(s && isRestDay(s, d))) break;   /* manta o siesta hacen de puente */
       d = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1);
     }
     return n;
@@ -517,7 +603,11 @@ window.VesperProgress = (function () {
       bosses: bosses,
       stats: stats
     };
-    merged.streak = recomputeStreak(days, lastDay, coveredDays(merged));
+    /* lo que solo vive en este dispositivo (no viaja a la nube) se conserva */
+    if (s.rest) merged.rest = s.rest;
+    if (s.revive) merged.revive = s.revive;
+    if (s.migFreeze) merged.migFreeze = s.migFreeze;
+    merged.streak = recomputeStreak(days, lastDay, coveredDays(merged), merged);
     save(merged);
     return merged;
   }
@@ -525,6 +615,7 @@ window.VesperProgress = (function () {
   return { getState: getState, completeLesson: completeLesson, addXp: addXp, weekGrid: weekGrid, merge: merge,
     unlock: unlock, dailyGoal: dailyGoal, setGoal: setGoal, passBoss: passBoss, bossPassed: bossPassed,
     shieldsLeft: function () { return shieldsLeft(load()); },
+    addManta: addManta, getRevive: getRevive, reviveStreak: reviveStreak, setRestDays: setRestDays, getRestDays: getRestDays,
     achievementsState: achievementsState, ACHIEVEMENTS: ACHIEVEMENTS, CATEGORIES: CATEGORIES,
     bump: bump, check: check };
 })();

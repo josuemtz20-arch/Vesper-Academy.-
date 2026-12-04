@@ -17,6 +17,9 @@
  * absurdos (corazones > 5, gemas negativas o enormes, fechas futuras).
  *
  * window.VESPER_ECONOMY:
+ * Economía C (2026-12-03): croquetas (día a día: siesta, mantas, boost) y gemas
+ * (mejoras que se quedan: cama, rascador, canasta). Ver _propuestas/arena-2026-12-03-economia.
+ *   croq() / awardCroq(n) / spendCroq(n) / owns(id) / maxMantas()
  *   gems()                  -> nº de gemas
  *   award(n)                -> suma gemas (devuelve total)
  *   spend(n)                -> resta si alcanza (bool)
@@ -40,13 +43,22 @@ window.VESPER_ECONOMY = (function () {
   var REGEN_MS = 30 * 60 * 1000;   /* 1 corazón cada 30 min */
   var MAX_GEMS = 100000;           /* tope de cordura: más que esto es una edición a mano */
 
-  var STORE = [
-    { id: "hearts", name: "Recarga de vidas", icon: "❤️", cost: 50, desc: "Rellena tus 5 corazones al instante." },
-    { id: "freeze", name: "Congelar racha", icon: "🛡️", cost: 100, desc: "Protege tu racha un día de descanso." },
-    { id: "xpboost", name: "Boost de XP (×2)", icon: "⚡", cost: 80, desc: "Doble XP en tu próxima lección." }
-  ];
+  var MAX_CROQ = 999;              /* croquetas: moneda del día a día */
+  var MAX_MANTAS = 3;              /* 4 con la canasta */
 
-  function defaults() { return { gems: 0, hearts: MAX_HEARTS, lastRefill: Date.now(), challenge: false, xpBoost: 0 }; }
+  /* cur: "croq" = croquetas (se gastan), "gem" = gemas (mejoras que se quedan).
+     Las mejoras con gemas son únicas: se compran una vez (once). */
+  var STORE = [
+    { id: "hearts", name: "Siesta larga", icon: "❤️", cur: "croq", cost: 30, desc: "Vesper descansa y recuperas toda tu energía." },
+    { id: "manta", name: "Manta para la fogata", icon: "🛡️", cur: "croq", cost: 80, desc: "Cubre un día que no puedas practicar y la racha sigue." },
+    { id: "xpboost", name: "Boost de XP (×2)", icon: "⚡", cur: "croq", cost: 50, desc: "Doble XP en tu próxima lección." },
+    { id: "cama", name: "Cama de lana", icon: "🛏️", cur: "gem", once: true, cost: 120, desc: "Vesper duerme ahí. Energía máxima: 6." },
+    { id: "rascador", name: "Rascador", icon: "🪵", cur: "gem", once: true, cost: 90, desc: "+10 % de croquetas en cada lección." },
+    { id: "canasta", name: "Canasta de mantas", icon: "🧺", cur: "gem", once: true, cost: 70, desc: "Guarda hasta 4 mantas en vez de 3." }
+  ];
+  var OWNABLE = { cama: 1, rascador: 1, canasta: 1 };
+
+  function defaults() { return { gems: 0, croq: 0, owned: {}, hearts: MAX_HEARTS, lastRefill: Date.now(), challenge: false, xpBoost: 0 }; }
   function int(v, lo, hi, d) {
     var n = Math.floor(Number(v));
     if (!isFinite(n)) return d;
@@ -57,9 +69,13 @@ window.VESPER_ECONOMY = (function () {
     var d = defaults(), now = Date.now();
     if (!s || typeof s !== "object") return d;
     var lr = Number(s.lastRefill);
+    var own = {};
+    for (var ok in OWNABLE) if (s.owned && s.owned[ok] === true) own[ok] = true;
     return {
       gems: int(s.gems, 0, MAX_GEMS, 0),
-      hearts: int(s.hearts, 0, MAX_HEARTS, MAX_HEARTS),
+      croq: int(s.croq, 0, MAX_CROQ, 0),
+      owned: own,
+      hearts: int(s.hearts, 0, MAX_HEARTS + 1, MAX_HEARTS),
       lastRefill: (isFinite(lr) && lr > 0 && lr <= now) ? lr : now,
       challenge: s.challenge === true,
       xpBoost: s.xpBoost === 2 ? 2 : 0
@@ -74,14 +90,19 @@ window.VESPER_ECONOMY = (function () {
   }
   function save(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} }
 
+  /* energía máxima: 5, o 6 con la cama de lana */
+  function capOf(s) { return MAX_HEARTS + (s.owned && s.owned.cama ? 1 : 0); }
+  function maxMantas(s) { return MAX_MANTAS + (s.owned && s.owned.canasta ? 1 : 0); }
+
   /* aplica la regeneración de corazones por tiempo transcurrido */
   function regen(s) {
-    if (s.hearts >= MAX_HEARTS) { s.lastRefill = Date.now(); return s; }
+    var cap = capOf(s);
+    if (s.hearts >= cap) { s.hearts = cap; s.lastRefill = Date.now(); return s; }
     var now = Date.now();
     var gained = Math.floor((now - (s.lastRefill || now)) / REGEN_MS);
     if (gained > 0) {
-      s.hearts = Math.min(MAX_HEARTS, s.hearts + gained);
-      s.lastRefill = (s.hearts >= MAX_HEARTS) ? now : (s.lastRefill + gained * REGEN_MS);
+      s.hearts = Math.min(cap, s.hearts + gained);
+      s.lastRefill = (s.hearts >= cap) ? now : (s.lastRefill + gained * REGEN_MS);
     }
     return s;
   }
@@ -90,13 +111,23 @@ window.VESPER_ECONOMY = (function () {
   function award(n) { var s = load(); s.gems = Math.max(0, (s.gems || 0) + (n || 0)); save(s); return s.gems; }
   function spend(n) { var s = load(); if ((s.gems || 0) < n) return false; s.gems -= n; save(s); return true; }
 
-  function maxHearts() { return MAX_HEARTS; }
+  /* croquetas: 10 por lección, +5 la primera del día, +10 % con el rascador */
+  function croq() { return load().croq || 0; }
+  function awardCroq(n) {
+    var s = load(); n = n || 0;
+    if (n > 0 && s.owned && s.owned.rascador) n = Math.ceil(n * 1.1);
+    s.croq = Math.max(0, Math.min(MAX_CROQ, (s.croq || 0) + n)); save(s); return s.croq;
+  }
+  function spendCroq(n) { var s = load(); if ((s.croq || 0) < n) return false; s.croq -= n; save(s); return true; }
+  function owns(id) { return !!load().owned[id]; }
+
+  function maxHearts() { return capOf(load()); }
   function hearts() { var s = regen(load()); save(s); return s.hearts; }
-  function loseHeart() { var s = regen(load()); if (s.hearts >= MAX_HEARTS) s.lastRefill = Date.now(); s.hearts = Math.max(0, s.hearts - 1); save(s); return s.hearts; }
-  function refillHearts() { var s = load(); s.hearts = MAX_HEARTS; s.lastRefill = Date.now(); save(s); return s.hearts; }
+  function loseHeart() { var s = regen(load()); if (s.hearts >= capOf(s)) s.lastRefill = Date.now(); s.hearts = Math.max(0, s.hearts - 1); save(s); return s.hearts; }
+  function refillHearts() { var s = load(); s.hearts = capOf(s); s.lastRefill = Date.now(); save(s); return s.hearts; }
   function secsToNextHeart() {
     var s = regen(load()); save(s);
-    if (s.hearts >= MAX_HEARTS) return 0;
+    if (s.hearts >= capOf(s)) return 0;
     var elapsed = Date.now() - (s.lastRefill || Date.now());
     return Math.max(0, Math.ceil((REGEN_MS - elapsed) / 1000));
   }
@@ -229,7 +260,7 @@ window.VESPER_ECONOMY = (function () {
   function setChallenge(on) {
     if (!unlimitedLives()) return true;    /* gratuito: las vidas no se apagan */
     var s = load(); s.challenge = !!on;
-    if (on) { s.hearts = MAX_HEARTS; s.lastRefill = Date.now(); }
+    if (on) { s.hearts = capOf(s); s.lastRefill = Date.now(); }
     save(s);
     return s.challenge;
   }
@@ -238,28 +269,25 @@ window.VESPER_ECONOMY = (function () {
   function xpBoost() { return load().xpBoost || 0; }
   function consumeXpBoost() { var s = load(); var b = s.xpBoost || 0; if (b > 0) { s.xpBoost = 0; save(s); } return b; }
 
-  /* activa "congelar racha" en el perfil (mismo flag que lee vesper_progress) */
-  function enableFreeze() {
-    try {
-      var prof = JSON.parse(localStorage.getItem("vesper_profile") || "null") || {};
-      prof.vesper = prof.vesper || {};
-      prof.vesper.freezeStreak = true;
-      localStorage.setItem("vesper_profile", JSON.stringify(prof));
-      return true;
-    } catch (e) { return false; }
-  }
-
   function itemById(id) { for (var i = 0; i < STORE.length; i++) if (STORE[i].id === id) return STORE[i]; return null; }
+  function balanceOf(it) { return it.cur === "gem" ? gems() : croq(); }
   function buy(id) {
     var it = itemById(id);
     if (!it) return { ok: false, msg: "Artículo no disponible." };
-    if (gems() < it.cost) return { ok: false, msg: "Te faltan gemas." };
-    if (id === "hearts" && hearts() >= MAX_HEARTS) return { ok: false, msg: "Ya tienes todas tus vidas." };
-    if (!spend(it.cost)) return { ok: false, msg: "Te faltan gemas." };
+    var unit = it.cur === "gem" ? "gemas" : "croquetas";
+    if (balanceOf(it) < it.cost) return { ok: false, msg: "Te faltan " + unit + "." };
+    if (it.once && owns(id)) return { ok: false, msg: "Ya lo tienes en el rincón de Vesper." };
+    if (id === "hearts" && hearts() >= maxHearts()) return { ok: false, msg: "Vesper ya está descansado." };
+    if (id === "xpboost" && xpBoost() > 0) return { ok: false, msg: "El boost ya está listo para tu próxima lección." };
+    var P = window.VesperProgress;
+    if (id === "manta" && !(P && P.addManta)) return { ok: false, msg: "Las mantas no están disponibles ahora." };
+    if (id === "manta" && !P.addManta(maxMantas(load()), true)) return { ok: false, msg: "Ya tienes el máximo de mantas." };   /* true = solo comprobar */
+    if (!(it.cur === "gem" ? spend(it.cost) : spendCroq(it.cost))) return { ok: false, msg: "Te faltan " + unit + "." };
     if (id === "hearts") refillHearts();
-    else if (id === "freeze") enableFreeze();
+    else if (id === "manta") P.addManta(maxMantas(load()));
     else if (id === "xpboost") { var s = load(); s.xpBoost = 2; save(s); }
-    return { ok: true, msg: it.name + " activado." };
+    else if (OWNABLE[id]) { var s2 = load(); s2.owned[id] = true; save(s2); }
+    return { ok: true, msg: it.name + (it.once ? " ya está en el rincón." : " conseguido.") };
   }
 
   /* en leccion.html vesper_auth.js es defer y va después: al llegar
@@ -268,7 +296,8 @@ window.VESPER_ECONOMY = (function () {
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
 
-  return { gems: gems, award: award, spend: spend, hearts: hearts, maxHearts: maxHearts,
+  return { gems: gems, award: award, spend: spend, croq: croq, awardCroq: awardCroq, spendCroq: spendCroq, owns: owns,
+    maxMantas: function () { return maxMantas(load()); }, hearts: hearts, maxHearts: maxHearts,
     loseHeart: loseHeart, refillHearts: refillHearts, secsToNextHeart: secsToNextHeart,
     livesActive: livesActive, setChallenge: setChallenge, canToggleLives: canToggleLives,
     unlimitedLives: unlimitedLives, refreshEntitlements: refreshEntitlements,
