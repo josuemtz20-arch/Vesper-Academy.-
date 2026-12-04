@@ -65,6 +65,25 @@
  *     siguen LEYENDO (readDoc los trae en la fila como `legacy`), pero NO
  *     cuentan en la calificación nueva. saveGrade ya no los escribe.
  *
+ * RECUPERACIONES (2026-12-03, Josue): makeups/{sid}__{AAAA-MM-DD} = el alumno
+ * toma UNA clase en otro grupo sin cambiarse de grupo (la crea el staff en
+ * portal_escuela.html; campos sid, groupId, groupName, date, start, end,
+ * meetUrl, alias, homeGroup). El profesor del grupo DESTINO la califica con
+ * saveMakeupGrade(id, día): escribe solo grade (MISMA forma que un día de
+ * daily_progress), gradedBy y gradedAt; no puede escribir el daily_progress
+ * del alumno. Al LEER (fetchDailyAll y fetchMyDaily, vía applyMakeups) esa
+ * nota se pone en el día que le toca a la fecha dentro de su ciclo y GANA
+ * sobre lo que el profesor de casa puso ese día: así cuenta en el mes y el
+ * promedio que ven el profesor de siempre y el alumno. El día queda marcado
+ * con `mk` ({ id, groupId, groupName, date, graded }) y lo que había antes en
+ * `home`; sin calificar aún, el día lleva `mk` pero no `rv` (no cuenta).
+ * saveDaily guarda `home` en ese día, nunca la nota de la recuperación (esa
+ * vive solo en makeups/). Fecha que no es día de clase: se ignora. Quién lee
+ * qué: profesor destino `groupId == <suyo>`, profesor de casa
+ * `homeGroup == <suyo>` (si homeGroup quedó vacío o viejo, el de casa no la
+ * ve), alumno `sid == <suyo>`, staff todas. Sin la regla publicada (403) no
+ * hay recuperaciones y todo sigue como antes.
+ *
  * Privacidad y grupos: el roster se lee de `roster/{sid}` (espejo SIN CORREO
  * de la allowlist). Cada profesor solo lee alumnos de SUS grupos; el admin
  * ve todo.
@@ -85,6 +104,8 @@
  *   Red:           fetchRoster(), fetchMyGroupIds(), fetchGrades(sids), fetchMyGrade(),
  *                  saveGrade(sid, data, cid?), fetchDailyAll(sids), fetchMyDaily(),
  *                  saveDaily(sid, data, cid?)
+ *   Recuperación:  fetchMakeups(mode) ("dest" | "home" | "mine" | "all"),
+ *                  saveMakeupGrade(id, day), applyMakeups(dailyMap, list)
  *   Día:           newDay(), isAbsent(c), dayScore(c), addTache(c, key, v),
  *                  removeTache(c, key, back)
  *   Puras:         buildRoster(rosterMap, attempts, grades), dailyStats(days),
@@ -96,6 +117,7 @@ window.VESPER_GRADEBOOK = (function () {
   var DB_ID = "teachermanuals";
   var COLLECTION = "gradebook";
   var DAILY_COLLECTION = "daily_progress";
+  var MAKEUPS = "makeups";
 
   /* ================= CONFIGURACIÓN (todo lo ajustable vive aquí) ================= */
 
@@ -556,7 +578,7 @@ window.VESPER_GRADEBOOK = (function () {
      del nivel superior (formato de antes) para que no reaparezcan. */
   function saveGrade(sid, data, cid) {
     sid = String(sid || "").trim();
-    if (!sid || !signedIn()) return Promise.resolve(false);
+    if (!sid || /^mk:/.test(sid) || !signedIn()) return Promise.resolve(false);   // mk: = renglón de recuperación
     data = data || {};
     var c = cycleById(cid || CUR); if (!c) return Promise.resolve(false);
     var fields = {
@@ -886,7 +908,17 @@ window.VESPER_GRADEBOOK = (function () {
       if (docs === null) return null;
       var map = {};
       Object.keys(docs).forEach(function (id) { map[id] = readDailyDoc(docs[id]); });
-      return map;
+      /* recuperaciones de estos alumnos (staff: todas; profesor: las de sus
+         grupos como grupo de casa). Si falla, el registro queda como estaba. */
+      return isStaffUser().then(function (staff) { return fetchMakeups(staff ? "all" : "home"); })
+        .then(function (list) {
+          var want = {};
+          (sids || []).forEach(function (s) { want[s] = 1; });
+          (list || []).forEach(function (m) {
+            if (want[m.sid] && m.n && !map[m.sid]) map[m.sid] = emptyDaily(m.sid);
+          });
+          return applyMakeups(map, list);
+        }, function () { return map; });
     });
   }
 
@@ -895,14 +927,147 @@ window.VESPER_GRADEBOOK = (function () {
     return mySid().then(function (sid) {
       if (!sid) return null;
       return currentUser.getIdToken().then(function (token) {
-        return fetch(base() + "/" + DAILY_COLLECTION + "/" + sid, {
-          headers: { "Authorization": "Bearer " + token }
-        }).then(function (r) {
-          if (r.status !== 200) return null;
-          return r.json().then(readDailyDoc);
+        return Promise.all([
+          fetch(base() + "/" + DAILY_COLLECTION + "/" + sid, {
+            headers: { "Authorization": "Bearer " + token }
+          }).then(function (r) {
+            if (r.status === 404) return false;   // aún sin registro
+            if (r.status !== 200) return null;
+            return r.json().then(readDailyDoc);
+          }),
+          fetchMakeups("mine")
+        ]).then(function (res) {
+          var rec = res[0], list = (res[1] || []).filter(function (m) { return m.sid === sid && m.n; });
+          if (rec === null) return null;
+          if (rec === false) { if (!list.length) return null; rec = emptyDaily(sid); }
+          var map = {}; map[sid] = rec;
+          applyMakeups(map, list);
+          return rec;
         });
       });
     }).catch(function () { return null; });
+  }
+
+  /* ================= RECUPERACIONES (makeups/) ================= */
+  function emptyDaily(sid) { return readDailyDoc({ name: DAILY_COLLECTION + "/" + sid }); }
+  /* ciclo y número de clase (1..20) de una fecha; null si no es día de clase */
+  function classOf(iso) {
+    var list = cycles();
+    for (var i = 0; i < list.length; i++) {
+      var k = list[i].dates.indexOf(iso);
+      if (k !== -1) return { cid: list[i].id, n: k + 1 };
+    }
+    return null;
+  }
+  /* doc REST -> { id, sid, groupId, groupName, date, start, end, alias,
+     homeGroup, grade (día en memoria o null), gradedBy, gradedAt, cid, n }.
+     cid/n = ciclo y clase de la fecha (n = 0 si no es día de clase). */
+  function readMakeupDoc(doc) {
+    var f = (doc && doc.fields) || {}, name = (doc && doc.name) || "";
+    var gf = mapFields(f.grade), date = strIn(f, "date"), at = classOf(date);
+    return {
+      id: name.slice(name.lastIndexOf("/") + 1),
+      sid: strIn(f, "sid"), groupId: strIn(f, "groupId"), groupName: strIn(f, "groupName"),
+      date: date, start: strIn(f, "start"), end: strIn(f, "end"),
+      alias: strIn(f, "alias"), homeGroup: strIn(f, "homeGroup"),
+      grade: Object.keys(gf).length ? readDay(gf) : null,
+      gradedBy: strIn(f, "gradedBy"), gradedAt: (f.gradedAt && f.gradedAt.timestampValue) || "",
+      cid: at ? at.cid : "", n: at ? at.n : 0
+    };
+  }
+  /* recuperaciones visibles para quien tiene sesión, según `mode`:
+       "dest"  las de los grupos del profesor como grupo destino (groupId)
+       "home"  las de sus grupos como grupo de casa (homeGroup)
+       "mine"  las del alumno con sesión (sid)
+       "all"   todas (solo staff)
+     -> lista (sin repetidos) o null si fallaron todas las consultas (p. ej.
+     403 sin la regla publicada). Se recuerda por página; saveMakeupGrade la
+     olvida. */
+  var mkCache = {};
+  function fetchMakeups(mode) {
+    if (!signedIn()) return Promise.resolve(null);
+    if (mkCache[mode]) return mkCache[mode];
+    var p = currentUser.getIdToken().then(function (token) {
+      function q(field, val) {
+        var sq = { from: [{ collectionId: MAKEUPS }], limit: 1000 };
+        if (field) sq.where = { fieldFilter: { field: { fieldPath: field }, op: "EQUAL", value: { stringValue: val } } };
+        return fetch(base() + ":runQuery", {
+          method: "POST",
+          headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json" },
+          body: JSON.stringify({ structuredQuery: sq })
+        }).then(function (r) {
+          if (r.status !== 200) return null;
+          return r.json().then(function (rows) {
+            return (rows || []).filter(function (x) { return x.document; })
+                               .map(function (x) { return readMakeupDoc(x.document); });
+          });
+        }).catch(function () { return null; });
+      }
+      var parts;
+      if (mode === "all") parts = Promise.all([q(null)]);
+      else if (mode === "mine") parts = mySid().then(function (sid) { return sid ? Promise.all([q("sid", sid)]) : [[]]; });
+      else parts = fetchMyGroupIds().then(function (groups) {
+        if (!groups.length) return [[]];
+        return Promise.all(groups.map(function (g) { return q(mode === "dest" ? "groupId" : "homeGroup", g); }));
+      });
+      return parts.then(function (res) {
+        if (res.every(function (x) { return x === null; })) return null;
+        var seen = {}, out = [];
+        res.forEach(function (list) {
+          (list || []).forEach(function (m) { if (m.id && !seen[m.id]) { seen[m.id] = 1; out.push(m); } });
+        });
+        return out.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+      });
+    }).catch(function () { return null; });
+    mkCache[mode] = p;
+    p.then(function (v) { if (v === null) delete mkCache[mode]; });
+    return p;
+  }
+  /* pone cada recuperación en el día que le toca dentro de su ciclo, en los
+     registros de dailyMap (sid -> readDailyDoc). Calificada: su nota GANA
+     (el alumno no estuvo en su grupo ese día). Sin calificar: el día queda
+     marcado pero sin rv (no cuenta). Lo que había queda en `home`. */
+  function applyMakeups(map, list) {
+    (list || []).forEach(function (m) {
+      var rec = map && map[m.sid];
+      if (!rec || !m.n) return;
+      var days = daysFor(rec, m.cid), prev = days[m.n];
+      if (prev && prev.mk) prev = prev.home;
+      var c = { x: {}, dp: {} };
+      if (m.grade) {
+        c = JSON.parse(JSON.stringify(m.grade));
+        c.x = c.x || {}; c.dp = c.dp || {}; c.rv = 1;
+      }
+      c.mk = { id: m.id, groupId: m.groupId, groupName: m.groupName, date: m.date, graded: !!m.grade };
+      c.home = prev || null;
+      days[m.n] = c;
+    });
+    return map;
+  }
+  /* guarda la calificación de UNA recuperación (profesor del grupo destino o
+     staff). Solo toca grade/gradedBy/gradedAt; el doc debe existir. */
+  function saveMakeupGrade(id, day) {
+    id = String(id || "").trim();
+    if (!id || !signedIn() || !day) return Promise.resolve(false);
+    var c = { t: day.t, x: day.x, dp: day.dp, rv: 1 };
+    if (isAbsent(day)) c.att = "F";
+    var g = daysToFs({ 1: c }).mapValue.fields["1"];
+    var fields = {
+      grade: g,
+      gradedBy: { stringValue: String(currentUser.email || "").toLowerCase() },
+      gradedAt: { timestampValue: new Date().toISOString() }
+    };
+    var mask = ["grade", "gradedBy", "gradedAt"].map(function (k) { return "updateMask.fieldPaths=" + k; }).join("&");
+    return currentUser.getIdToken().then(function (token) {
+      return fetch(base() + "/" + MAKEUPS + "/" + encodeURIComponent(id) + "?" + mask + "&currentDocument.exists=true", {
+        method: "PATCH",
+        headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json" },
+        body: JSON.stringify({ fields: fields })
+      }).then(function (r) {
+        if (r.status === 200) mkCache = {};
+        return r.status === 200;
+      });
+    }).catch(function () { return false; });
   }
 
   /* días de un ciclo dentro de un registro de readDailyDoc (crea la entrada
@@ -922,10 +1087,14 @@ window.VESPER_GRADEBOOK = (function () {
      `days` del nivel superior (formato de antes), que ya pasó a su ciclo. */
   function saveDaily(sid, data, cid) {
     sid = String(sid || "").trim();
-    if (!sid || !signedIn()) return Promise.resolve(false);
+    if (!sid || /^mk:/.test(sid) || !signedIn()) return Promise.resolve(false);
     var c = cycleById(cid || CUR); if (!c) return Promise.resolve(false);
     var src = (data && data.days) || {}, days = {};
-    Object.keys(src).forEach(function (d) { if (src[d] && src[d].rv) days[d] = src[d]; });
+    Object.keys(src).forEach(function (d) {
+      var c = src[d];
+      if (c && c.mk) c = c.home;   // recuperación: su nota vive en makeups/; aquí va lo de casa
+      if (c && c.rv) days[d] = c;
+    });
     var ck = {};
     ck[c.key] = { mapValue: { fields: {
       days: daysToFs(days),
@@ -1208,6 +1377,7 @@ window.VESPER_GRADEBOOK = (function () {
     fetchRoster: fetchRoster, fetchMyGroupIds: fetchMyGroupIds,
     fetchGrades: fetchGrades, fetchMyGrade: fetchMyGrade, saveGrade: saveGrade, archiveStudent: archiveStudent, fetchTrash: fetchTrash, restoreStudent: restoreStudent, purgeTrash: purgeTrash,
     fetchDailyAll: fetchDailyAll, fetchMyDaily: fetchMyDaily, saveDaily: saveDaily,
+    fetchMakeups: fetchMakeups, saveMakeupGrade: saveMakeupGrade, applyMakeups: applyMakeups,
     newDay: newDay, isAbsent: isAbsent, dayScore: dayScore, addTache: addTache, removeTache: removeTache,
     dailyStats: dailyStats, buildRoster: buildRoster, computeGrade: computeGrade,
     history: history, myMatricula: myMatricula,

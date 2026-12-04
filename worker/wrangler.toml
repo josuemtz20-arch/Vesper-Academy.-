@@ -86,7 +86,7 @@ bucket_name = "vesper-libros"
 [vars]
 # "1" = /exam/answer y /exam/finish exigen el idToken del dueño. Encender 1–2
 # días después de publicar el sitio nuevo (ver README, orden de despliegue).
-EXAM_REQUIRE_OWNER = "0"
+EXAM_REQUIRE_OWNER = "1"
 # "0" apaga la copia al alumno del formulario de entrevista oral
 MAIL_ORAL_AUTORESPONSE = "1"
 # primera semana con liga en la nube (la más vieja en el respaldo del 2026-11-30)

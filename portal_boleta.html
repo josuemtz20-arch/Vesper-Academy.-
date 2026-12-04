@@ -302,6 +302,11 @@ footer a{color:var(--gold);text-decoration:none}
 .monthbar .mb-note b{color:var(--ink)}
 .mat{font-size:.68rem;font-weight:700;letter-spacing:.04em;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 .mat.none{font-weight:500;font-style:italic;opacity:.75}
+/* recuperación (makeups/): renglón extra del grupo destino y día marcado en el de casa */
+.mat.mk,.srow .nm small.mk{color:var(--warn-ink);font-weight:700}
+.mknote{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:var(--warn-bg);color:var(--warn-ink);font-size:.8rem;line-height:1.45}
+.mknote b{display:block;font-size:.84rem}
+.mgrid th small.mkt{display:block;font-size:.56rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--warn-ink)}
 .htable{width:100%;border-collapse:collapse;font-size:.8rem;font-variant-numeric:tabular-nums}
 .htable th{font-size:.62rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700;text-align:center;padding:4px 4px 6px;border-bottom:1px solid var(--line)}
 .htable th:first-child,.htable td:first-child{text-align:left}
@@ -1021,7 +1026,7 @@ html[data-vesper-style="minimal"] .mgrid .mrow{box-shadow:1px 0 0 var(--line2)}
 
 <script src="vesper_path.js"></script>
 <script src="vesper_results.js"></script>
-<script src="vesper_gradebook.js?v=20261124"></script>
+<script src="vesper_gradebook.js?v=20261203"></script>
 <script>
 (function () {
   "use strict";
@@ -1075,9 +1080,40 @@ html[data-vesper-style="minimal"] .mgrid .mrow{box-shadow:1px 0 0 var(--line2)}
 
   /* ---- modelo ---- */
   function G(id) { for (var i = 0; i < GROUPS.length; i++) if (GROUPS[i].id === id) return GROUPS[i]; return null; }
-  function inGroup(id) { var g = G(id); return g ? g.rows : []; }
+  function inGroup(id) { var g = G(id); return g ? g.rows.filter(vis) : []; }
   function daysOf(r) { var rec = dailyMap[r.sid]; return (rec && rec.days) || {}; }
-  function cellOf(r, d) { return daysOf(r)[d || day] || null; }
+  function cellOf(r, d) { return daysOf(r)[d || dOf(r)] || null; }
+  /* RECUPERACIÓN (makeups/, 2026-12-03). Renglón extra (r.mk) en el grupo
+     DESTINO: el alumno de otro grupo que toma aquí UNA clase. Solo se ve en
+     el mes de esa fecha, siempre habla de SU clase (r.mk.n) y se guarda con
+     GB.saveMakeupGrade (este profesor no puede escribir su daily_progress).
+     En el grupo de CASA, ese día llega marcado con c.mk (vesper_gradebook.js:
+     la nota de la recuperación gana) y es de solo lectura. */
+  function dOf(r) { return r && r.mk ? r.mk.n : day; }
+  function vis(r) { return !r.mk || r.mk.cid === GB.cycleId(); }
+  function canEdit(r) { return r && r.mk ? true : canDaily; }
+  function mkLock(r, d) { var c = r && !r.mk ? daysOf(r)[d || dOf(r)] : null; return !!(c && c.mk); }
+  function mkNoteHtml(r, c) {
+    if (r.mk) return '<p class="mknote"><b>Recuperación · ' + esc(GB.fmtDay(r.mk.date)) + '</b> Toma esta clase con tu grupo' +
+      (r.mk.homeGroup ? ' (su grupo es ' + esc(r.mk.homeGroup) + ')' : '') + '. Solo calificas esta clase; cuenta en su registro normal del mes.</p>';
+    if (c && c.mk) return '<p class="mknote"><b>Recuperó en ' + esc(c.mk.groupName || c.mk.groupId || "otro grupo") + '</b> ' +
+      (c.mk.graded ? 'Esta clase la calificó el profesor de ese grupo: es la nota que cuenta.' : 'El profesor de ese grupo aún no la califica.') + ' Solo lectura.</p>';
+    return "";
+  }
+  function mkRowsFrom(list) {
+    var out = [];
+    (list || []).forEach(function (m) {
+      if (!m.n || !m.id) return;
+      var key = "mk:" + m.id, days = {};
+      if (m.grade) { days[m.n] = JSON.parse(JSON.stringify(m.grade)); days[m.n].rv = 1; }
+      var cyc = {}; cyc[m.cid] = { days: days, group: m.groupId, levelName: "" };
+      dailyMap[key] = { sid: key, cycles: cyc };
+      out.push({ key: key, sid: key, name: m.alias || "Alumno de otro grupo", alias: m.alias || "", group: m.groupId,
+                 levelName: "", matricula: "", cycles: {}, finalExam: null, notes: "", legacy: null,
+                 mk: { id: m.id, n: m.n, cid: m.cid, date: m.date, homeGroup: m.homeGroup || "" } });
+    });
+    return out;
+  }
   function reviewed(r, d) { var c = cellOf(r, d); return !!(c && c.rv); }
   function absent(c) { return GB.isAbsent(c); }
   function dayScore(r) { return GB.dayScore(cellOf(r)); }
@@ -1102,6 +1138,7 @@ html[data-vesper-style="minimal"] .mgrid .mrow{box-shadow:1px 0 0 var(--line2)}
       var g = map[id], names = {}, lv = {};
       g.rows.sort(byName);
       g.rows.forEach(function (r) {
+        if (r.mk) return;
         if (r.levelName) names[r.levelName] = (names[r.levelName] || 0) + 1;
         var l = normLevel(r.level || (r.levelNum != null ? "" : ""));
         if (l) lv[l] = (lv[l] || 0) + 1;
@@ -1110,7 +1147,8 @@ html[data-vesper-style="minimal"] .mgrid .mrow{box-shadow:1px 0 0 var(--line2)}
       g.levelName = top(names);
       g.level = top(lv);
       g.title = g.levelName || (id ? "Grupo " + id : "Sin grupo");
-      g.sub = (id ? "Grupo " + id : "Alumnos sin grupo") + " · " + g.rows.length + (g.rows.length === 1 ? " alumno" : " alumnos");
+      var nst = g.rows.filter(function (r) { return !r.mk; }).length;
+      g.sub = (id ? "Grupo " + id : "Alumnos sin grupo") + " · " + nst + (nst === 1 ? " alumno" : " alumnos");
       g.badge = g.level || (g.levelName ? ini(g.levelName) : (id ? String(id).slice(0, 2).toUpperCase() : "–"));
       return g;
     }).sort(function (a, b) {
@@ -1145,7 +1183,7 @@ html[data-vesper-style="minimal"] .mgrid .mrow{box-shadow:1px 0 0 var(--line2)}
     bar.textContent = saving ? "Guardando…" : err ? "No se pudo guardar " + (err === 1 ? "un alumno" : err + " alumnos") + ". Revisa tu conexión: se reintenta con tu siguiente cambio." : "✓ Todo guardado";
   }
   function queueDaily(r) {
-    if (!canDaily || !r.sid) return;
+    if (!canEdit(r) || !r.sid) return;
     dState[r.sid] = "saving"; paintSave(r.sid);
     clearTimeout(dTimers[r.sid]);
     dTimers[r.sid] = setTimeout(function () { flushDaily(r); }, 700);
@@ -1154,6 +1192,13 @@ html[data-vesper-style="minimal"] .mgrid .mrow{box-shadow:1px 0 0 var(--line2)}
     clearTimeout(dTimers[r.sid]); delete dTimers[r.sid];
     var rec = dailyMap[r.sid]; if (!rec || !rec.days) return;
     var days = rec.days, cid = GB.cycleId(), snap = JSON.stringify(days);
+    if (r.mk) {   // recuperación: solo su clase, en makeups/
+      GB.saveMakeupGrade(r.mk.id, days[r.mk.n]).then(function (ok) {
+        if (dTimers[r.sid] || JSON.stringify(days) !== snap) return;
+        dState[r.sid] = ok ? "ok" : "err"; paintSave(r.sid);
+      });
+      return;
+    }
     GB.saveDaily(r.sid, { days: days, alias: r.alias, studentUid: r.studentUid, group: r.group, levelName: r.levelName }, cid).then(function (ok) {
       if (dTimers[r.sid] || JSON.stringify(days) !== snap) return;   // hubo más cambios: los guarda su turno
       dState[r.sid] = ok ? "ok" : "err"; paintSave(r.sid);
@@ -1162,7 +1207,7 @@ html[data-vesper-style="minimal"] .mgrid .mrow{box-shadow:1px 0 0 var(--line2)}
   /* se guarda SIEMPRE el par examen final + comentario del mes en que se
      escribió (cid), con su foto de grupo y nivel para el historial */
   function queueGrade(r) {
-    if (!canSave || !r.sid) return;
+    if (!canSave || !r.sid || r.mk) return;   // recuperación: sin examen ni comentario aquí
     var cid = GB.cycleId();
     if (gPending[r.sid] && gPending[r.sid].cid !== cid) flushGrade(r);   // lo de otro mes, primero
     var e = r.cycles[cid] || (r.cycles[cid] = {});
@@ -1207,11 +1252,11 @@ html[data-vesper-style="minimal"] .mgrid .mrow{box-shadow:1px 0 0 var(--line2)}
     renderMonthBar();
   }
   function renderGroups() {
-    var all = roster.filter(function (r) { return r.sid; }), rv = all.filter(function (r) { return reviewed(r); }).length;
+    var all = roster.filter(function (r) { return r.sid && vis(r); }), rv = all.filter(function (r) { return reviewed(r); }).length;
     $("g-prog").hidden = !all.length;
     $("g-n").textContent = rv + " de " + all.length;
     $("g-bar").style.width = (all.length ? 100 * rv / all.length : 0) + "%";
-    var left = GROUPS.filter(function (g) { return g.rows.some(function (r) { return !reviewed(r); }); }).length;
+    var left = GROUPS.filter(function (g) { return inGroup(g.id).some(function (r) { return !reviewed(r); }); }).length;
     $("g-say").textContent = left ? (left === 1 ? "Te falta 1 grupo" : "Te faltan " + left + " grupos") : "¡Todos los grupos listos!";
     $("g-cat").src = MASCOT + (left ? "vesper_cat_welcome.webp" : "vesper_cat_correct.webp");
     if (!GROUPS.length) {
@@ -1220,7 +1265,7 @@ html[data-vesper-style="minimal"] .mgrid .mrow{box-shadow:1px 0 0 var(--line2)}
       return;
     }
     $("glist").innerHTML = GROUPS.map(function (g) {
-      var st = g.rows, done = st.filter(function (r) { return reviewed(r); }).length, att = [];
+      var st = inGroup(g.id), done = st.filter(function (r) { return reviewed(r); }).length, att = [];
       st.forEach(function (r) {
         var gr = gradeOf(r), ds = reviewed(r) ? dayScore(r) : null;
         if (gr.alerts.length) att.push("<b>" + esc(first(r.name)) + "</b> (" + (/Asistencia/.test(gr.alerts[0]) ? "faltas" : "avance " + gr.grade) + ")");
@@ -1258,7 +1303,7 @@ html[data-vesper-style="minimal"] .mgrid .mrow{box-shadow:1px 0 0 var(--line2)}
       var c = cellOf(r), rv = reviewed(r), ds = rv ? dayScore(r) : null, gr = gradeOf(r);
       var tag = !rv ? '<span class="tag todo">Pendiente</span>' : '<span class="tag ok">✓ Revisado</span>';
       return '<button class="srow" data-i="' + i + '"' + (i === cur ? ' aria-current="true"' : '') + '><span class="ini">' + esc(ini(r.name)) + '</span>' +
-        '<span class="nm"><b>' + esc(r.name) + '</b>' + (gr.alerts.length ? '<small class="al">' + esc(gr.alerts[0]) + '</small>' : '<small>' + (r.matricula ? esc(r.matricula) + ' · ' : '') + 'Avance del mes ' + (gr.grade != null ? gr.grade : "–") + '</small>') + '</span>' +
+        '<span class="nm"><b>' + esc(r.name) + '</b>' + (r.mk ? '<small class="mk">Recuperación · ' + esc(GB.fmtDay(r.mk.date)) + (r.mk.homeGroup ? ' · grupo ' + esc(r.mk.homeGroup) : '') + '</small>' : gr.alerts.length ? '<small class="al">' + esc(gr.alerts[0]) + '</small>' : '<small>' + (r.matricula ? esc(r.matricula) + ' · ' : '') + 'Avance del mes ' + (gr.grade != null ? gr.grade : "–") + '</small>') + '</span>' +
         '<span class="sc">' + (rv && absent(c) ? '<b class="falta">FALTA</b>' : '<b class="' + (ds != null ? tone(ds) + (ds === DAY_MAX ? " s-full" : "") : "") + '">' + (ds != null ? ds : "–") + '</b>') +
         tag + '<span class="sv" data-sv="' + esc(r.sid) + '">' + svHtml(stateOf(r.sid)) + '</span></span></button>';
     }).join("");
@@ -1275,7 +1320,7 @@ html[data-vesper-style="minimal"] .mgrid .mrow{box-shadow:1px 0 0 var(--line2)}
       (all ? "Revisaste a los " + st.length + " alumnos de " + esc(g.title) + "." : "Toca a los pendientes para terminar.") + '</p></div>';
     renderList(); renderPanel();
   }
-  $("slist").addEventListener("click", function (e) { var b = e.target.closest("[data-i]"); if (b) { openPanel(+b.getAttribute("data-i")); openMes(); } });   // la hoja del mes es lo predeterminado
+  $("slist").addEventListener("click", function (e) { var b = e.target.closest("[data-i]"); if (b) { openPanel(+b.getAttribute("data-i")); if (!cs().mk) openMes(); } });   // la hoja del mes es lo predeterminado
 
   /* ================= PANEL DEL ALUMNO ================= */
   /* En celular, B pone el panel en el flujo de la página (body.popen esconde la lista);
@@ -1294,11 +1339,11 @@ html[data-vesper-style="minimal"] .mgrid .mrow{box-shadow:1px 0 0 var(--line2)}
   function ensure(r) {
     var rec = dailyMap[r.sid] || (dailyMap[r.sid] = { sid: r.sid, cycles: {} });
     if (!rec.days) rec.days = GB.daysFor(rec, GB.cycleId());
-    var c = rec.days[day] || (rec.days[day] = GB.newDay());
+    var d = dOf(r), c = rec.days[d] || (rec.days[d] = GB.newDay());
     c.x = c.x || {}; c.dp = c.dp || {};
     return c;
   }
-  function tk(r) { var k = r.sid + "|" + GB.cycleId() + "|" + day; return taps[k] || (taps[k] = {}); }
+  function tk(r) { var k = r.sid + "|" + GB.cycleId() + "|" + dOf(r); return taps[k] || (taps[k] = {}); }
   function avanceText(gr) {
     return "Avance del mes: " + (gr.grade != null ? gr.grade : "–") +
       (gr.closed ? (gr.passed ? " · aprobado" : " · reprobado") : (gr.grade != null ? " (sin examen final)" : ""));
@@ -1310,7 +1355,8 @@ html[data-vesper-style="minimal"] .mgrid .mrow{box-shadow:1px 0 0 var(--line2)}
       host.innerHTML = '<div class="empty"><img src="' + MASCOT + 'vesper_cat_welcome.webp" alt="Vesper"><div class="hand">Elige a un alumno</div><p>Cada clase empieza en 100. Solo marcas los fallos.</p></div>';
       return;
     }
-    var c = cellOf(r), abs = absent(c), ds = GB.dayScore(c), gr = gradeOf(r), ro = !canDaily;
+    var day = dOf(r);   // recuperación: siempre su clase
+    var c = cellOf(r), abs = absent(c), ds = GB.dayScore(c), gr = gradeOf(r), ro = !canEdit(r) || mkLock(r), note = mkNoteHtml(r, c);
     var key = r.sid + "|" + GB.cycleId() + "|" + day, prev = lastScore[key], anim = (prev != null && ds != null && ds !== prev) ? (ds < prev ? "down" : "up") : "";
     lastScore[key] = ds;
     var done = st.filter(function (x) { return reviewed(x); }).length, min = MIN();
@@ -1320,16 +1366,16 @@ html[data-vesper-style="minimal"] .mgrid .mrow{box-shadow:1px 0 0 var(--line2)}
       return '<button data-val="' + v + '" aria-pressed="' + (v === tacheVal) + '">−' + v + '</button>';
     }).join("") + '</span>';
     var pbar = '<div class="pbar" title="' + done + ' de ' + st.length + ' revisados" aria-hidden="true"><i style="width:' + (100 * done / st.length) + '%"></i></div>';
-    var h, mesB = mesBtnHtml(r);
+    var h, mesB = r.mk ? "" : mesBtnHtml(r);
     if (min) {
       /* C «Claro y rápido»: una barra fija con quién es y el número de hoy */
       h = '<div class="pstick"><div class="pwho"><button class="close" data-act="close" aria-label="Volver a la lista">‹ Lista</button>' +
         '<div class="nm"><h2>' + esc(r.name) + '</h2><div class="sub">' + matHtml(r) + ' · ' + (cur + 1) + ' de ' + st.length + ' · ' + (reviewed(r) ? "revisado" : "pendiente") + sv + '</div></div>' +
         '<div class="dayscore" role="status" aria-label="Clase ' + day + ': ' + (abs ? "FALTA" : ds + " de 100") + '">' +
         (abs ? '<span class="num falta">FALTA</span>' : '<span class="num ' + anim + '">' + ds + '</span><span class="of">/100</span>') + dlt + '</div></div>' +
-        '<p class="pav" id="pv-avance">' + esc(avanceText(gr)) + '</p>' + mesB + pbar + '</div>';
+        '<p class="pav" id="pv-avance">' + esc(r.mk ? "Recuperación: solo calificas esta clase" : avanceText(gr)) + '</p>' + mesB + pbar + '</div>';
       if (abs) h += '<p class="offmsg">Faltó: esta clase cuenta 0 en su promedio de Clase. Quita el ✗ de «Asistió» si fue un error.</p>';
-      h += '<div class="sec"><h3>Los 10 puntos de la clase ' + day + ' <span class="kh">Cada ✗ vale ' + seg + '</span></h3><div class="points">';
+      h += note + '<div class="sec"><h3>Los 10 puntos de la clase ' + day + ' <span class="kh">Cada ✗ vale ' + seg + '</span></h3><div class="points">';
     } else {
       /* B «Noche Vespertina»: barra fija con el nombre y el anillo dorado del día (baja con cada ✗) */
       var DC = 2 * Math.PI * 52, offOf = function (v) { return (DC * (1 - Math.max(0, v) / DAY_MAX)).toFixed(1); }, xsHtml = "";
@@ -1346,9 +1392,9 @@ html[data-vesper-style="minimal"] .mgrid .mrow{box-shadow:1px 0 0 var(--line2)}
       h += '<div class="dayscore info sky' + (abs ? " is-falta" : "") + '"><span class="lbl"><b>Clase ' + day + '</b>' +
         (abs ? "Faltó: esta clase cuenta 0 en su promedio de Clase." : (ds === DAY_MAX ? "Empieza en 100; cada ✗ le resta." : "Empezó en 100; los ✗ le restaron " + (DAY_MAX - ds) + ".")) +
         (xsHtml ? '<span class="dxs">' + xsHtml + '</span>' : '') +
-        '<span class="av" id="pv-avance">' + esc(avanceText(gr)) + '</span></span></div>';
+        '<span class="av" id="pv-avance">' + esc(r.mk ? "Recuperación: solo calificas esta clase" : avanceText(gr)) + '</span></span></div>';
       h += '<div class="valsw">Cada ✗ vale: ' + seg + '</div>';
-      h += '<div class="sec"><h3>10 puntos de esta clase <span class="kh">solo marca lo que falló</span></h3><div class="points">';
+      h += note + '<div class="sec"><h3>10 puntos de esta clase <span class="kh">solo marca lo que falló</span></h3><div class="points">';
     }
     POINTS.forEach(function (p, idx) {
       var n = (c && c.x && c.x[p.key]) || 0, pts = (c && c.dp && c.dp[p.key]) || 0, isAbs = p.key === ABSENT_KEY, off = abs && !isAbs;
@@ -1360,6 +1406,7 @@ html[data-vesper-style="minimal"] .mgrid .mrow{box-shadow:1px 0 0 var(--line2)}
     });
     h += '</div></div>';
     var fv = r.finalExam, app = r.examsAvg;
+    if (!r.mk) {   // examen, comentario e historial son del profesor de casa
     h += '<div class="sec exams"><h3>Examen final <span class="kh">0 a 100</span></h3><p class="exnote">La calificación del examen la pones tú: incluye speaking y partes que la app no ve. Lo de la app es solo referencia.</p>' +
       '<div class="exrow"><label for="ex-final">Examen final</label><input id="ex-final" class="exin" inputmode="numeric" enterkeyhint="done" maxlength="3" value="' + (fv != null ? fv : "") + '" placeholder="—"' + (canSave ? "" : " disabled") + '>' +
       '<span class="ref">' + (app != null ? 'App: ' + app + ' · promedio de sus exámenes en la app' + (canSave ? ' <button class="use" data-use="' + app + '">usar</button>' : '') : "Aún no hace exámenes en la app") + '</span></div>';
@@ -1371,6 +1418,7 @@ html[data-vesper-style="minimal"] .mgrid .mrow{box-shadow:1px 0 0 var(--line2)}
     h += '<div class="sec"><h3>Clase por clase <span class="kh">promedio ' + (stt.clase != null ? stt.clase : "–") + '</span></h3>' +
       GB.historyHtml(daysOf(r), { cur: day, upTo: Math.max(day, CLOCK.day) }) + '</div>';
     h += '<div class="sec"><h3>Historial académico <span class="kh">un renglón por mes</span></h3>' + histHtml(r) + '</div>';
+    }
     var last = cur >= st.length - 1;
     h += '<div class="nav"><button class="nbtn" data-act="prev" aria-label="Alumno anterior"' + (cur === 0 ? " disabled" : "") + '>‹ Anterior</button>' +
       '<button class="nbtn go" data-act="next">' + (last ? "Terminar grupo ✓" : "Siguiente alumno ›") + '</button></div>' +
@@ -1392,7 +1440,7 @@ html[data-vesper-style="minimal"] .mgrid .mrow{box-shadow:1px 0 0 var(--line2)}
     var now = GB.dayScore(c); renderList(); renderPanel(before != null && now != null && now !== before ? now - before : 0);
   }
   function tache(k) {
-    if (!canDaily) return;
+    if (!canEdit(cs()) || mkLock(cs())) return;
     var r = cs(), c = ensure(r), b = GB.dayScore(c);
     if (k === ABSENT_KEY) { if (absent(c)) return; GB.addTache(c, k); return after(r, null); }
     var dv = GB.addTache(c, k, tacheVal);
@@ -1400,7 +1448,7 @@ html[data-vesper-style="minimal"] .mgrid .mrow{box-shadow:1px 0 0 var(--line2)}
     var log = tk(r); (log[k] = log[k] || []).push(dv); after(r, b);
   }
   function untache(k) {
-    if (!canDaily) return;
+    if (!canEdit(cs()) || mkLock(cs())) return;
     var r = cs(), c = ensure(r);
     if (!c.x[k]) return;
     if (k === ABSENT_KEY) { GB.removeTache(c, k); return after(r, null); }
@@ -1411,7 +1459,7 @@ html[data-vesper-style="minimal"] .mgrid .mrow{box-shadow:1px 0 0 var(--line2)}
   }
   function next() {
     var r = cs(), st = inGroup(grp);
-    if (canDaily) { var c = ensure(r); if (!c.rv) { c.rv = 1; queueDaily(r); } }
+    if (canEdit(r) && !mkLock(r)) { var c = ensure(r); if (!c.rv) { c.rv = 1; queueDaily(r); } }
     if (cur < st.length - 1) { cur++; renderList(); renderPanel(); $("panelhost").scrollTop = 0; if (!desk.matches) window.scrollTo(0, 0); return; }
     justFinished = true; closePanel(); if (desk.matches) cur = -1; renderGroup(); window.scrollTo(0, 0);
   }
@@ -1461,6 +1509,7 @@ html[data-vesper-style="minimal"] .mgrid .mrow{box-shadow:1px 0 0 var(--line2)}
   function renderMes() {
     var r = cs(), host = $("mes");
     if (!r) { closeMes(); return; }
+    if (mesOpen && mkLock(r, mesOpen)) mesOpen = 0;   // recuperó en otro grupo: no se edita aquí
     var st = inGroup(grp), days = daysOf(r), s = mesStats(r), gr = gradeOf(r), lim = upTo(), ro = !canDaily, min = MIN();
     var sv = '<span class="sv" data-sv="' + esc(r.sid) + '">' + svHtml(stateOf(r.sid)) + '</span>';
     var seg = '<span class="seg2" role="group" aria-label="Valor de cada tache">' + GB.TACHE_OPTIONS.map(function (v) {
@@ -1492,6 +1541,7 @@ html[data-vesper-style="minimal"] .mgrid .mrow{box-shadow:1px 0 0 var(--line2)}
         (abs ? "FALTA" : rv ? sc + " de 100" : fut ? "próxima, sin calificar" : "sin calificar") + (open ? ". Abierta para editar" : ". Toca para abrirla") + '">' +
         '<span class="cn">' + d + '</span><span class="cd">' + esc(String(GB.fmtDay(date)).replace(/^\S+\s/, "")) + '</span>' +
         '<b class="cs' + (abs ? " mfa" : scoreCls(sc)) + (mesFlash && mesFlash.d === d ? " bump" : "") + '">' + (abs ? "FALTA" : rv ? sc : fut ? "·" : "–") + '</b>' +
+        (c && c.mk ? '<small class="mkt" title="Recuperó en ' + esc(c.mk.groupName || c.mk.groupId) + '">Recuperó</small>' : '') +
         (open ? '<i class="fas fa-pen" aria-hidden="true"></i>' : '') + '</button></th>';
     }
     h += '<th class="mend" scope="col"><span>En el mes</span></th></tr></thead><tbody>';
@@ -1589,6 +1639,7 @@ html[data-vesper-style="minimal"] .mgrid .mrow{box-shadow:1px 0 0 var(--line2)}
     var a = b.getAttribute("data-m"), d = +b.getAttribute("data-d");
     if (a === "close") return closeMes();
     if (a === "undo") return mesUndoLast();
+    if (a === "col" && mkLock(cs(), d)) { var mc = daysOf(cs())[d].mk; toast("Clase " + d + ": recuperó en " + (mc.groupName || mc.groupId || "otro grupo") + ". La califica el profesor de ese grupo."); return; }
     if (a === "col") { mesOpen = mesOpen === d ? 0 : d; renderMes(); if (mesOpen) scrollToCol(d); return; }
     if (a === "cell") return mesCell(d, b.getAttribute("data-k"));
     if (a === "minus") return mesMinus(d, b.getAttribute("data-k"));
@@ -1599,6 +1650,7 @@ html[data-vesper-style="minimal"] .mgrid .mrow{box-shadow:1px 0 0 var(--line2)}
         if (cur >= st.length - 1) { $("mes").hidden = true; document.body.classList.remove("mesopen"); return next(); }
         next();
       }
+      if (cs() && cs().mk) { closeMes(); return; }   // recuperación: solo su clase, en el panel
       if (cs() !== r0) { mesUndo = []; mesOpen = Math.min(day, upTo()); }
       renderMes(); $("mes").querySelector(".msheet").scrollTop = 0; scrollToCol(mesOpen);
     }
@@ -1700,7 +1752,7 @@ html[data-vesper-style="minimal"] .mgrid .mrow{box-shadow:1px 0 0 var(--line2)}
   $("d-next").addEventListener("click", function () { if (day < N) { day++; renderClass(); } });
 
   /* ================= BOLETA (por grupo) ================= */
-  function bList() { return inGroup(bgrp); }
+  function bList() { return inGroup(bgrp).filter(function (r) { return !r.mk; }); }
   function renderBook() {
     if (!G(bgrp)) bgrp = GROUPS.length ? GROUPS[0].id : null;
     var list = bList();
@@ -1920,6 +1972,7 @@ html[data-vesper-style="minimal"] .mgrid .mrow{box-shadow:1px 0 0 var(--line2)}
 
   /* ================= MES (= ciclo de 20 clases) E HISTORIAL ================= */
   function matHtml(r) {
+    if (r.mk) return '<span class="mat mk">Recuperación · ' + esc(GB.fmtDay(r.mk.date)) + '</span>';
     return r.matricula ? '<span class="mat" title="Matrícula">' + esc(r.matricula) + '</span>' : '<span class="mat none">sin matrícula</span>';
   }
   /* meses que se pueden abrir: todos hasta el actual + el siguiente (para preparar) */
@@ -2058,12 +2111,14 @@ html[data-vesper-style="minimal"] .mgrid .mrow{box-shadow:1px 0 0 var(--line2)}
       }
       rosterMap = rosterMap || {};
       var sids = Object.keys(rosterMap);
-      return Promise.all([GB.fetchGrades(sids), GB.fetchDailyAll(sids)]).then(function (res2) {
+      var mkP = GB.isStaffUser().then(function (st) { return GB.fetchMakeups(st ? "all" : "dest"); });
+      return Promise.all([GB.fetchGrades(sids), GB.fetchDailyAll(sids), mkP]).then(function (res2) {
         var grades = res2[0], daily = res2[1];
         canSave = grades !== null; canDaily = daily !== null;
         dailyMap = daily || {};
         roster = GB.buildRoster(rosterMap, attempts || [], grades || {}).filter(function (r) { return !!r.sid && rosterMap[r.sid]; });
         roster.forEach(function (r) { r.cycles = r.cycles || {}; });
+        roster = roster.concat(mkRowsFrom(res2[2]));   // recuperaciones en mis grupos (destino)
         myGroupIds = GB.isAdminUser() ? [] : myIds;
         buildGroups(myGroupIds);
         GB.isStaffUser().then(function (v) { canDelete = v; if (view === "book") renderBook(); });

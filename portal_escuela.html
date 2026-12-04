@@ -113,7 +113,18 @@ tbody tr:hover{background:var(--soft);}
 td .sub{display:block;color:var(--muted);font-size:.72rem;}
 td.act{text-align:right;white-space:nowrap;}
 tr.hist td{background:#fbf9f4;font-size:.8rem;}
-@media(max-width:700px){.hide-sm{display:none;}}
+@media(max-width:700px){.hide-sm{display:none;}td.act{white-space:normal;}td.act .btn{margin:2px 0;}}
+
+/* recuperación en otro grupo */
+.mk-list{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:8px;}
+.mk-list li{border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:#fff;font-size:.84rem;line-height:1.4;}
+.mk-list li.new{border-color:#cfe9da;background:#f3faf6;}
+.mk-list .when{font-weight:700;display:block;}
+.mk-list .sub{color:var(--muted);font-size:.76rem;}
+.mk-list .btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+.mk-list a.btn{text-decoration:none;}
+.mk-msg{white-space:pre-wrap;font-size:.8rem;line-height:1.5;background:#fff;border:1px dashed #cfe9da;border-radius:8px;padding:8px 10px;margin-top:8px;color:var(--navy);}
+.mk-h{font-size:.72rem;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);margin:16px 0 0;}
 
 /* diálogos */
 dialog{border:none;border-radius:14px;padding:0;max-width:560px;width:calc(100% - 32px);box-shadow:0 20px 60px rgba(0,0,0,.3);color:var(--navy);}
@@ -293,6 +304,29 @@ footer a{color:var(--gold);text-decoration:none;}
   </form>
 </dialog>
 
+<!-- Diálogo: recuperación en otro grupo (UNA clase; no cambia de grupo) -->
+<dialog id="dlg-makeup">
+  <form method="dialog" id="f-makeup">
+    <h2>Recuperación en otro grupo</h2>
+    <p class="lead" id="m-lead"></p>
+    <div class="field"><span>Grupo donde recupera</span><select id="m-group"></select>
+      <small id="m-group-help"></small></div>
+    <div class="row2">
+      <div class="field"><span>Fecha</span><input type="date" id="m-date" required></div>
+      <div class="field"><span>Hora (del horario del grupo)</span>
+        <div class="row2"><input type="time" id="m-start" required aria-label="Inicio"><input type="time" id="m-end" required aria-label="Fin"></div></div>
+    </div>
+    <div id="m-check" class="lookup" style="display:none"></div>
+    <div class="formerr" id="m-err"></div>
+    <div class="dlgfoot" style="margin-top:8px">
+      <button class="btn primary" id="m-save" value="save"><i class="fas fa-calendar-plus"></i> Agendar recuperación</button>
+    </div>
+    <p class="mk-h">Recuperaciones próximas de este alumno</p>
+    <ul class="mk-list" id="m-list"></ul>
+    <div class="dlgfoot"><button class="btn" value="cancel" formnovalidate>Cerrar</button></div>
+  </form>
+</dialog>
+
 <div id="toast" role="status" aria-live="polite"></div>
 
 <footer>&copy; <span id="y"></span> Vesper Academy · <a href="portal_profesores.html">Portal del profesor</a></footer>
@@ -327,7 +361,7 @@ footer a{color:var(--gold);text-decoration:none;}
   var ENR_LABEL = { active: "Activa", moved: "Cambió de grupo", completed: "Terminó", dropped: "Baja" };
 
   var $ = function (id) { return document.getElementById(id); };
-  var S = { courses: {}, periods: {}, groups: {}, teachers: {}, students: {}, enrollments: {}, leads: [], period: "" };
+  var S = { courses: {}, periods: {}, groups: {}, teachers: {}, students: {}, enrollments: {}, makeups: {}, leads: [], period: "" };
   var user = null;
 
   /* ---------------- utilidades ---------------- */
@@ -480,10 +514,12 @@ footer a{color:var(--gold);text-decoration:none;}
       return r.json().then(function (d) { return decFields(d.fields); });
     });
   }
-  /* Upsert por campo (updateMask): no borra los campos que no se envían. */
-  function setDoc(col, id, data) {
+  /* Upsert por campo (updateMask): no borra los campos que no se envían.
+     `clear` (opcional): campos que SÍ se borran (van en la máscara sin valor). */
+  function setDoc(col, id, data, clear) {
     var fields = {}, mask = [];
     Object.keys(data).forEach(function (k) { fields[k] = enc(data[k]); mask.push("updateMask.fieldPaths=" + encodeURIComponent(k)); });
+    (clear || []).forEach(function (k) { mask.push("updateMask.fieldPaths=" + encodeURIComponent(k)); });
     return token().then(function (tk) {
       return fetch(docUrl(col, id) + "?" + mask.join("&"), {
         method: "PATCH",
@@ -597,6 +633,12 @@ footer a{color:var(--gold);text-decoration:none;}
       return true;
     }
     function next(d) { while (!isClass(d)) d = add(d, 1); return d; }
+    /* festivo o vacaciones (sin mirar el fin de semana: hay grupos de sábado) */
+    calendarCycles.closed = function (s) {
+      if (holidays.indexOf(s) !== -1) return true;
+      for (var i = 0; i < breaks.length; i++) if (s >= breaks[i][0] && s <= breaks[i][1]) return true;
+      return false;
+    };
     var out = [{ id: "2026-puente", name: "Ciclo puente 2026", startDate: "2026-11-23", endDate: "2026-12-18" }];
     var cur = next(parse(FIRST_DAY));
     for (var n = 1; n <= CYCLES; n++) {
@@ -617,8 +659,10 @@ footer a{color:var(--gold);text-decoration:none;}
     return Promise.all([
       listCol("courses"), listCol("periods"), listCol("groups"), listCol("teachers"),
       listCol("students"), listCol("enrollments"),
-      listCol("placement_results").catch(function () { return {}; })
+      listCol("placement_results").catch(function () { return {}; }),
+      listCol("makeups").catch(function () { return {}; })
     ]).then(function (r) {
+      S.makeups = r[7];
       S.courses = r[0]; S.periods = r[1]; S.groups = r[2]; S.teachers = r[3];
       S.students = r[4]; S.enrollments = r[5];
       S.leads = Object.keys(r[6]).map(function (k) { var x = r[6][k]; x._id = k; return x; })
@@ -787,6 +831,7 @@ footer a{color:var(--gold);text-decoration:none;}
       return '<tr><td><b>' + esc(s.name || "—") + '</b><span class="sub">' + (s.matricula ? '<b>' + esc(s.matricula) + '</b> · ' : '') + esc(email) + "</span></td>" +
         '<td class="hide-sm">' + esc(s.levelName || "—") + "</td><td>" + where + "</td>" +
         '<td class="act"><button class="btn small" type="button" data-hist="' + esc(email) + '">Historial</button> ' +
+        '<button class="btn small" type="button" data-makeup="' + esc(email) + '" title="Toma UNA clase en otro grupo. NO lo cambia de grupo."><i class="fas fa-calendar-plus"></i> Recuperar clase</button> ' +
         '<button class="btn small gold" type="button" data-enroll-email="' + esc(email) + '">' + (gdoc && gdoc.periodId === S.period ? "Cambiar" : "Inscribir") + "</button></td></tr>";
     }).join("") || '<tr><td colspan="4" style="color:var(--muted);text-align:center;padding:24px">Sin alumnos con ese filtro.</td></tr>';
   }
@@ -1127,6 +1172,193 @@ footer a{color:var(--gold);text-decoration:none;}
       .then(function () { btn.disabled = false; });
   });
 
+  /* ---------------- recuperación en otro grupo ----------------
+     makeups/{sid}__{AAAA-MM-DD}: el alumno toma UNA clase en otro grupo. No toca
+     students/, roster/ ni enrollments/: sigue en su grupo. Mismo documento que
+     escribe cmd_add_makeup (school_admin.py): hora y Meet salen del grupo destino. */
+  var DOW_JS = ["dom", "lun", "mar", "mie", "jue", "vie", "sab"];
+  var DAY_LONG = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+  var MK = { email: "", sid: "", justSaved: "" };
+  function parseIso(s) { var p = s.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function slotOn(g, iso) {
+    var day = DOW_JS[parseIso(iso).getDay()];
+    return (g.schedule || []).filter(function (x) { return x && x.day === day; })[0] || null;
+  }
+  /* La fecha es día de clase del grupo: su día de la semana, el calendario (festivos, vacaciones) y su ciclo. */
+  function classDayProblem(g, iso) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return "Elige una fecha.";
+    if (!slotOn(g, iso)) return "«" + (g.name || "El grupo") + "» no tiene clase los " + DAY_LONG[parseIso(iso).getDay()] + " (" + schedText(g.schedule) + ").";
+    calendarCycles();
+    if (calendarCycles.closed(iso)) return "Ese día es festivo o vacaciones en el calendario: no hay clase.";
+    var per = S.periods[g.periodId];
+    if (per && per.startDate && per.endDate && (iso < per.startDate || iso > per.endDate)) return "Ese día queda fuera del ciclo del grupo (" + fmtDay(per.startDate) + " a " + fmtDay(per.endDate) + ").";
+    return "";
+  }
+  /* Clave del ciclo de la BOLETA (cycleKey() de vesper_gradebook.js, p. ej.
+     "k2026_puente") si la fecha es una de sus clases L–V; "" si no (sábado,
+     festivo, vacaciones): la recuperación sale en la plataforma del alumno,
+     pero la boleta no tiene ese día y no se puede calificar. Va en makeups.cycle
+     y las reglas lo usan para no dejar calificar un mes ya cerrado. */
+  function mkCycleKey(iso) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return "";
+    var w = parseIso(iso).getDay(), list = calendarCycles();   // calendarCycles() define .closed
+    if (w === 0 || w === 6 || calendarCycles.closed(iso)) return "";
+    for (var i = 0; i < list.length; i++) {
+      if (iso >= list[i].startDate && iso <= list[i].endDate) return "k" + String(list[i].id).replace(/[^A-Za-z0-9]/g, "_");
+    }
+    return "";
+  }
+  var MK_NOBOOK = "Ese día no está en el calendario de la boleta: la recuperación sale en su plataforma, pero no se podrá calificar.";
+  function nextClassDate(g) {
+    var d = new Date(), t = todayIso();
+    for (var i = 0; i < 120; i++, d.setDate(d.getDate() + 1)) {
+      var iso = d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
+      if (!classDayProblem(g, iso)) {
+        var sl = slotOn(g, iso);
+        if (iso === t && sl && sl.end <= ("0" + new Date().getHours()).slice(-2) + ":" + ("0" + new Date().getMinutes()).slice(-2)) continue;
+        return iso;
+      }
+    }
+    return "";
+  }
+  function studentPhone(email) {
+    var s = S.students[email] || {}, ph = s.phone || s.whatsapp || s.telefono || "";
+    if (!ph) S.leads.forEach(function (l) { if (!ph && normEmail(l.email) === email && l.phone) ph = l.phone; });
+    var d = String(ph).replace(/[^\d]/g, "");
+    return d.length === 10 ? "52" + d : d;
+  }
+  function h12(t) {
+    var p = String(t || "").split(":"), h = +p[0], m = +p[1] || 0;
+    return (h % 12 || 12) + (m ? ":" + ("0" + m).slice(-2) : ":00") + " " + (h < 12 ? "am" : "pm");
+  }
+  function mkWhen(m) {
+    var d = parseIso(m.date);
+    return DAY_LONG[d.getDay()] + " " + d.getDate() + " " + MON_S[d.getMonth()] + ", " + h12(m.start) + " a " + h12(m.end);
+  }
+  function mkMessage(email, m) {
+    var nm = String((S.students[email] || {}).name || "").trim().split(/\s+/)[0];
+    return "Hola" + (nm ? " " + nm : "") + ", te agendamos una recuperación de clase en Vesper Academy.\n\n" +
+      "Grupo: " + (m.groupName || m.groupId) + "\nDía y hora: " + mkWhen(m) + "\nLink de Meet: " + m.meetUrl + "\n\n" +
+      "Es solo esa clase: sigues en tu grupo de siempre. También te aparece en tu plataforma: https://vesperacademy.com/materiales.html";
+  }
+  function mkOf(email) {
+    var sid = (S.students[email] || {}).sid, t = todayIso();
+    return Object.keys(S.makeups || {}).filter(function (k) { var m = S.makeups[k]; return m.sid === sid && m.date >= t; })
+      .sort().map(function (k) { var m = S.makeups[k]; m._id = k; return m; });
+  }
+  function renderMakeupList() {
+    var email = MK.email, phone = studentPhone(email), list = mkOf(email);
+    $("m-list").innerHTML = list.map(function (m) {
+      var msg = mkMessage(email, m), q = encodeURIComponent(msg);
+      var wa = "https://wa.me/" + (phone ? phone : "") + "?text=" + q;
+      var mail = "mailto:" + encodeURIComponent(email) + "?subject=" + encodeURIComponent("Tu recuperación de clase · " + mkWhen(m)) + "&body=" + q;
+      return '<li' + (m._id === MK.justSaved ? ' class="new"' : "") + '><span class="when">' + esc(mkWhen(m)) + "</span>" +
+        '<span class="sub">' + esc(m.groupName || m.groupId) + (m._id === MK.justSaved ? " · recién agendada" : "") + "</span>" +
+        '<div class="btns"><button class="btn small" type="button" data-mk-copy="' + esc(m._id) + '"><i class="fas fa-copy"></i> Copiar mensaje</button>' +
+        '<a class="btn small" href="' + esc(wa) + '" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> WhatsApp' + (phone ? "" : " (elegir contacto)") + "</a>" +
+        '<a class="btn small" href="' + esc(mail) + '"><i class="fas fa-envelope"></i> Correo</a>' +
+        '<button class="btn small danger" type="button" data-mk-del="' + esc(m._id) + '"><i class="fas fa-trash"></i> Quitar</button></div>' +
+        (m._id === MK.justSaved ? '<div class="mk-msg">' + esc(msg) + "</div>" : "") + "</li>";
+    }).join("") || '<li style="color:var(--muted);font-style:italic">Ninguna por ahora.</li>';
+  }
+  function copyMakeup(id) {
+    var m = S.makeups[id]; if (!m) return;
+    var text = mkMessage(MK.email, m);
+    var done = function () { toast("Mensaje copiado. Pégalo donde se lo vas a mandar."); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () { window.prompt("Copia el mensaje:", text); });
+    else window.prompt("Copia el mensaje:", text);
+  }
+  function removeMakeup(id) {
+    var m = S.makeups[id]; if (!m) return;
+    if (!confirm("¿Quitar la recuperación del " + mkWhen(m) + " en «" + (m.groupName || m.groupId) + "»? El alumno dejará de verla en su plataforma.")) return;
+    token().then(function (tk) {
+      return fetch(docUrl("makeups", id), { method: "DELETE", headers: { Authorization: "Bearer " + tk } });
+    }).then(function (r) { if (!r.ok && r.status !== 404) return fsErr(r, "Quitando la recuperación"); })
+      .then(function () { delete S.makeups[id]; renderMakeupList(); toast("Recuperación quitada."); },
+            function (e) { toast(e.message, true); });
+  }
+  function mkGroupOptions(email) {
+    var home = (S.students[email] || {}).group;
+    var ids = Object.keys(S.groups).filter(function (g) { return g !== home && S.groups[g].status === "active"; })
+      .sort(function (a, b) { return String(S.groups[a].name || a).localeCompare(String(S.groups[b].name || b), "es"); });
+    $("m-group").innerHTML = ids.map(function (g) {
+      var x = S.groups[g], ok = /^https:\/\//i.test(x.meetUrl || "");
+      return '<option value="' + esc(g) + '"' + (ok ? "" : " disabled") + ">" + esc((x.name || g) + " — " + schedText(x.schedule) + (ok ? "" : " (sin enlace de clase)")) + "</option>";
+    }).join("");
+    return ids;
+  }
+  function mkSyncTimes() {
+    var g = S.groups[$("m-group").value], iso = $("m-date").value, box = $("m-check");
+    if (!g) { box.style.display = "none"; return; }
+    var sl = /^\d{4}-\d{2}-\d{2}$/.test(iso) ? slotOn(g, iso) : null;
+    if (sl) { $("m-start").value = sl.start; $("m-end").value = sl.end; }
+    var prob = iso && iso < todayIso() ? "Esa fecha ya pasó." : classDayProblem(g, iso);
+    box.style.display = "block";
+    box.className = "lookup" + (prob ? "" : " ok");
+    box.innerHTML = prob ? '<i class="fas fa-triangle-exclamation"></i> ' + esc(prob)
+      : '<i class="fas fa-circle-check"></i> Sí hay clase: ' + esc(mkWhen({ date: iso, start: $("m-start").value, end: $("m-end").value })) + "." +
+        (mkCycleKey(iso) ? "" : '<br><i class="fas fa-triangle-exclamation"></i> <b>' + esc(MK_NOBOOK) + "</b>");
+  }
+  function openMakeup(email) {
+    var s = S.students[email]; if (!s) return;
+    MK.email = email; MK.justSaved = "";
+    var ids = mkGroupOptions(email), home = S.groups[s.group];
+    $("m-lead").innerHTML = "<b>" + esc(s.name || email) + "</b> toma <b>una sola clase</b> en otro grupo. <b>No lo cambia de grupo</b>: sigue en " +
+      (home ? "«" + esc(home.name || s.group) + "»" : "su grupo de siempre") + " y su inscripción no se toca. Para cambiarlo de grupo usa «Cambiar».";
+    $("m-err").textContent = "";
+    $("m-save").disabled = !ids.length;
+    $("m-group-help").textContent = ids.length ? "Solo grupos en curso, distintos del suyo." : "No hay otro grupo en curso con enlace de clase.";
+    if (ids.length) {
+      var first = ids.filter(function (g) { return /^https:\/\//i.test(S.groups[g].meetUrl || ""); })[0];
+      if (first) $("m-group").value = first;
+      $("m-date").min = todayIso();
+      $("m-date").value = nextClassDate(S.groups[$("m-group").value]);
+    }
+    mkSyncTimes();
+    renderMakeupList();
+    $("dlg-makeup").showModal();
+  }
+  $("m-group").addEventListener("change", function () {
+    var g = S.groups[this.value]; if (g) $("m-date").value = nextClassDate(g);
+    mkSyncTimes();
+  });
+  $("m-date").addEventListener("change", mkSyncTimes);
+  $("m-start").addEventListener("input", mkSyncTimes);
+  $("m-end").addEventListener("input", mkSyncTimes);
+  $("f-makeup").addEventListener("submit", function (ev) {
+    if (ev.submitter && ev.submitter.value !== "save") return;
+    ev.preventDefault();
+    var err = $("m-err"), email = MK.email, s = S.students[email], gid = $("m-group").value, g = S.groups[gid];
+    var iso = $("m-date").value, st = $("m-start").value, en = $("m-end").value;
+    err.textContent = "";
+    if (!g) { err.textContent = "Elige el grupo donde recupera."; return; }
+    if (!/^https:\/\//i.test(g.meetUrl || "")) { err.textContent = "Ese grupo no tiene enlace de clase. Ponlo en «Editar» del grupo."; return; }
+    if (iso < todayIso()) { err.textContent = "Esa fecha ya pasó."; return; }
+    var prob = classDayProblem(g, iso);
+    if (prob) { err.textContent = prob; return; }
+    if (!st || !en || en <= st) { err.textContent = "Revisa la hora: el fin debe ser después del inicio."; return; }
+    var btn = $("m-save");
+    btn.disabled = true;
+    (s.sid ? Promise.resolve(s.sid) : sidOf(email)).then(function (sid) {
+      var id = sid + "__" + iso, old = S.makeups[id];
+      if (old && !confirm("Ya tiene una recuperación ese día (" + (old.groupName || old.groupId) + "). ¿Reemplazarla?")) return null;
+      var now = "ts:" + nowIso();
+      var d = { sid: sid, groupId: gid, groupName: String(g.name || gid).slice(0, 120), date: iso, start: st, end: en,
+        meetUrl: g.meetUrl, alias: String(s.name || "").slice(0, 120), homeGroup: String(s.group || "").slice(0, 80),
+        cycle: mkCycleKey(iso), updatedAt: now };
+      if (!old) d.createdAt = now;
+      /* reemplazo: la calificación de la anterior no pasa a la nueva */
+      return setDoc("makeups", id, d, old ? ["grade", "gradedBy", "gradedAt"] : null).then(function () {
+        S.makeups[id] = plain(d);
+        if (old && old.createdAt) S.makeups[id].createdAt = old.createdAt;
+        MK.justSaved = id;
+        renderMakeupList();
+        toast(d.cycle ? "Recuperación agendada. Ahora mándale el link." : "Recuperación agendada (no se podrá calificar en la boleta). Ahora mándale el link.");
+      });
+    }).catch(function (e) { err.textContent = e.message; })
+      .then(function () { btn.disabled = false; });
+  });
+
   /* ---------------- eventos ---------------- */
   document.addEventListener("click", function (ev) {
     var t = ev.target.closest("button");
@@ -1137,6 +1369,9 @@ footer a{color:var(--gold);text-decoration:none;}
     } else if (t.dataset.enroll) openEnroll({ group: t.dataset.enroll });
     else if (t.dataset.edit) openGroup(t.dataset.edit);
     else if (t.dataset.hist) toggleHistory(t, t.dataset.hist);
+    else if (t.dataset.makeup) openMakeup(t.dataset.makeup);
+    else if (t.dataset.mkCopy) copyMakeup(t.dataset.mkCopy);
+    else if (t.dataset.mkDel) removeMakeup(t.dataset.mkDel);
     else if (t.dataset.enrollEmail) {
       var s = S.students[t.dataset.enrollEmail];
       openEnroll({ email: t.dataset.enrollEmail, name: s.name || "" });
