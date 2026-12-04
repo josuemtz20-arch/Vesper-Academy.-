@@ -1394,6 +1394,10 @@ html[data-vesper-style="minimal"] footer .f-hand small{color:var(--m-muted);}
 .vc-mk[hidden]{display:none;}
 .vc-mk .hand{font-family:"Caveat","Segoe Print",cursive;font-size:1.32rem;font-weight:700;line-height:1;color:#2f6fb3;}
 .vclass[data-makeup] .vc-when b{color:#f5f2eb;font-weight:700;}
+/* Aviso de una recuperación próxima (≤ 7 días): línea pequeña, no reemplaza su clase normal. */
+.vc-next{margin:6px 0 0 !important;font-size:.82rem;font-weight:600;color:var(--on-night-soft);}
+.vc-next[hidden]{display:none;}
+.vc-next b{color:var(--gold-lt);font-weight:700;}
 @media(prefers-reduced-motion:reduce){
   .vc-dot::after{animation:none;opacity:.6;transform:scale(1.4);}
   .vc-go{transition:none;}
@@ -1462,6 +1466,7 @@ html[data-vesper-style="minimal"] footer .f-hand small{color:var(--m-muted);}
       <p class="vc-mk" id="vc-mk" hidden><span class="hand" lang="en">Make-up class!</span><span>Hoy recuperas tu clase</span></p>
       <p class="vc-state"><span class="vc-dot" aria-hidden="true"></span><span id="vc-state">Tu clase</span></p>
       <p class="vc-title"><span class="va-display" id="vc-name">Tu clase</span><span class="vc-when" id="vc-when"></span></p>
+      <p class="vc-next" id="vc-next" hidden></p>
     </div>
     <a class="vc-go" id="vc-go" href="#" target="_blank" rel="noopener">
       <svg class="i" aria-hidden="true"><use href="#i-video"/></svg>
@@ -2458,6 +2463,7 @@ var VIcon = (function(){
     var band = $("vclass"); if(!band) return;
     var mk = todayMakeup(), mkTag = $("vc-mk");
     if(mkTag) mkTag.hidden = !mk;
+    paintNextMakeup(mk);
     if(mk){ band.setAttribute("data-makeup", ""); return paintMakeup(band, mk); }
     band.removeAttribute("data-makeup");
     if(!cur){ band.hidden = true; hcLive = false; syncHdr(); return; }
@@ -2500,6 +2506,24 @@ var VIcon = (function(){
     var t = now(), day = ymd(t), mins = t.getHours()*60 + t.getMinutes();
     for(var i=0;i<makeups.length;i++){ var m = makeups[i]; if(m.date===day && mins<m.e) return m; }
     return null;
+  }
+  /* Próxima recuperación (mañana a 7 días): una línea bajo su clase normal. */
+  var MON = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"], DAY3 = ["dom","lun","mar","mié","jue","vie","sáb"];
+  function nextMakeup(){
+    var t = now(), p = ymd(new Date(t.getFullYear(), t.getMonth(), t.getDate()+7)), day = ymd(t), best = null;
+    makeups.forEach(function(m){ if(m.date>day && m.date<=p && (!best || m.date<best.date)) best = m; });
+    return best;
+  }
+  function paintNextMakeup(todayMk){
+    var el = $("vc-next"); if(!el) return;
+    var m = todayMk ? null : nextMakeup();
+    if(!m){ el.hidden = true; return; }
+    var a = m.date.split("-"), d = new Date(+a[0], +a[1]-1, +a[2]);
+    el.textContent = "";
+    var b = document.createElement("b"); b.textContent = "Recuperación:";
+    el.appendChild(b);
+    el.appendChild(document.createTextNode(" " + DAY3[d.getDay()] + " " + d.getDate() + " " + MON[d.getMonth()] + ", " + h12(m.s).replace(/^(\d+) /,"$1:00 ") + (m.name ? " · " + m.name : "")));
+    el.hidden = false;
   }
   function paintMakeup(band, m){
     var t = now(), mins = t.getHours()*60 + t.getMinutes(), wait = m.s - mins;
@@ -2638,11 +2662,15 @@ var VIcon = (function(){
   function makeups(sid, token){
     var url="https://firestore.googleapis.com/v1/projects/"+pid+"/databases/"+db+"/documents:runQuery";
     var q={structuredQuery:{from:[{collectionId:"makeups"}],
-      where:{fieldFilter:{field:{fieldPath:"sid"},op:"EQUAL",value:{stringValue:sid}}},limit:20}};
+      where:{fieldFilter:{field:{fieldPath:"sid"},op:"EQUAL",value:{stringValue:sid}}},limit:300}};
+    /* sin orderBy (sid == + orden por fecha pediría un índice compuesto): se
+       traen todas las suyas y aquí se quedan las de ayer en adelante, para
+       que las viejas no tapen a las nuevas. */
+    var d0=new Date(Date.now()-864e5), since=d0.getFullYear()+"-"+("0"+(d0.getMonth()+1)).slice(-2)+"-"+("0"+d0.getDate()).slice(-2);
     return fetch(url,{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(q)})
       .then(function(r){ return r.status===200 ? r.json() : []; })
       .then(function(rows){
-        var list=(rows||[]).filter(function(x){ return x && x.document && x.document.fields; }).map(function(x){
+        var list=(rows||[]).filter(function(x){ return x && x.document && x.document.fields && sv(x.document.fields,"date")>=since; }).map(function(x){
           var g=x.document.fields;
           return {date:sv(g,"date"), start:sv(g,"start"), end:sv(g,"end"), url:sv(g,"meetUrl"),
                   name:sv(g,"groupName")};  /* completo, con la hora: no se confunde con su grupo */

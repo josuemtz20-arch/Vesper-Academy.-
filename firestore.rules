@@ -318,11 +318,35 @@ service cloud.firestore {
 
     // makeups/{sid}__{AAAA-MM-DD}: el alumno recupera UNA clase en otro grupo
     // (2026-12-03). Lleva copia del Meet y la hora del grupo destino porque el
-    // alumno no puede leer ese grupo. Lee: staff, los profesores del grupo
-    // destino y el propio alumno (query `sid == <suyo>`). Escribe/borra: staff.
+    // alumno no puede leer ese grupo. alias y homeGroup (grupo del alumno al
+    // crearla) los pone portal_escuela para que el profesor destino sepa quién
+    // es sin leer roster/ y para que el profesor de casa la encuentre (query
+    // `homeGroup == <suyo>`).
+    // Calificación (vesper_gradebook.js → saveMakeupGrade): `grade` tiene la
+    // MISMA forma que un día de daily_progress y, al leer, gana sobre lo que el
+    // profesor de casa puso ese día. Lee: staff, profesores del grupo destino,
+    // del grupo de casa y el propio alumno (query `sid == <suyo>`).
+    // Escribe/borra: staff. `cycle` = cycleKey() del ciclo de la boleta al que
+    // cae la fecha (p. ej. "k2026_puente", la misma clave que daily_progress);
+    // "" (o ausente, en las viejas) si la fecha no es día de clase de la boleta
+    // (sábado, festivo): la recuperación sale en la plataforma del alumno pero
+    // no se califica. El profesor DESTINO solo actualiza grade/gradedBy/
+    // gradedAt, firmando con su correo, si `cycle` no está vacío, su periodo no
+    // está cerrado (cycleOpen, igual que daily_progress) y está entre la víspera
+    // y 21 días después de la fecha. No crea ni borra ni cambia `cycle`.
+    function makeupGradeOk(g) {
+      return g is map
+             && g.keys().hasOnly(['t', 'x', 'dp', 'rv', 'att'])
+             && (!('t' in g) || (g.t is int && g.t >= 0 && g.t <= 100))
+             && (!('x' in g) || (g.x is map && g.x.size() <= 10))
+             && (!('dp' in g) || (g.dp is map && g.dp.size() <= 10))
+             && (!('rv' in g) || g.rv == 1)
+             && (!('att' in g) || g.att == 'F');
+    }
     function makeupOk(d) {
       return d.keys().hasOnly(['sid', 'groupId', 'groupName', 'date', 'start', 'end',
-                               'meetUrl', 'createdAt', 'updatedAt'])
+                               'meetUrl', 'createdAt', 'updatedAt',
+                               'alias', 'homeGroup', 'cycle', 'grade', 'gradedBy', 'gradedAt'])
              && d.sid is string && d.sid.size() > 0 && d.sid.size() <= 64
              && d.groupId is string && d.groupId.size() > 0 && d.groupId.size() <= 80
              && d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
@@ -330,13 +354,38 @@ service cloud.firestore {
              && d.end is string && d.end.matches('^[0-9]{1,2}:[0-9]{2}$')
              && d.meetUrl is string && d.meetUrl.matches('^https://.{1,290}$')
              && strMax(d, 'groupName', 120)
-             && tsOk(d, 'createdAt') && tsOk(d, 'updatedAt');
+             && strMax(d, 'alias', 120) && strMax(d, 'homeGroup', 80) && strMax(d, 'gradedBy', 120)
+             && (!('cycle' in d) || (d.cycle is string
+                 && (d.cycle == '' || d.cycle.matches('^k[0-9]{4}_[a-z0-9_]{1,24}$'))))
+             && (!('grade' in d) || makeupGradeOk(d.grade))
+             && tsOk(d, 'createdAt') && tsOk(d, 'updatedAt') && tsOk(d, 'gradedAt');
+    }
+    // Ventana del profesor destino: [fecha − 1 día, fecha + 21 días] (UTC).
+    function makeupWindowOk(date) {
+      let p = date.split('-');
+      let t0 = timestamp.date(int(p[0]), int(p[1]), int(p[2]));
+      return request.time > t0 - duration.value(1, 'd')
+             && request.time < t0 + duration.value(21, 'd');
+    }
+    function makeupTeacherGradeOk(n, o) {
+      return teacherSeesGroup(o.groupId)
+             && n.diff(o).affectedKeys().hasOnly(['grade', 'gradedBy', 'gradedAt'])
+             && n.sid == o.sid && n.groupId == o.groupId && n.date == o.date
+             && 'grade' in n
+             && n.get('gradedBy', '') == myEmail()
+             && o.get('cycle', '') != ''
+             && cycleOpen(o.cycle)
+             && makeupWindowOk(o.date)
+             && makeupOk(n);
     }
     match /makeups/{id} {
       allow read:   if isStaff()
                     || teacherSeesGroup(resource.data.groupId)
+                    || teacherSeesGroup(resource.data.homeGroup)
                     || (isStudentUser() && resource.data.sid == ownSid());
-      allow create, update: if isStaff() && makeupOk(request.resource.data);
+      allow create: if isStaff() && makeupOk(request.resource.data);
+      allow update: if (isStaff() && makeupOk(request.resource.data))
+                    || makeupTeacherGradeOk(request.resource.data, resource.data);
       allow delete: if isStaff();
     }
 
