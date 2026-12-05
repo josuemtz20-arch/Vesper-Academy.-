@@ -44,7 +44,7 @@ async function main() {
   if (!token) { console.error("Falta BRAIN_REPORT_TOKEN en el entorno."); process.exit(2); }
   const base = (process.env.CEREBRO_WORKER_URL || DEFAULT_URL).replace(/\/+$/, "");
   const res = await fetch(base + "/brain/gaps", { headers: { Authorization: "Bearer " + token } });
-  if (res.status === 404) { console.error("404: el reporte está apagado (falta BRAIN_REPORT_TOKEN en el Worker o no se ha desplegado)."); process.exit(1); }
+  if (res.status === 405) { console.error("405: token incorrecto, reporte apagado (falta BRAIN_REPORT_TOKEN en el Worker) o sin desplegar."); process.exit(1); }
   if (!res.ok) { console.error("Error " + res.status + " al pedir " + base + "/brain/gaps"); process.exit(1); }
   const report = await res.json();
   const graph = buildGraph(loadWebDocs());

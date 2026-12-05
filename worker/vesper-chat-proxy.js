@@ -1108,32 +1108,37 @@ export default {
       return new Response(null, { status: 204, headers: corsHeaders(origin) });
     }
 
+    /* ── Huecos del cerebro (GET /brain/gaps) ──
+     * Solo para Josue (BRAIN_REPORT_TOKEN). Apagada (sin secreto), con token
+     * malo o pasado el límite por IP responde IGUAL que cualquier GET
+     * desconocido (405), para no delatar que existe. Sin CORS propio: se lee
+     * con tools/cerebro/gaps.mjs. Contador caído: 503 (falla cerrado). */
+    if (request.method === "GET" && new URL(request.url).pathname === "/brain/gaps" && env.BRAIN_REPORT_TOKEN) {
+      const rl = await rateHit(env, "gaps-ip:" + ipRateKey(ipBucket(request.headers.get("CF-Connecting-IP"))), 10, 60, true);
+      if (rl.scope === "unavailable") {
+        return new Response(JSON.stringify({ error: "unavailable" }), { status: 503,
+          headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "Retry-After": "30" } });
+      }
+      let report = null;
+      if (rl.ok) {
+        try { report = await handleGapsReport(request, env); }
+        catch (e) { console.error("brain/gaps:", e && e.message); }
+      }
+      if (report) {
+        return new Response(JSON.stringify(report), { status: 200,
+          headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+      }
+      return jsonError(405, "Método no permitido. Usa POST.", origin);
+    }
+
     /* ── Página de un libro (GET /book/page) ──
-     * La única ruta GET. No exige Origin y no toca el contador A PROPÓSITO:
+     * Ruta GET pública. No exige Origin y no toca el contador A PROPÓSITO:
      * cada página sería una llamada más al Durable Object (costo). El control
      * es la firma HMAC que entrega /book/open (que sí cuenta, por IP, y exige
      * sesión con permiso al libro): sin una firma válida no sale ninguna
      * página. Lo que se acepta: la firma vale 30 min (BOOK_TTL_S) para ESE
      * libro y ESA versión, y mientras tanto cualquiera que tenga el enlace
      * (copiado, reenviado) puede bajar sus páginas sin más límite. */
-    /* ── Huecos del cerebro (GET /brain/gaps) ──
-     * Solo para Josue (BRAIN_REPORT_TOKEN); sin el secreto, 404. Sin CORS:
-     * se lee con tools/cerebro/gaps.mjs, no desde una página. */
-    if (request.method === "GET" && new URL(request.url).pathname === "/brain/gaps") {
-      let out = [404, { error: "not found" }];
-      if (env.BRAIN_REPORT_TOKEN) {
-        const rl = await rateHit(env, "gaps-ip:" + ipRateKey(ipBucket(request.headers.get("CF-Connecting-IP"))), 10, 60, true);
-        if (!rl.ok) out = [429, { error: "rate limited" }];
-        else {
-          try { out = await handleGapsReport(request, env); }
-          catch (e) { console.error("brain/gaps:", e && e.message); out = [500, { error: "error" }]; }
-        }
-      }
-      return new Response(JSON.stringify(out[1]), {
-        status: out[0], headers: { "Content-Type": "application/json", "Cache-Control": "no-store" }
-      });
-    }
-
     if (request.method === "GET" && new URL(request.url).pathname === "/book/page") {
       let out;
       try { out = await handleBookPage(new URL(request.url), env); }
@@ -1378,7 +1383,7 @@ export default {
     if (brainNotes) system += "\n\n" + brainNotes;
     /* Sin nota en modo tutor: si la respuesta sale bien, al final se cuentan
        palabras sueltas (recordGap en brain_gaps.js; nunca la frase). */
-    const brainMiss = !brainNotes && !(body.mode && body.mode !== "tutor");
+    const brainMiss = !brainNotes && (body.mode === "tutor" || (!body.mode && !legacyInterview(body)));
 
     /* Respuesta para un contador rechazado: caído (failClosed) = 503. */
     const limited = function (r, msgDay) {

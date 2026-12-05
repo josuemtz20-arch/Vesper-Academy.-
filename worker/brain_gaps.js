@@ -9,7 +9,8 @@
  *   Durable Object BrainGaps, una sola instancia ("global").
  *   GET /brain/gaps  reporte (términos con conteo >= 3), con
  *                    Authorization: Bearer <BRAIN_REPORT_TOKEN>. Sin el
- *                    secreto la ruta responde 404 (apagada). Sin CORS.
+ *                    secreto o con token malo responde como cualquier GET
+ *                    desconocido (405). Sin CORS.
  *   BRAIN_GAPS_RECORD = "0" (variable) deja de contar sin desplegar código.
  *
  * Costo: una llamada y ~1 escritura al DO por mensaje SIN nota, y nunca más
@@ -59,10 +60,11 @@ async function tokenMatches(given, secret) {
   return diff === 0;
 }
 
-/* GET /brain/gaps. Devuelve [status, cuerpo]. */
+/* GET /brain/gaps. Devuelve el reporte, o null si la ruta está apagada o el
+   token no coincide (el proxy responde entonces como a cualquier GET). */
 export async function handleGapsReport(request, env) {
-  if (!env.BRAIN_REPORT_TOKEN || !env.BRAIN_GAPS) return [404, { error: "not found" }];
+  if (!env.BRAIN_REPORT_TOKEN || !env.BRAIN_GAPS) return null;
   const m = /^Bearer\s+(\S+)$/.exec(request.headers.get("Authorization") || "");
-  if (!m || !(await tokenMatches(m[1], env.BRAIN_REPORT_TOKEN))) return [401, { error: "unauthorized" }];
-  return [200, await stubOf(env).report()];
+  if (!m || !(await tokenMatches(m[1], env.BRAIN_REPORT_TOKEN))) return null;
+  return stubOf(env).report();
 }

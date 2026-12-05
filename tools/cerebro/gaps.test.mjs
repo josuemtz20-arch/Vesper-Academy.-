@@ -1,21 +1,38 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { extractGapTerms, isoWeek, GapCounter, GAP_MAX_CHARS } from "./gaps_core.mjs";
+import { extractGapTerms, isoWeek, weekShift, GapCounter, GAP_MAX_CHARS } from "./gaps_core.mjs";
 import { buildGraph } from "./core.mjs";
 import { coverOf, formatReport } from "./gaps.mjs";
 
 /* ---------- extracción (privacidad) ---------- */
 test("nunca entra un término con dígitos (teléfonos, fechas, códigos)", () => {
-  for (const s of ["mi tel es 55 1234 5678", "llámame al 5512345678", "abc123 tel5512345678 2026", "nací el 12/03/1999"]) {
+  for (const s of ["llámame al 55 1234 5678 grammar", "llámame al 5512345678", "abc123 tel5512345678 2026", "el 12/03/1999 grammar"]) {
     for (const t of extractGapTerms(s)) assert.ok(!/\d/.test(t), s + " → " + t);
   }
   assert.deepEqual(extractGapTerms("5512345678 2026 12/03/1999"), []);
 });
-test("los correos se parten: sin @, sin punto y sin el dominio de correo", () => {
-  const t = extractGapTerms("escríbeme a juan.perez@gmail.com o ana@hotmail.com");
-  assert.ok(t.every((x) => /^[a-z]+$/.test(x)), JSON.stringify(t));
-  for (const bad of ["gmail", "hotmail", "com"]) assert.ok(!t.includes(bad), bad);
-  assert.ok(!t.some((x) => x.includes("@") || x.includes(".")));
+test("un mensaje con correo o web no cuenta nada", () => {
+  assert.deepEqual(extractGapTerms("escríbeme a juan.perez@gmail.com sobre grammar"), []);
+  assert.deepEqual(extractGapTerms("grammar en www.ejemplo.com"), []);
+  assert.deepEqual(extractGapTerms("grammar https://ejemplo.com/x"), []);
+});
+test("datos personales: si el mensaje los trae, no se cuenta NADA", () => {
+  const ximena = "My name is Ximena Zubiria, my email is ximena.zubiria@gmail.com, I live on Calle Olmo in colonia Roma";
+  assert.deepEqual(extractGapTerms(ximena), []);
+  for (const s of ["me llamo ximena zubiria", "mi nombre es ximena", "i live near the river park", "vivo en la roma",
+    "i work at acme grammar", "trabajo en farmacia", "calle olmo esquina", "colonia roma norte", "olmo street corner",
+    "fifth avenue store", "my address please", "mi dirección exacta", "mi correo personal", "mi celular nuevo"]) {
+    assert.deepEqual(extractGapTerms(s), [], s);
+  }
+});
+test("palabras con mayúscula inicial a media frase (nombres propios) no cuentan", () => {
+  const t = extractGapTerms("How do I use the subjunctive? Ask Ximena tomorrow about Monterrey grammar");
+  for (const bad of ["ximen", "ximena", "monterrey", "monterey"]) assert.ok(!t.includes(bad), bad + " en " + t);
+  assert.ok(t.includes("subjunctiv"));
+  assert.deepEqual(extractGapTerms("I went to Zubiria with Olmo").filter((x) => /zubir|olmo/.test(x)), []);
+  // al inicio de oración sí cuenta (después de punto, ¿ o al principio)
+  assert.ok(extractGapTerms("Subjunctive rules. Grammar question").includes("gram"));
+  assert.ok(extractGapTerms("¿Subjunctive o indicativo?").includes("subjunctiv"));
 });
 test("solo términos de 4 a 20 letras", () => {
   const t = extractGapTerms("sol mar supercalifragilisticoespialidosisimo grammar");
@@ -68,11 +85,18 @@ test("cuenta por semana y el reporte solo enseña conteos >= 3, ordenados", asyn
   for (let i = 0; i < 3; i++) await c.record(["idiom"], "2026-W49");
   await c.record(["juan", "perez"], "2026-W49");                // nombre dicho una vez
   await c.record(["juan"], "2026-W49");                         // dos veces: aún no sale
-  const r = await c.report();
+  const r = await c.report(3, "2026-W49");
   assert.equal(r.min, 3);
   assert.deepEqual(r.weeks, [{ week: "2026-W49", terms: [["phrasal", 4], ["verb", 4], ["idiom", 3]] }]);
   assert.ok(!JSON.stringify(r).includes("juan"));
   assert.ok(!JSON.stringify(r).includes("perez"));
+});
+test("lo guardado no conserva el orden de las palabras: claves en orden alfabético", async () => {
+  const s = fakeStorage();
+  const c = new GapCounter(s);
+  await c.record(["zeta", "mood", "alfa"], "2026-W49");
+  await c.record(["beta"], "2026-W49");
+  assert.deepEqual(Object.keys(s.m.get("w:2026-W49")), ["alfa", "beta", "mood", "zeta"]);
 });
 test("lo guardado es solo semana → { término: conteo }", async () => {
   const s = fakeStorage();
@@ -98,6 +122,29 @@ test("tope de términos por semana: lleno, se ignoran los nuevos pero los viejos
   await c.record(["delta", "alfa"], "2026-W49");
   assert.deepEqual(s.m.get("w:2026-W49"), { alfa: 2, beta: 1, gama: 1 });
 });
+test("8 semanas por FECHA: report() borra lo viejo aunque ya no se cuente nada", async () => {
+  const s = fakeStorage();
+  const c = new GapCounter(s);
+  for (let k = 0; k < 3; k++) { await c.record(["grammar"], "2026-W40"); await c.record(["idiom"], "2026-W45"); }
+  assert.equal((await c.report(3, "2026-W47")).weeks.length, 2);     // W40 = actual − 7: aún entra
+  const r = await c.report(3, "2026-W53");                            // oldest = W46: las dos se van
+  assert.deepEqual(r.weeks, []);
+  assert.ok(!s.m.has("w:2026-W40") && !s.m.has("w:2026-W45"));
+  assert.deepEqual(s.m.get("weeks"), []);
+});
+test("record() también poda por fecha (semanas sueltas, no por cuántas hay)", async () => {
+  const s = fakeStorage();
+  const c = new GapCounter(s);
+  await c.record(["grammar"], "2026-W30");
+  await c.record(["grammar"], "2026-W49");
+  assert.deepEqual(s.m.get("weeks"), ["2026-W49"]);
+  assert.ok(!s.m.has("w:2026-W30"));
+});
+test("weekShift cruza años", () => {
+  assert.equal(weekShift("2026-W49", -7), "2026-W42");
+  assert.equal(weekShift("2027-W02", -7), "2026-W48");
+  assert.equal(weekShift("2026-W53", 1), "2027-W01");
+});
 test("guarda máximo 8 semanas y borra las viejas", async () => {
   const s = fakeStorage();
   const c = new GapCounter(s);
@@ -106,7 +153,7 @@ test("guarda máximo 8 semanas y borra las viejas", async () => {
   for (const w of weeks) for (let k = 0; k < 3; k++) await c.record(["grammar"], w);
   assert.deepEqual(s.m.get("weeks"), weeks.slice(-8));
   for (const w of weeks.slice(0, 3)) assert.ok(!s.m.has("w:" + w), w + " debió borrarse");
-  const r = await c.report();
+  const r = await c.report(3, "2026-W11");
   assert.equal(r.weeks.length, 8);
   assert.equal(r.weeks[0].week, "2026-W11");                   // la más nueva primero
   assert.deepEqual(r.weeks[0].terms, [["grammar", 3]]);

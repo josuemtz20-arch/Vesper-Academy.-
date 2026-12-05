@@ -72,7 +72,7 @@ new_sqlite_classes = ["ExamAttempt"]
 # Una sola instancia. Cuando un mensaje del chat (modo tutor) no encuentra
 # nota, cuenta SOLO palabras clave sueltas por semana ISO (nunca la frase, IP,
 # usuario ni hora); guarda 8 semanas. Reporte: GET /brain/gaps con
-#   wrangler secret put BRAIN_REPORT_TOKEN   (sin él, la ruta da 404)
+#   wrangler secret put BRAIN_REPORT_TOKEN   (sin él, la ruta responde 405 como cualquier GET)
 # y se lee con: node tools/cerebro/gaps.mjs. Para dejar de contar sin tocar
 # código: BRAIN_GAPS_RECORD = "0" en [vars].
 [[durable_objects.bindings]]

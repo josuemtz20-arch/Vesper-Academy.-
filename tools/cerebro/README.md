@@ -38,7 +38,7 @@ hace falta `wrangler deploy` (con confirmación de Josue).
 Huecos (2026-12-05): si un mensaje en modo tutor no encuentra nota, el Worker cuenta solo palabras
 clave sueltas por semana (`gaps_core.mjs` → Durable Object `BrainGaps` en `worker/brain_gaps.js`; nunca la
 frase, IP, usuario ni hora; 8 semanas). Reporte (términos con 3+ menciones, cubierto o HUECO):
-`BRAIN_REPORT_TOKEN=… node tools/cerebro/gaps.mjs`. Sin el secreto en el Worker, `/brain/gaps` da 404.
+`BRAIN_REPORT_TOKEN=… node tools/cerebro/gaps.mjs`. Sin el secreto (o con token malo) `/brain/gaps` responde como cualquier GET desconocido (405). Un mensaje con datos personales (nombre, dirección, correo…) no cuenta nada, y las palabras con mayúscula a media frase tampoco.
 **Nunca** pongas en `web/` precios, reembolsos ni claves sin revisarlos: es texto que el
 chat puede repetir a los alumnos.
 
