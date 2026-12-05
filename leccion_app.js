@@ -495,6 +495,18 @@
       }, function () {});
     })();
   }
+  /* croquetas en el mapa; tocarlas abre la tienda (antes solo se llegaba
+     desde Configuración) */
+  function croqLink(cv) {
+    var E = window.VESPER_ECONOMY; if (!E || !E.croq) return "";
+    var ICN = window.VESPER_ICN, n = E.croq(), g = E.gems ? E.gems() : 0;
+    var lab = n + " croqueta" + (n === 1 ? "" : "s") + " y " + g + " gema" + (g === 1 ? "" : "s") + ". Abrir la tienda";
+    var paw = ICN && ICN.paw ? ICN.paw : "";
+    if (cv) return '<a class="cv-dato cv-dato--croq" href="tienda.html" title="' + esc(lab) + '" aria-label="' + esc(lab) + '">' + paw
+      + '<span aria-hidden="true">' + n + ' <small>croquetas</small></span></a>';
+    return '<a class="hstat hstat--link hstat--croq" href="tienda.html" title="' + esc(lab) + '" aria-label="' + esc(lab) + '"><span class="hstat__ic" aria-hidden="true">' + paw + '</span>'
+      + '<span class="hstat__tx" aria-hidden="true"><span class="hstat__v">' + n + '</span><span class="hstat__l">Croquetas</span></span></a>';
+  }
   function hudHtml(st, dg, hello, info) {
     info = info || {};
     /* tarjetas de estadística (icono de marca + valor + etiqueta) */
@@ -502,6 +514,7 @@
       + '<span class="hstat__tx"><span class="hstat__v">' + (st.streak || 0) + '</span><span class="hstat__l">Racha</span></span></div>'
       + '<div class="hstat"><span class="hstat__ic">' + HUB_ICN.star + '</span>'
       + '<span class="hstat__tx"><span class="hstat__v">' + (st.xp || 0) + '</span><span class="hstat__l">XP</span></span></div>';
+    tiles += croqLink(false);
     /* en lugar de la meta diaria: la liga semanal (tier + tu puesto), tappable */
     /* La liga compite contra rivales simulados: antes de la primera lección
        el "15º Bronce" solo confundía. Sale cuando ya hay XP. */
@@ -4035,6 +4048,7 @@
       + '<span aria-hidden="true">' + (st.streak || 0) + ' <small>racha</small></span></span>'
       + '<span class="cv-dato cv-dato--xp" title="Experiencia" aria-label="' + (st.xp || 0) + ' XP">' + HUB_ICN.star
       + '<span aria-hidden="true">' + (st.xp || 0) + ' <small>XP</small></span></span>';
+    hud += croqLink(true);
     if ((st.xp || 0) > 0) hud += '<span id="leagueTile" data-cv="1" hidden></span>';
     if (shLeft) hud += '<span class="cv-dato cv-dato--escudo" title="Escudos de racha" aria-hidden="true">' + HUB_ICN.shield + shLeft + '</span>';
     hud += '<button class="cv-dato cv-rep" type="button" id="cvRep" aria-label="Repaso de errores: ' + (srsDue > 0 ? srsDue + ' pendientes' : 'nada pendiente') + '" title="Repaso">'

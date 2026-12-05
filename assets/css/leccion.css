@@ -4316,6 +4316,7 @@ html[data-vesper-style="minimal"] .wdrawer[data-kind="liga"] .wlg-cel__vs p{colo
 .cv-dato--racha svg{color:color-mix(in srgb,var(--on-night,#f5f2eb) 55%,transparent)}   /* racha en 0: apagada */
 .cv-dato--racha.is-on svg{color:#ff9a4a}
 .cv-dato--xp svg{color:var(--va-star)}
+.cv-dato--croq svg{color:var(--va-gold,#C9A84C)}
 .cv-dato--escudo{gap:4px}
 .cv-dato--escudo svg{color:#9cc8ff}
 .cv-dato--liga{cursor:pointer}
@@ -4328,7 +4329,7 @@ html[data-vesper-style="minimal"] .wdrawer[data-kind="liga"] .wlg-cel__vs p{colo
 .cv-mas{margin-right:4px;width:44px;height:44px;border-radius:50%;border:0;cursor:pointer;background:none;display:grid;place-items:center;color:var(--on-night,#f5f2eb)}
 .cv-mas svg{width:24px;height:24px;filter:drop-shadow(0 1px 3px rgba(8,7,20,.8))}
 .cv :focus-visible{outline:3px solid var(--va-star);outline-offset:3px}
-@media (max-width:430px){.cv-dato--racha small,.cv-dato__rk{display:none}}
+@media (max-width:430px){.cv-dato--racha small,.cv-dato--croq small,.cv-dato__rk{display:none}}
 @media (max-width:559px){.cv-dato--escudo{display:none}}
 @media (max-width:359px){.cv-dato--xp small{display:none}.cv-dato{padding:0 6px}}
 
