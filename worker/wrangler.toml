@@ -99,6 +99,8 @@ bucket_name = "vesper-libros"
 # Son los valores por defecto del código, escritos aquí para que se vean.
 # OJO: `wrangler deploy` reemplaza las variables del panel con estas.
 [vars]
+# Conteo de palabras sin nota: apagado hasta que el aviso de privacidad lo diga (OK de Josue).
+BRAIN_GAPS_RECORD = "0"
 # "1" = /exam/answer y /exam/finish exigen el idToken del dueño. Encender 1–2
 # días después de publicar el sitio nuevo (ver README, orden de despliegue).
 EXAM_REQUIRE_OWNER = "1"
