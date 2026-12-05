@@ -161,7 +161,7 @@ window.VESPER_ACTIVITIES = (function () {
           { l: "12", r: "twelve" }, { l: "15", r: "fifteen" },
           { l: "20", r: "twenty" }, { l: "30", r: "thirty" }
         ] },
-        { type: "fill_blank", sentence: "It's half ___ eight. (8:30)", answers: ["past"], hint: "y media = half past.", explanation: "Half past eight = ocho y media." },
+        { type: "fill_blank", sentence: "It's half ___ eight. (8:30)", answers: ["past"], hint: "«Y media» = half + ___ + la hora.", explanation: "Half past eight = ocho y media." },
         { type: "multiple_choice", question: "8:45 in English is...", options: ["a quarter past nine", "a quarter to nine", "half past eight"], correctIndex: 1, explanation: "Quarter to nine = nueve menos cuarto." },
         { type: "true_false", statement: "\"o'clock\" is used for exact hours (3:00, 5:00).", answer: true, explanation: "o'clock solo en horas en punto." },
         { type: "listening", text: "It's a quarter past seven.", "audio": "assets/audio/app/a1_c0cbe049a6.mp3", question: "Que hora es?",
@@ -188,7 +188,7 @@ window.VESPER_ACTIVITIES = (function () {
           { l: "gate", r: "puerta de embarque" }, { l: "luggage", r: "equipaje" },
           { l: "delay", r: "retraso" }, { l: "arrival", r: "llegada" }
         ] },
-        { type: "fill_blank", sentence: "How do I ___ to the airport?", answers: ["get"], hint: "get to = llegar a.", explanation: "How do I get to...? = Como llego a...?" },
+        { type: "fill_blank", sentence: "How do I ___ to the airport?", answers: ["get"], hint: "llegar a = ___ to (no «arrive to»).", explanation: "How do I get to...? = Como llego a...?" },
         { type: "multiple_choice", question: "At check-in they give you a...", options: ["boarding pass", "menu", "ticket office"], correctIndex: 0, explanation: "Boarding pass = pase de abordar." },
         { type: "true_false", statement: "\"Delayed\" means the flight is on time.", answer: false, explanation: "Delayed = retrasado, no a tiempo." },
         { type: "listening", text: "Your flight is delayed by two hours.", "audio": "assets/audio/app/a2_fe7f8e63b1.mp3", question: "Que pasa con el vuelo?",
@@ -218,7 +218,7 @@ window.VESPER_ACTIVITIES = (function () {
       },
       exercises: [
         { type: "multiple_choice", question: "Ask the price: \"___ is it?\"", options: ["How many", "How long", "How much"], correctIndex: 2, explanation: "How much = cuanto (precio)." },
-        { type: "fill_blank", sentence: "Can I try ___ shoes on? (lejos)", answers: ["those"], hint: "plural + lejos = those.", explanation: "Those = esos/aquellos (plural, lejos)." },
+        { type: "fill_blank", sentence: "Can I try ___ shoes on? (lejos)", answers: ["those"], hint: "Plural y lejos: ¿this, that, these o those?", explanation: "Those = esos/aquellos (plural, lejos)." },
         { type: "matching", instruction: "Une el adjetivo con su opuesto.", pairs: [
           { l: "cheap", r: "expensive" }, { l: "big", r: "small" },
           { l: "new", r: "old" }, { l: "open", r: "closed" }
@@ -276,7 +276,7 @@ window.VESPER_ACTIVITIES = (function () {
       },
       exercises: [
         { type: "matching", instruction: "Match each word with its meaning.", pairs: [{"l":"deadline","r":"the latest time to finish something"},{"l":"meeting","r":"people getting together to discuss"},{"l":"salary","r":"money you earn every month"},{"l":"skills","r":"things you are good at doing"}] },
-        { type: "fill_blank", sentence: "I have worked here ___ three years.", answers: ["for"], hint: "for + a period of time.", explanation: "for + duration (three years)." },
+        { type: "fill_blank", sentence: "I have worked here ___ three years.", answers: ["for"], hint: "Three years is a period of time: for or since?", explanation: "for + duration (three years)." },
         { type: "multiple_choice", question: "Choose: She has ___ for the manager position.", options: ["applying", "applied", "apply"], correctIndex: 1, explanation: "Present perfect: has + past participle (applied)." },
         { type: "true_false", statement: "\"Meet a deadline\" means to finish on time.", answer: true, explanation: "To meet a deadline = to finish something on time." },
         { type: "listening", text: "We have a meeting at nine tomorrow.", "audio": "assets/audio/app/b1_2c0756b24d.mp3", question: "When is the meeting?",
@@ -304,7 +304,7 @@ window.VESPER_ACTIVITIES = (function () {
       },
       exercises: [
         { type: "matching", instruction: "Match each verb with what it means.", pairs: [{"l":"download","r":"copy a file from the internet"},{"l":"upload","r":"send a file to the internet"},{"l":"install","r":"put a program on a device"},{"l":"log in","r":"enter your account"}] },
-        { type: "fill_blank", sentence: "I ___ to use a flip phone years ago.", answers: ["used"], hint: "used to + verb = a past habit.", explanation: "used to = a habit in the past that is not true now." },
+        { type: "fill_blank", sentence: "I ___ to use a flip phone years ago.", answers: ["used"], hint: "A past habit that is not true now: ___ to + verb.", explanation: "used to = a habit in the past that is not true now." },
         { type: "multiple_choice", question: "Opposite of \"download\":", options: ["upload", "update", "unplug"], correctIndex: 0, explanation: "Upload = send to the internet; download = get from the internet." },
         { type: "true_false", statement: "\"Update\" means to make software newer.", answer: true, explanation: "To update = to install the newest version." },
         { type: "listening", text: "Please update the app before you log in.", "audio": "assets/audio/app/b1_62911b52fc.mp3", question: "What should you do first?",
@@ -334,7 +334,7 @@ window.VESPER_ACTIVITIES = (function () {
       },
       exercises: [
         { type: "matching", instruction: "Match each expression with its function.", pairs: [{"l":"I reckon...","r":"giving an opinion"},{"l":"On the other hand...","r":"contrasting"},{"l":"I totally agree","r":"strong agreement"},{"l":"I'm not so sure","r":"doubt"}] },
-        { type: "fill_blank", sentence: "I see your ___, but I disagree.", answers: ["point"], hint: "see your point = understand your argument.", explanation: "\"I see your point\" = I understand your argument." },
+        { type: "fill_blank", sentence: "I see your ___, but I disagree.", answers: ["point"], hint: "I see your ___ = I understand your argument.", explanation: "\"I see your point\" = I understand your argument." },
         { type: "multiple_choice", question: "Most formal way to introduce an opinion:", options: ["I guess", "I reckon", "As far as I'm concerned"], correctIndex: 2, explanation: "\"As far as I'm concerned\" is the most formal option." },
         { type: "true_false", statement: "\"On the other hand\" introduces a contrasting idea.", answer: true, explanation: "It introduces a contrast or another perspective." },
         { type: "categorize", instruction: "Agreeing or disagreeing?", buckets: [{"id":"agree","label":"Agreeing"},{"id":"disagree","label":"Disagreeing"}], items: [

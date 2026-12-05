@@ -480,6 +480,12 @@ window.VESPER_FORJA = (function () {
            Lo ambiguo se manda a b3 (escrito), donde answers[] las acepta
            todas y por tanto deja de ser un problema. */
         c.lex.forEach(function (x, i) {
+          /* "hospital" = "hospital", "sofa" = "sofá": el enunciado ya trae la
+             respuesta. Esas tarjetas sólo se oyen (b4), no se preguntan. */
+          if (x.ns === x.ne || (" " + x.ns + " ").indexOf(" " + x.ne + " ") >= 0) {
+            if (c.enIdx[x.ne] && c.enIdx[x.ne].length === 1) c.b4.push({ k: "b4|" + x.ne, lv: x.lv, li: i });
+            return;
+          }
           if (c.esIdx[x.ns] && c.esIdx[x.ns].length === 1) c.b1.push({ k: "b1|" + x.ns, lv: x.lv, li: i });
           if (c.enIdx[x.ne] && c.enIdx[x.ne].length === 1) {
             c.b2.push({ k: "b2|" + x.ne, lv: x.lv, li: i });
@@ -615,6 +621,7 @@ window.VESPER_FORJA = (function () {
         var les = L[cand.lid]; if (!les) return null;
         var ex = les.exercises[cand.i]; if (!ex || !ex.pairs) return null;
         var p = ex.pairs[cand.j]; if (!p) return null;
+        if (fold(p.l) === fold(p.r)) return null;   /* "hospital" → "hospital" se responde solo */
         var rnd = rngFor(cand.k, "a3", variant);
         var others = [];
         for (var i = 0; i < ex.pairs.length; i++) {

@@ -494,7 +494,7 @@ window.VESPER_EXPANSION = (function () {
         { type: "multiple_choice", question: "How do you accept an invitation?", options: ["I'm afraid I can't come.", "I'd love to, thanks!", "Maybe never."],
           correctIndex: 1, explanation: "\"I'd love to\" acepta con gusto." },
         { type: "fill_blank", sentence: "Let me ___ if you can come. (avisar)", answers: ["know"],
-          hint: "Let me know.", explanation: "Let me know = avísame." }
+          hint: "Frase fija: Let me ___ = avísame / dime.", explanation: "Let me know = avísame." }
       ]
     },
 
@@ -713,7 +713,7 @@ window.VESPER_EXPANSION = (function () {
           { id: "make", label: "make" }, { id: "do", label: "do" } ], items: [
           { t: "a mistake", bucket: "make" }, { t: "the dishes", bucket: "do" }, { t: "money", bucket: "make" }, { t: "exercise", bucket: "do" }, { t: "a decision", bucket: "make" }, { t: "homework", bucket: "do" } ] },
         { type: "fill_blank", sentence: "Can you ___ me a favour?", answers: ["do"],
-          hint: "do a favour.", explanation: "do someone a favour (a fixed collocation)." },
+          hint: "Collocation: you don't «make» a favour.", explanation: "do someone a favour (a fixed collocation)." },
         { type: "multiple_choice", question: "I always ___ my best at work.", options: ["make", "take", "do"],
           correctIndex: 2, explanation: "do your best (collocation)." },
         { type: "true_false", statement: "We say 'make a mistake', not 'do a mistake'.", answer: true,
@@ -1040,7 +1040,7 @@ window.VESPER_EXPANSION = (function () {
         { type: "matching", instruction: "Match each term with its meaning.", pairs: [{"l":"deadline","r":"the latest time to finish"},{"l":"salary","r":"fixed pay for a job"},{"l":"staff","r":"the people who work for a company"},{"l":"skills","r":"abilities you have learned"}],
           explanation: "deadline, salary, staff and skills are key work words." },
         { type: "fill_blank", sentence: "I want to ___ for that job. (solicitar)", answers: ["apply"],
-          hint: "apply for.", explanation: "apply for a job." },
+          hint: "Verb + for = ask formally for a job.", explanation: "apply for a job." },
         { type: "multiple_choice", question: "To 'meet a deadline' means to...", options: ["miss the date", "finish on time", "cancel the work"],
           correctIndex: 1, explanation: "meet a deadline = finish on time." },
         { type: "categorize", instruction: "Good or bad news at work?", buckets: [
@@ -1494,7 +1494,7 @@ window.VESPER_EXPANSION = (function () {
         { type: "multiple_choice", question: "Polite request in an email:", options: ["Send me the file now.", "I want the file.", "Could you please send me the file?"],
           correctIndex: 2, explanation: "'Could you please...?' is polite and professional." },
         { type: "fill_blank", sentence: "Please find ___ the report. (included with this email)", answers: ["attached"],
-          hint: "find attached.", explanation: "Please find attached = the document is included with this email." },
+          hint: "Fixed email phrase for a file sent with the email.", explanation: "Please find attached = the document is included with this email." },
         { type: "categorize", instruction: "Opening or closing?", buckets: [
           { id: "o", label: "Opening" }, { id: "c", label: "Closing" } ], items: [
           { t: "I hope you're well", bucket: "o" }, { t: "Best regards", bucket: "c" }, { t: "I'm writing about", bucket: "o" }, { t: "Looking forward to your reply", bucket: "c" } ] },
@@ -1526,7 +1526,7 @@ window.VESPER_EXPANSION = (function () {
         { type: "matching", instruction: "Match each phrase with its function.", pairs: [{"l":"Hold on, please","r":"ask someone to wait"},{"l":"Can I take a message?","r":"offer to note a message"},{"l":"I'll put you through","r":"transfer the call"},{"l":"Could I speak to...?","r":"ask for someone"}],
           explanation: "Standard telephone phrases." },
         { type: "fill_blank", sentence: "Could I ___ to the manager, please? (hablar)", answers: ["speak"],
-          hint: "speak to.", explanation: "Could I speak to...?" },
+          hint: "Polite phone verb + to (hablar con).", explanation: "Could I speak to...?" },
         { type: "true_false", statement: "'I'll put you through' means you will transfer the call.", answer: true,
           explanation: "Yes: to connect or transfer the call." },
         { type: "multiple_choice", question: "The line is busy. You say:", options: ["I don't know.", "Go away.", "The line is engaged, can you call back?"],
@@ -1556,7 +1556,7 @@ window.VESPER_EXPANSION = (function () {
           { id: "a", label: "Agreeing" }, { id: "d", label: "Disagreeing" } ], items: [
           { t: "Absolutely.", bucket: "a" }, { t: "I'm not so sure about that.", bucket: "d" }, { t: "Good point.", bucket: "a" }, { t: "I'm afraid I disagree.", bucket: "d" } ] },
         { type: "fill_blank", sentence: "Shall we ___ on to the next item? (pasar)", answers: ["move"],
-          hint: "move on.", explanation: "move on to = pasar a." },
+          hint: "Phrasal verb with «on»: go to the next point.", explanation: "move on to = pasar a." },
         { type: "true_false", statement: "'Sorry to interrupt, but...' is a polite way to break in.", answer: true,
           explanation: "Yes: it interrupts politely." },
         { type: "multiple_choice", question: "To suggest an idea you can say:", options: ["It's impossible.", "Do it.", "Why don't we try X?"],
@@ -1585,7 +1585,7 @@ window.VESPER_EXPANSION = (function () {
         { type: "multiple_choice", question: "Which phrase closes a presentation?", options: ["First of all,", "To sum up,", "By the way,"],
           correctIndex: 1, explanation: "'To sum up' summarises and closes." },
         { type: "fill_blank", sentence: "As you can ___ on this slide, sales rose.", answers: ["see"],
-          hint: "As you can see.", explanation: "As you can see = look at the evidence on the slide." },
+          hint: "Fixed phrase to point at a slide (ver).", explanation: "As you can see = look at the evidence on the slide." },
         { type: "true_false", statement: "Signposting helps the audience follow your structure.", answer: true,
           explanation: "Yes: it shows the audience where you are in the talk." },
         { type: "multiple_choice", question: "To invite questions at the end:", options: ["I'm happy to take any questions.", "Stop talking.", "No questions."],
@@ -1610,8 +1610,8 @@ window.VESPER_EXPANSION = (function () {
       exercises: [
         { type: "multiple_choice", question: "Most diplomatic way to refuse:", options: ["No.", "That might be difficult for us.", "Never."],
           correctIndex: 1, explanation: "'That might be difficult' rejects the offer gently." },
-        { type: "fill_blank", sentence: "If you could deliver earlier, we ___ increase the order. (could)", answers: ["could", "would"],
-          hint: "conditional: if + could..., we could/would...", explanation: "We could/would increase the order." },
+        { type: "fill_blank", sentence: "If you delivered earlier, we ___ increase the order.", answers: ["would", "could", "might"],
+          hint: "Result clause of a second conditional: modal + base verb.", explanation: "We could/would increase the order." },
         { type: "categorize", instruction: "Concession or pressure?", buckets: [
           { id: "g", label: "Concession" }, { id: "p", label: "Pressure" } ], items: [
           { t: "We could be flexible on this", bucket: "g" }, { t: "That's our final offer", bucket: "p" }, { t: "We're willing to compromise", bucket: "g" }, { t: "Take it or leave it", bucket: "p" } ] },

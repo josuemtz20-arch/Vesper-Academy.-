@@ -259,7 +259,7 @@ window.VESPER_CONTENT_PACK = (function () {
       exercises: [
         { type: "multiple_choice", question: "Choose: I want ___ apple.", options: ["a", "an", "the"], correctIndex: 1, explanation: "\"apple\" empieza con sonido vocal -> an." },
         { type: "multiple_choice", question: "Choose: She has ___ car.", options: ["a", "an", "the"], correctIndex: 0, explanation: "\"car\" empieza con sonido consonante -> a." },
-        { type: "fill_blank", sentence: "Please open ___ window. (la que ya conocemos)", answers: ["the"], hint: "Algo específico -> the.", explanation: "\"the window\" = una ventana concreta." },
+        { type: "fill_blank", sentence: "Please open ___ window. (la que ya conocemos)", answers: ["the"], hint: "Algo específico: ¿a, an o the?", explanation: "\"the window\" = una ventana concreta." },
         { type: "categorize", instruction: "¿a o an?", buckets: [
           { id: "a", label: "a" }, { id: "an", label: "an" }
         ], items: [
@@ -495,7 +495,7 @@ window.VESPER_CONTENT_PACK = (function () {
           { l: "headache", r: "dolor de cabeza" }, { l: "cough", r: "tos" },
           { l: "fever", r: "fiebre" }, { l: "sore throat", r: "dolor de garganta" }
         ] },
-        { type: "fill_blank", sentence: "You ___ see a doctor. (consejo)", answers: ["should"], hint: "consejo = should + verbo.", explanation: "You should see a doctor." },
+        { type: "fill_blank", sentence: "You ___ see a doctor. (consejo)", answers: ["should"], hint: "Verbo modal para dar un consejo (no una obligación).", explanation: "You should see a doctor." },
         { type: "multiple_choice", question: "\"I have a cold\" means...", options: ["Tengo frío", "Estoy resfriado", "Tengo hambre"], correctIndex: 1, explanation: "have a cold = estar resfriado." },
         { type: "true_false", statement: "\"You shouldn't smoke\" is good health advice.", answer: true, explanation: "shouldn't = no deberías." },
         { type: "listening", text: "I have a terrible headache.", "audio": "assets/audio/app/a2_623d8de483.mp3", question: "¿Qué le pasa?",
@@ -519,7 +519,7 @@ window.VESPER_CONTENT_PACK = (function () {
       exercises: [
         { type: "matching", instruction: "Match each verb with its meaning.", pairs: [{"l":"save","r":"keep money for the future"},{"l":"spend","r":"use money to buy things"},{"l":"borrow","r":"take something and give it back later"},{"l":"lend","r":"give something that will be returned"}] },
         { type: "multiple_choice", question: "Choose: I can't ___ a holiday this year.", options: ["save", "spend", "afford"], correctIndex: 2, explanation: "afford = have enough money for something." },
-        { type: "fill_blank", sentence: "Can I ___ your pen? (pedirte prestado)", answers: ["borrow"], hint: "borrow = pedir prestado.", explanation: "borrow (from someone)." },
+        { type: "fill_blank", sentence: "Can I ___ your pen? (pedirte prestado)", answers: ["borrow"], hint: "lend = prestar (dar). ¿Y pedir prestado?", explanation: "borrow (from someone)." },
         { type: "true_false", statement: "\"Lend\" means to give something for a short time.", answer: true, explanation: "lend = give something to someone for a period of time." },
         { type: "categorize", instruction: "Money in or money out?", buckets: [
           { id: "in", label: "Money in (income)" }, { id: "out", label: "Money out (expense)" }
@@ -943,7 +943,7 @@ window.VESPER_CONTENT_PACK = (function () {
         { type: "multiple_choice", question: "Choose: We have to ___ a decision today.", options: ["take", "do", "make"], correctIndex: 2, explanation: "make a decision (no 'do/take')." },
         { type: "multiple_choice", question: "Choose: The campaign aims to ___ awareness.", options: ["rise", "raise", "grow"], correctIndex: 1, explanation: "raise awareness = make people know more about an issue." },
         { type: "matching", instruction: "Match each verb with its collocation.", pairs: [{"l":"make","r":"a decision"},{"l":"take","r":"responsibility"},{"l":"meet","r":"a deadline"},{"l":"pay","r":"attention"}] },
-        { type: "fill_blank", sentence: "Please ___ attention to the details.", answers: ["pay"], hint: "pay attention.", explanation: "pay attention = concentrate on something." },
+        { type: "fill_blank", sentence: "Please ___ attention to the details.", answers: ["pay"], hint: "Collocation: ___ attention (not «put» or «make»).", explanation: "pay attention = concentrate on something." },
         { type: "categorize", instruction: "make or do?", buckets: [
           { id: "make", label: "make" }, { id: "do", label: "do" } ], items: [
           { t: "a mistake", bucket: "make" }, { t: "progress", bucket: "make" }, { t: "homework", bucket: "do" }, { t: "research", bucket: "do" } ] },

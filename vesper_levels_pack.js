@@ -142,7 +142,7 @@ window.VESPER_LEVELS_PACK = (function () {
           segments: ["Emma ", { u: "is" }, " from London. She ", { u: "is" }, " ", { u: "british" }, "."],
           correctIndex: 2, correction: "British", explanation: "Las nacionalidades van con mayúscula: British.", question: "Encuentra el error"
         },
-        { type: "fill_blank", sentence: "Where ___ you from?", answers: ["are"], hint: "you → are", explanation: "Where are you from?" },
+        { type: "fill_blank", sentence: "Where ___ you from?", answers: ["are"], hint: "Con you: ¿am, is o are?", explanation: "Where are you from?" },
         { type: "true_false", statement: "\"I'm from Mexican\" es correcto.", answer: false, explanation: "Se dice I'm from Mexico o I'm Mexican." },
         { type: "translate", prompt: "Traduce: \"Soy de Colombia.\"", answers: ["i'm from colombia", "i am from colombia"], explanation: "I'm from Colombia." }
       ]

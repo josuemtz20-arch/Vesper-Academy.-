@@ -34,6 +34,79 @@
   var PEN = '<svg viewBox="0 0 150 9" preserveAspectRatio="none" aria-hidden="true"><path d="M2 6.5C22 2.5 41 8.8 62 5.4S104 2.2 122 5.6c9 1.7 17 1.2 26-1.4" fill="none" stroke="var(--gold)" stroke-width="2.6" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>';
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  /* ---- la regla en renglones (2026-12-04) ----
+     Josue: el body corrido («Pattern 1 — … Pattern 2 — … Time: … Common verbs: …»)
+     no se entendía en el pizarrón. Sin tocar los datos: cada renglón del body
+     (\n) o, si viene en un solo párrafo con 2+ encabezados, cada frase, se parte
+     en encabezado (oro) · explicación · ejemplo (otro gis, en inglés) · lista
+     (chips). Sin marcadores, queda el <p> de siempre. */
+  function ruleWords(s) { return (String(s).match(/[A-Za-z0-9À-ɏ]+/g) || []).length; }
+  /* "Pattern 1 — x" / "Time: x" → { h, rest }; el encabezado es corto (≤ 5 palabras) */
+  function ruleHead(line, needCap) {
+    var m = /^(.{1,44}?)(?:\s+[—–]\s+|:\s+|:$)/.exec(line);
+    if (!m || ruleWords(m[1]) > 5 || !ruleWords(m[1]) || /[.;!?]\s/.test(m[1].replace(/^\d+\.\s/, "")) || (needCap && !/^[A-Z0-9¿¡]/.test(m[1]))) return null;
+    return { h: m[1].replace(/^[•·*-]\s*/, ""), rest: line.slice(m[0].length).trim() };
+  }
+  /* frases de un párrafo: corta en ". " + mayúscula (o palabra en minúscula: «… rich). verb + …»),
+     nunca dentro de (…) ni de "…" */
+  function ruleSentences(t) {
+    var out = [], cur = "", depth = 0, q = false;
+    for (var i = 0; i < t.length; i++) {
+      var c = t.charAt(i); cur += c;
+      if (c === "(") depth++; else if (c === ")") depth = Math.max(0, depth - 1); else if (c === '"') q = !q;
+      if (!depth && !q && /[.!?…]/.test(c) && t.charAt(i + 1) === " " && /^(["“'✗✓]?[A-Z0-9¿¡]|[a-z]{2})/.test(t.slice(i + 2, i + 4))) {
+        out.push(cur.trim()); cur = ""; i++;
+      }
+    }
+    if (cur.trim()) out.push(cur.trim());
+    return out;
+  }
+  /* ¿es una frase de ejemplo? (sin fórmula y no en español: las A1 explican en español) */
+  function ruleIsEx(t) { return !/[+=]/.test(t) && !/[áéíóúñ¿¡]|\b(que|para|con|los|las|del|una|cuando|suena|dices|se dice)\b/i.test(t); }
+  function ruleT(t) { return '<span class="pz-rt">' + esc(t) + '</span>'; }
+  function ruleX(t) { return '<span class="pz-rx" lang="en">' + esc(t) + '</span>'; }
+  function ruleChips(list) { return '<span class="pz-rc" lang="en">' + list.map(function (x) { return '<i>' + esc(x) + '</i>'; }).join("") + '</span>'; }
+  function ruleRest(rest, head) {
+    var html = "", r = rest, k;
+    if (!r) return "";
+    /* lista con «·»: lo de antes de ":" es la explicación, cada elemento un chip */
+    if (r.indexOf(" · ") > 0) {
+      k = r.indexOf(": ");
+      if (k > 0 && k < r.indexOf(" · ")) { html += ruleT(r.slice(0, k)); r = r.slice(k + 2); }
+      return html + ruleChips(r.replace(/\.$/, "").split(/\s+·\s+/));
+    }
+    /* «Common verbs: say, believe, think, …»: 4+ elementos cortos → chips */
+    var parts = r.replace(/\.$/, "").split(/,\s+/);
+    if (head && parts.length >= 4 && !/[+=():]/.test(r) && parts.every(function (x) { return ruleWords(x) <= 3; })) return ruleChips(parts);
+    /* «fórmula: ejemplo» (si lo de después aún es fórmula, se vuelve a partir) */
+    k = r.indexOf(": ");
+    if (k > 0) { var tail = r.slice(k + 2); return ruleT(r.slice(0, k)) + (ruleIsEx(tail) ? ruleX(tail) : ruleRest(tail, "")); }
+    /* tras un encabezado, una frase en inglés sin fórmula ES el ejemplo */
+    if (head && ruleIsEx(r) && (/^["“'✗✓A-Z]/.test(r) || /[+=→]/.test(head))) return ruleX(r);
+    /* «If + past perfect, would + base verb. If I had studied…» → fórmula y ejemplo */
+    var ss = ruleSentences(r);
+    if (ss.length > 1 && /[+=]/.test(ss[0]) && ruleIsEx(ss.slice(1).join(" "))) return ruleT(ss[0]) + ruleX(ss.slice(1).join(" "));
+    /* «fórmula (It is said that he is rich).» → el paréntesis es el ejemplo */
+    var m = /^(.*\S)\s+\(([A-Z][^()]*\s[^()]*\s[^()]*)\)\.?$/.exec(r);
+    if (m && /[+=→]/.test(m[1]) && ruleIsEx(m[2])) return ruleT(m[1]) + ruleX(m[2]);
+    return ruleT(r);
+  }
+  function ruleHtml(body) {
+    var src = String(body || "").trim(), lines, lined = /\n/.test(src);
+    var cls = 'pz-rule' + (src.length > 170 ? ' long' : '');
+    if (lined) lines = src.split(/\n+/).map(function (l) { return l.trim(); }).filter(Boolean);
+    else {
+      lines = ruleSentences(src);
+      /* cuenta como estructura un encabezado o una «fórmula (+ / =): ejemplo» */
+      if (lines.filter(function (l) { var k = l.indexOf(": "); return ruleHead(l, true) || (k > 0 && /[+=]/.test(l.slice(0, k))); }).length < 2) return '<p class="' + cls + '">' + esc(src) + '</p>';
+    }
+    return '<div class="' + cls + ' pz-rows">' + lines.map(function (l) {
+      var hd = ruleHead(l, !lined), bullet = /^[•·]\s/.test(l);
+      if (bullet && !hd) l = l.replace(/^[•·]\s*/, "");
+      return '<p class="pz-rb' + (bullet ? ' pz-bul' : '') + '">'
+        + (hd ? '<b class="pz-rh">' + esc(hd.h) + '</b>' + ruleRest(hd.rest, hd.h) : ruleRest(l, "")) + '</p>';
+    }).join("") + '</div>';
+  }
   function reduced() {
     var d = document.documentElement;
     return d.classList.contains("vesper-reduce-motion") || !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -571,7 +644,7 @@
       var nScenes = scenes.length - 1;
       var head = '<div class="pz-head"><h1><small>' + T("Aprende", "Learn") + ' &middot; ' + esc(lesson.title) + '</small>' + esc(s.t) + '</h1>'
         + (s.review ? '' : '<span class="pz-n" aria-label="' + esc(T("Escena ", "Scene ") + (idx + 1) + T(" de ", " of ") + nScenes) + '">' + (idx + 1) + '/' + nScenes + '</span>') + '</div>';
-      var inside = s.review ? reviewHtml() : (s.card ? '<p class="pz-rule' + (s.card.length > 170 ? ' long' : '') + '">' + esc(s.card) + '</p>' : '');
+      var inside = s.review ? reviewHtml() : (s.card ? ruleHtml(s.card) : '');
       var board = '<div class="pz-board" id="pz-board"><div class="pz-slate" id="pz-slate"' + (s.review || s.card ? '' : ' aria-hidden="true"') + '>'
         + '<div class="pz-foot"><p class="pz-note" id="pz-note">' + esc(s.line) + ' <span class="pz-sig">&mdash; V.</span></p></div>'
         + '<div class="pz-words' + (s.review ? ' pz-rev' : '') + '" id="pz-words">' + inside + '</div>'
@@ -647,6 +720,10 @@
         seg.style.transform = "none";
         if (reduced()) { if (s.review || first) corner(s.review ? "pulgar" : "hola", 0, true); return; }
         B.words.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, easing: EASE });
+        /* la regla en renglones: se escribe uno tras otro */
+        each(B.words.querySelectorAll(".pz-rb"), function (r, n) {
+          r.animate([{ opacity: 0, transform: "translateY(5px)" }, { opacity: 1, transform: "none" }], { duration: 420, delay: 250 + Math.min(n, 9) * 150, easing: EASE, fill: "backwards" });
+        });
         B.note.animate([{ opacity: 0, transform: "translateX(-8px)" }, { opacity: 1, transform: "none" }], { duration: 600, delay: 300, fill: "backwards" });
         if (s.review) corner("pulgar", 450); else if (first) corner("hola", 250);
         return;

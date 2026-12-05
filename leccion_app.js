@@ -923,16 +923,30 @@
     if (reduceMotion()) return;
     clipPreload(kinds.map(reactSrc));
   }
+  /* blob: URL nuevo si ya está en memoria (así el clip vuelve a empezar); si no, la ruta y se precarga */
+  function reactUrl(src) {
+    var blob = clipBlobs[src];
+    if (blob && blob !== "pending") return URL.createObjectURL(blob);
+    clipPreload([src]);
+    return src;
+  }
   function catReact(kind, state, line) {
     if (reduceMotion() || !REACT_KINDS[kind]) return mascot(state, line);
-    var src = reactSrc(kind), blob = clipBlobs[src], url = src;
-    if (blob && blob !== "pending") url = URL.createObjectURL(blob);
-    else clipPreload([src]);
+    var src = reactSrc(kind), url = reactUrl(src);
     return '<div class="vesper-mascot cat-react" data-kind="' + kind + '">'
       + '<img class="cr-img" src="' + url + '" alt="" decoding="async" data-state="' + esc(state) + '" data-line="' + esc(line || "") + '"'
       + ' onerror="window.__vreactFallback(this)">'
       + (line ? '<div class="vc-bubble">' + esc(line) + '</div>' : '') + '</div>';
   }
+  /* racha: si el clip falla, el Vesper del puño dentro del disco */
+  window.__vrsFallback = function (img) {
+    try {
+      var m = img.closest(".rs-medal"), d = m.querySelector(".rs-disc"), sp = m.querySelector(".rs-sparks");
+      m.classList.remove("rs-medal--react");
+      d.innerHTML = '<img src="assets/images/mascot/vesper_cat_streak.webp" width="128" height="128" alt="' + esc(img.getAttribute("alt") || "") + '">';
+      img.remove(); if (sp) sp.remove();
+    } catch (e) {}
+  };
   window.__vreactFallback = function (img) {
     try { img.closest(".cat-react").outerHTML = mascot(img.getAttribute("data-state"), img.getAttribute("data-line")); } catch (e) {}
   };
@@ -2147,6 +2161,22 @@
       + (blank ? '<span class="dq-gap" aria-label="hueco">_____</span>' : '<mark>' + esc(s.slice(m.start, end)) + '</mark>')
       + esc(s.slice(end));
   }
+  /* EJERCICIOS QUE NO REGALAN LA RESPUESTA (2026-12-04). Si la frase usa la
+     forma base, la pista "(remember)" ya es la respuesta: esa frase no sirve
+     para "ponlo en su forma". Y una tarjeta cuyo significado es la misma
+     palabra (hospital = hospital, sofa = sofá) se responde sola en las
+     pruebas de la sala. */
+  function baseIsAnswer(c, m) {
+    return !!m && String(m.cand).toLowerCase() === vBase(c).toLowerCase();
+  }
+  function denCognate(c, lv) {
+    var f = function (s) {
+      return " " + String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+        .replace(/[^a-z0-9']+/g, " ").trim() + " ";
+    };
+    var w = f(vBase(c)), mean = f(cardMeaning(c, lv));
+    return w.trim().length > 1 && (w === mean || mean.indexOf(w) >= 0);
+  }
   /* "goed", "taked", "buyed": el error típico de regularizar un irregular */
   function regPast(base) {
     var p = String(base).split(" "), h = p[0].toLowerCase();
@@ -3101,7 +3131,8 @@
   function denQuiz(selLevel, br) {
     var d = densData()[selLevel];
     var pool = br.cards.slice();
-    var qs = pool.slice();
+    var qs = pool.filter(function (c) { return !denCognate(c, selLevel); });
+    if (!qs.length) qs = pool.slice();
     /* baraja y limita a 8 preguntas */
     for (var i = qs.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var tmp = qs[i]; qs[i] = qs[j]; qs[j] = tmp; }
     qs = qs.slice(0, Math.min(8, qs.length));
@@ -3173,7 +3204,8 @@
   /* mini-actividad: ESCRIBIR — ves el español y escribes la palabra en inglés */
   function denTyping(selLevel, br) {
     var d = densData()[selLevel];
-    var pool = br.cards.slice();
+    var pool = br.cards.filter(function (c) { return !denCognate(c, selLevel); });
+    if (!pool.length) pool = br.cards.slice();
     for (var i = pool.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp; }
     var qs = pool.slice(0, Math.min(8, pool.length));
     var qi = 0, correct = 0;
@@ -3432,7 +3464,7 @@
     var both = '«' + esc(base) + '» → <b>' + esc(vAlts(f[1]).join(" / ")) + '</b> · <b>' + esc(vAlts(f[2]).join(" / ")) + '</b>';
     if (kind === "ctx") {
       var m = c.ex ? denFind(c.ex, c) : null;
-      if (m) {
+      if (m && !baseIsAnswer(c, m)) {
         return { sent: true, key: c.en, say: c.ex,
           prompt: exMarked(c.ex, m, true) + ' <span class="dq-cue">(' + esc(base) + ')</span>',
           sub: c.exEs ? esc(c.exEs) : (eng ? "Use the right form of the verb." : "Usa la forma correcta del verbo."),
@@ -3473,7 +3505,7 @@
      (en verbos, la MISMA forma: went / took / bought...). */
   function denContext(selLevel, br) {
     var d = densData()[selLevel], eng = !!ENG_LEVELS[selLevel];
-    var usable = br.cards.filter(function (c) { return c.ex && denFind(c.ex, c); });
+    var usable = br.cards.filter(function (c) { return c.ex && denFind(c.ex, c) && !denCognate(c, selLevel); });
     if (!usable.length) { openBranch(selLevel, br.id); return; }
     var den = [];
     d.branches.forEach(function (b) { b.cards.forEach(function (c) { den.push(c); }); });
@@ -3509,7 +3541,8 @@
       });
     });
     if (!pool.length) return renderDen(selLevel);
-    var qs = pool.slice();
+    var qs = pool.filter(function (c) { return !denCognate(c, selLevel); });
+    if (!qs.length) qs = pool.slice();
     for (var i = qs.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var tmp = qs[i]; qs[i] = qs[j]; qs[j] = tmp; }
     qs = qs.slice(0, Math.min(12, qs.length));
     var allEs = pool.map(function (c) { return cardMeaning(c, selLevel); });
@@ -6900,10 +6933,22 @@
       + (gemReward > 0 ? '<div><b>' + RS_GEM + '+' + numFmt(gemReward) + '</b><span>' + T("Gemas", "Gems") + '</span></div>' : '')
       + '</div>';
 
+    /* 2026-12-04: en el medallón festeja el MISMO gato de la pantalla de
+       resultado (su pelaje, reacción complete/perfect, una vez por blob: ver
+       catReact). Sale del disco por arriba. Con «reducir movimiento» o si el
+       WebP falla, vuelve el Vesper del puño de siempre (__vrsFallback). */
+    var RS_STILL = "assets/images/mascot/vesper_cat_streak.webp";
+    var rsKind = lastPerfect ? "perfect" : "complete", rsSrc = reactSrc(rsKind);
+    var rsReact = !reduceMotion();
+    var rsAlt = T(lastPerfect ? "Vesper salta de alegría por tu racha" : "Vesper festeja tu racha contigo",
+                  lastPerfect ? "Vesper jumps for joy at your streak" : "Vesper celebrates your streak with you");
+    var rsMedal = '<div class="rs-medal' + (rsReact ? ' rs-medal--react' : '') + '" data-kind="' + rsKind + '"><span class="rs-rays" aria-hidden="true"></span>'
+      + (rsReact
+        ? '<div class="rs-disc"></div><img class="rs-cat" src="' + reactUrl(rsSrc) + '" alt="' + esc(rsAlt) + '" decoding="async" onerror="window.__vrsFallback(this)">'
+        : '<div class="rs-disc"><img src="' + RS_STILL + '" width="128" height="128" alt="' + esc(T("Vesper levanta el puño, orgulloso", "Vesper raises a proud fist")) + '"></div>')
+      + (rsReact ? '<span class="rs-sparks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>' : '');
     show('<div class="wrap">' + topbar(100) + '<section class="card center rs' + (reduceMotion() ? '' : ' rs-anim') + (gemReward > 0 ? '' : ' rs-2col') + '" aria-labelledby="rs-h">'
-      + '<div class="rs-medal"><span class="rs-rays" aria-hidden="true"></span>'
-      + '<div class="rs-disc"><img src="assets/images/mascot/vesper_cat_streak.webp" width="128" height="128" alt="'
-      + T("Vesper levanta el puño, orgulloso", "Vesper raises a proud fist") + '"></div>'
+      + rsMedal
       + '<span class="rs-flame" aria-hidden="true">' + RS_FLAME + '</span></div>'
       + '<p class="rs-ey">' + (first1 ? T("Racha nueva", "New streak")
           : usedSh ? T(usedSh === 1 ? "Un escudo salvó tu racha" : usedSh + " escudos salvaron tu racha",
@@ -6938,7 +6983,7 @@
           sub: "Tu examen de nivel es gratis. Un profesor te arma el plan."
         }) + '</div>'
       + '</section></div>');
-    if (animNum) setTimeout(function () { var el = byId("rs-num"); if (el) el.textContent = streak; }, 1250);
+    if (animNum) setTimeout(function () { var el = byId("rs-num"); if (el) { el.textContent = streak; el.classList.add("rs-bump"); } }, 1250);
     if (info.isNewDay) setTimeout(function () { burstConfetti(26); }, 1100);
     bindCta();
     var na = byId("nudge-account"); if (na) na.onclick = function (e) { e.preventDefault(); if (window.VESPER_SYNC && VESPER_SYNC.openAuth) VESPER_SYNC.openAuth(); else location.href = "login.html"; };
@@ -6986,7 +7031,8 @@
   }
   function verbPracticeEx(lv) {
     var M = window.VESPER_VOCAB_MORE; if (!M || !M.verbs) return null;
-    var list = (M.verbs[lv] || []).filter(function (c) { return c.ex && c.f && c.f.length === 4; });
+    /* sin frases cuya respuesta es la forma base: la pista "(remember)" sería la respuesta */
+    var list = (M.verbs[lv] || []).filter(function (c) { return c.ex && c.f && c.f.length === 4 && !baseIsAnswer(c, denFind(c.ex, c)); });
     if (!list.length) return null;
     var c = list[Math.floor(Math.random() * list.length)], m = denFind(c.ex, c);
     if (!m) return null;

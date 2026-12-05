@@ -371,7 +371,7 @@ window.VESPER_TOEFL_PACK = (function () {
       },
       exercises: [
         { type: "multiple_choice", question: "Which verb best signals that the lecture disagrees with the reading?", options: ["The lecture confirms the reading.", "The lecture challenges the reading.", "The lecture ignores the reading.", "The lecture repeats the reading."], correctIndex: 1, explanation: "'Challenges / casts doubt on' expresses disagreement, which is typical in the integrated task." },
-        { type: "multiple_choice", question: "Which verb concedes a point before disagreeing? \"The author ___ that costs are high, but argues the benefits outweigh them.\"", options: ["ignores", "denies", "concedes", "forgets"], correctIndex: 2, explanation: "'Concede' = admit a point before qualifying or rejecting the argument." },
+        { type: "multiple_choice", question: "Which verb admits a point before disagreeing? \"The author ___ that costs are high, but argues the benefits outweigh them.\"", options: ["ignores", "denies", "concedes", "forgets"], correctIndex: 2, explanation: "'Concede' = admit a point before qualifying or rejecting the argument." },
         { type: "fill_blank", sentence: "___ the author claims the policy succeeded, the speaker provides data showing it failed. (concession)", answers: ["Whereas", "While", "Although"], hint: "A linker of contrast or concession.", explanation: "Whereas / While / Although introduce the contrast between sources." },
         { type: "categorize", instruction: "Classify each linker by its function.", buckets: [
           { id: "c", label: "Contrast" }, { id: "s", label: "Consequence" }, { id: "a", label: "Addition / Concession" } ], items: [

@@ -34,7 +34,7 @@ window.VESPER_THEMES_PACK3 = (function () {
       exercises: [
         { type: "matching", instruction: "Une la palabra con su traducción.", pairs: [
           { l: "park", r: "parque" }, { l: "school", r: "escuela" },
-          { l: "shop", r: "tienda" }, { l: "hospital", r: "hospital" }
+          { l: "shop", r: "tienda" }, { l: "library", r: "biblioteca" }
         ] },
         { type: "categorize", instruction: "¿Es un lugar cerrado o al aire libre?", buckets: [
           { id: "in", label: "Indoor" }, { id: "out", label: "Outdoor" } ], items: [
@@ -303,7 +303,7 @@ window.VESPER_THEMES_PACK3 = (function () {
           { t: "progress", bucket: "m" }, { t: "business", bucket: "d" },
           { t: "an effort", bucket: "m" }, { t: "harm", bucket: "d" } ] },
         { type: "multiple_choice", question: "We need to ___ a decision quickly.", options: ["make", "do", "take"], correctIndex: 0, explanation: "Collocation: 'make a decision'." },
-        { type: "fill_blank", sentence: "I have to ___ a deadline on Friday. (finish on time)", answers: ["meet"], hint: "meet ___ deadline.", explanation: "'meet a deadline' = finish something on time." },
+        { type: "fill_blank", sentence: "I have to ___ a deadline on Friday. (finish on time)", answers: ["meet"], hint: "Collocation: ___ a deadline (not «do» or «make»).", explanation: "'meet a deadline' = finish something on time." },
         { type: "translate", prompt: "Rewrite with 'make': I got the answer wrong; it was my error.", answers: ["i made a mistake","i made an error"], explanation: "I made a mistake." }
       ]
     },

@@ -125,7 +125,7 @@ window.VESPER_EXPANSION4_B = (function () {
         { type: "multiple_choice", question: "Put the story in order: (1) After that, we had dinner. (2) First, we went to the movies. (3) In the end, we got home at midnight.", options: ["1 – 2 – 3", "2 – 1 – 3", "3 – 2 – 1"], correctIndex: 1, explanation: "First → After that → In the end." },
         { type: "true_false", statement: "In \"My boss was talking about the budget. Suddenly, the fire alarm went off!\", suddenly shows that something happened quickly and by surprise.", answer: true, explanation: "Suddenly = quickly and unexpectedly. It interrupts the action in progress." },
         { type: "word_order", words: ["out", "lights", "Suddenly", "went", "the"], correctOrder: ["Suddenly", "the", "lights", "went", "out"], hint: "Suddenly + subject + verb + particle." },
-        { type: "word_order", words: ["started", "were", "it", "While", "rain", "driving", "to", "we"], correctOrder: ["While", "we", "were", "driving", "it", "started", "to", "rain"], hint: "While + we were driving + it started to rain." }
+        { type: "word_order", words: ["started", "were", "it", "While", "rain", "driving", "to", "we"], correctOrder: ["While", "we", "were", "driving", "it", "started", "to", "rain"], hint: "Two actions: one in progress, and one that interrupts it." }
       ]
     },
 
@@ -235,7 +235,7 @@ window.VESPER_EXPANSION4_B = (function () {
         { type: "multiple_choice", question: "You and your client agreed on a new time. You finish with:", options: ["I'll send you a new meeting yesterday.", "You send me the time, OK?", "I'll send you an updated invite."], correctIndex: 2, explanation: "You confirm that you'll send the invitation with the new time." },
         { type: "multiple_choice", question: "Which email subject is the most professional?", options: ["New time for Friday's meeting", "Meeting change???", "hey, quick thing about the thing"], correctIndex: 0, explanation: "A clear subject line says what the email is about." },
         { type: "word_order", words: ["Friday", "be", "to", "meeting", "it", "move", "possible", "our", "Would", "to"], correctOrder: ["Would", "it", "be", "possible", "to", "move", "our", "meeting", "to", "Friday"], hint: "Would it be possible + to + verb...?" },
-        { type: "word_order", words: ["notice", "for", "short", "Sorry", "the"], correctOrder: ["Sorry", "for", "the", "short", "notice"], hint: "Sorry for + the + short notice." },
+        { type: "word_order", words: ["notice", "for", "short", "Sorry", "the"], correctOrder: ["Sorry", "for", "the", "short", "notice"], hint: "Apologize for telling them late." },
         { type: "word_order", words: ["three", "any", "available", "after", "I'm", "time"], correctOrder: ["I'm", "available", "any", "time", "after", "three"], hint: "I'm available + any time + after + time." }
       ]
     },
@@ -312,9 +312,9 @@ window.VESPER_EXPANSION4_B = (function () {
         { type: "multiple_choice", question: "Someone asks: \"Who's going to update the client?\" You volunteer:", options: ["I can take that on.", "I take it off.", "It's taking me on, don't worry."], correctIndex: 0, explanation: "take on = accept responsibility for a task." },
         { type: "multiple_choice", question: "Which phrase summarizes what the group decided?", options: ["What if we launched in March and gave Luis the whole budget?", "Does anyone have any concerns about launching the product in March?", "So, to recap: we launch in March, and Luis has the budget."], correctIndex: 2, explanation: "So, to recap... summarizes the decisions." },
         { type: "matching", instruction: "Match each meeting phrase with its meaning.", pairs: [ { l: "touch base", r: "talk briefly again" }, { l: "take that on", r: "accept a task" }, { l: "to recap", r: "to summarize" }, { l: "What's your take?", r: "What's your opinion?" } ], explanation: "Four phrases from the lesson: touch base, take on, recap, What's your take?" },
-        { type: "fill_blank", sentence: "I'd like to suggest that we ___ the launch until April.", answers: ["postpone"], hint: "Use postpone in the right form.", explanation: "suggest that + subject + base verb: that we postpone." },
+        { type: "fill_blank", sentence: "I'd like to suggest that we ___ the launch until April.", answers: ["postpone", "delay", "put off"], hint: "Verb meaning «move to a later date». Careful with the form after «suggest that».", explanation: "suggest that + subject + base verb: that we postpone." },
         { type: "word_order", words: ["timeline", "any", "Does", "about", "have", "concerns", "the", "anyone"], correctOrder: ["Does", "anyone", "have", "any", "concerns", "about", "the", "timeline"], hint: "Question: Does anyone have + any concerns + about...?" },
-        { type: "word_order", words: ["are", "sum", "where", "Let", "we", "me", "up"], correctOrder: ["Let", "me", "sum", "up", "where", "we", "are"], hint: "Let me + sum up + where we are." }
+        { type: "word_order", words: ["are", "sum", "where", "Let", "we", "me", "up"], correctOrder: ["Let", "me", "sum", "up", "where", "we", "are"], hint: "Offer a short summary of the meeting so far." }
       ]
     },
 
@@ -418,7 +418,7 @@ window.VESPER_EXPANSION4_B = (function () {
         { type: "multiple_choice", question: "The best way to start feedback on a coworker's report:", options: ["I have a lot of problems with this report, to be honest.", "One thing that worked really well was your summary.", "Well... where do I even start with this?"], correctIndex: 1, explanation: "Start with something positive and specific." },
         { type: "true_false", statement: "\"I wonder if we could add more data\" is a polite suggestion.", answer: true, explanation: "I wonder if we could... suggests a change without giving an order." },
         { type: "word_order", words: ["opening", "worked", "your", "One", "well", "that", "was", "thing", "really"], correctOrder: ["One", "thing", "that", "worked", "really", "well", "was", "your", "opening"], hint: "One thing + that worked really well + was + noun." },
-        { type: "word_order", words: ["example", "me", "Could", "an", "give", "you"], correctOrder: ["Could", "you", "give", "me", "an", "example"], hint: "Could you + give me + an example?" }
+        { type: "word_order", words: ["example", "me", "Could", "an", "give", "you"], correctOrder: ["Could", "you", "give", "me", "an", "example"], hint: "Ask politely for an example." }
       ]
     },
 
@@ -445,7 +445,7 @@ window.VESPER_EXPANSION4_B = (function () {
         { type: "multiple_choice", question: "\"Is there any flexibility on the price?\" You are asking if:", options: ["they can change the price", "the price already includes all the taxes", "they accept credit cards"], correctIndex: 0, explanation: "flexibility on the price = the price can change." },
         { type: "multiple_choice", question: "You can't accept their offer. A polite answer:", options: ["We won't do that. Goodbye.", "I'm afraid we can't go that low.", "That's your problem, not ours. We're leaving now."], correctIndex: 1, explanation: "I'm afraid we can't... says no without closing the door." },
         { type: "multiple_choice", question: "Both sides agree. You close with:", options: ["Maybe. We'll see. Call me again sometime next year, OK?", "I think we have a deal. Let's put that in writing.", "So, what's your final, final, final offer, then?"], correctIndex: 1, explanation: "You close the deal and ask to put it in writing." },
-        { type: "word_order", words: ["difference", "we", "the", "What", "split", "if"], correctOrder: ["What", "if", "we", "split", "the", "difference"], hint: "What if + we + split the difference?" },
+        { type: "word_order", words: ["difference", "we", "the", "What", "split", "if"], correctOrder: ["What", "if", "we", "split", "the", "difference"], hint: "Suggest meeting halfway on the price." },
         { type: "word_order", words: ["more", "the", "could", "if", "price", "We", "order", "you", "lower"], correctOrder: ["We", "could", "lower", "the", "price", "if", "you", "order", "more"], hint: "We could + verb + if you + verb." }
       ]
     }

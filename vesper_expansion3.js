@@ -854,7 +854,7 @@ window.VESPER_EXPANSION3 = (function () {
           { l: "meet", r: "a deadline" }, { l: "apply for", r: "a job" },
           { l: "attend", r: "a meeting" }, { l: "give", r: "a presentation" } ] },
         { type: "multiple_choice", question: "Choose: \"He was ___ after only six months.\"", options: ["promoted", "promotion", "promote"], correctIndex: 0, explanation: "Passive: was promoted (got a higher position)." },
-        { type: "fill_blank", sentence: "I'd like to ___ for the marketing job.", answers: ["apply"], hint: "apply ___ a job.", explanation: "apply for a job = formally ask for a job." },
+        { type: "fill_blank", sentence: "I'd like to ___ for the marketing job.", answers: ["apply"], hint: "___ for a job = ask formally for it.", explanation: "apply for a job = formally ask for a job." },
         { type: "translate", prompt: "Rewrite with 'meet' and 'deadline': We must finish everything by Friday.", answers: ["we have to meet the deadline on friday","we must meet the deadline on friday","we have to meet the friday deadline","we must meet the friday deadline","we need to meet the deadline on friday"], explanation: "We have to meet the deadline on Friday." }
       ]
     },
@@ -920,7 +920,7 @@ window.VESPER_EXPANSION3 = (function () {
           segments: ["If I ", { u: "would" }, " ", { u: "have" }, " ", { u: "known" }, ", I would have ", { u: "helped" }, "."],
           correctIndex: 0, correction: "(remove 'would') If I had known",
           explanation: "The 'if' part takes 'had known', not 'would have'." },
-        { type: "fill_blank", sentence: "If they had asked me, I ___ helped them.", answers: ["would have", "would've"], hint: "would + have + past participle.", explanation: "would have helped." },
+        { type: "fill_blank", sentence: "If they had asked me, I ___ helped them.", answers: ["would have", "would've"], hint: "Third conditional: modal + have + past participle.", explanation: "would have helped." },
         { type: "word_order", words: ["If", "he", "had", "called", "I", "would", "have", "answered"], correctOrder: ["If", "he", "had", "called", "I", "would", "have", "answered"], hint: "If + had + past participle, would have + past participle." },
         { type: "translate", prompt: "Make a third conditional: I didn't know, so I didn't tell you. (If I had…)", answers: ["if i had known i would have told you","if i had known, i would have told you","if i had known i'd have told you","if i'd known i would have told you","if i'd known i'd have told you"], explanation: "If I had known, I would have told you." },
         { type: "true_false", statement: "The third conditional refers to imaginary situations in the past.", answer: true, explanation: "It talks about pasts that didn't happen." }
@@ -1700,7 +1700,7 @@ window.VESPER_EXPANSION3 = (function () {
           { l: "under", r: "debajo de" }, { l: "behind", r: "detrás de" },
           { l: "next to", r: "al lado de" }, { l: "between", r: "entre" } ] },
         { type: "multiple_choice", question: "Choose: \"The keys are ___ the bag.\" (inside)", options: ["in", "on", "under"], correctIndex: 0, explanation: "'in' = dentro de." },
-        { type: "multiple_choice", question: "Choose: \"The cat is sleeping ___ the bed.\" (under it)", options: ["on", "under", "next to"], correctIndex: 1, explanation: "'under' = debajo de." },
+        { type: "multiple_choice", question: "Choose: \"The cat is sleeping ___ the bed.\" (debajo)", options: ["on", "under", "next to"], correctIndex: 1, explanation: "'under' = debajo de." },
         { type: "find_error", question: "Encuentra el error.",
           segments: ["The ", { u: "lamp" }, " ", { u: "is" }, " ", { u: "in" }, " the ", { u: "table" }, "."],
           correctIndex: 2, correction: "on (sobre la mesa)",
