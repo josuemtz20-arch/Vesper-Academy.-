@@ -44,12 +44,26 @@ const fold = (text) => String(text || "").toLowerCase().normalize("NFD").replace
 /* Formato de términos v2: raíz es/en ligera + palabras vacías ampliadas.
  * Un grafo compilado con otra versión (graph.v) se consulta con su tokenizador:
  * así un worker/cerebro_web.json viejo sigue funcionando hasta recompilarlo. */
-export function tokenize(text) {
+/* Palabras gramaticales (much, must, who, some, in…) que para un tutor de inglés
+ * SÍ son el tema de la pregunta («much o many», «who o which»). Son palabras
+ * vacías en el texto de las notas, pero se indexan desde el título, la
+ * descripción y la línea sem:, y se leen en la consulta (con peso de GENERIC). */
+const GRAMMAR = new Set(("much many some any must have has had who whom which that whose would could should " +
+  "might may can will shall been being am is are was were do does did me my mine him her his hers us them " +
+  "their theirs this these those what when where why how if than too very also just only every each either " +
+  "neither both always never often usually sometimes since for ago yet already still in on at i").split(/\s+/));
+
+export function tokenize(text, keepGrammar = false) {
   return fold(text)
     .split(/[^a-z0-9$]+/)
-    .filter((w) => (w.length >= 3 || KEEP2.has(w)) && !STOP.has(w))
-    .map(stem);
+    .filter((w) => keepGrammar && GRAMMAR.has(w) ? true : (w.length >= 3 || KEEP2.has(w)) && !STOP.has(w))
+    .map((w) => (keepGrammar && GRAMMAR.has(w) ? "g:" + w : stem(w)));
 }
+const isGeneric = (t) => GENERIC.has(t) || t.startsWith("g:");
+/* ¿La pregunta habla DEL idioma («much o many», «diferencia entre…», «se dice…»)?
+ * Solo entonces las palabras gramaticales cuentan para la confianza: en una frase
+ * normal en inglés («can we practice…») son relleno. */
+const META = /(^|[^a-z])(o|y|vs|or|cuando|cual|diferencia|difference|dice|significa|mean|means|correct|correcto|wrong|mal|bien|uso|usa|usar|use|grammar|gramatica)([^a-z]|$)/;
 
 /* Tokenizador del formato v1 (antes del 2026-12-04), solo para grafos viejos. */
 export function tokenizeV1(text) {
@@ -149,9 +163,9 @@ export const GENERIC = new Set(("hablar habla hablo hablamos decir dice digo dic
 export function queryTerms(query, version = 2) {
   const q = new Map();
   if (version < 2) { for (const t of tokenizeV1(query)) bump(q, t, 1); return q; }
-  const own = tokenize(query);
-  for (const t of own) if (GENERIC.has(t)) q.set(t, 0.4); else bump(q, t, 1);
-  for (const t of own) if (!GENERIC.has(t)) for (const u of synonyms(t)) if (!own.includes(u)) q.set(u, Math.max(q.get(u) || 0, 0.6));
+  const own = tokenize(query, true);
+  for (const t of own) if (isGeneric(t)) q.set(t, 0.4); else bump(q, t, 1);
+  for (const t of own) if (!isGeneric(t)) for (const u of synonyms(t)) if (!own.includes(u)) q.set(u, Math.max(q.get(u) || 0, 0.6));
   return q;
 }
 
@@ -164,10 +178,10 @@ export function buildGraph(docs) {
   const df = new Map();
   for (const d of docs) {
     const tf = new Map();
-    for (const t of tokenize(d.title)) bump(tf, t, 4);
+    for (const t of tokenize(d.title, true)) bump(tf, t, 4);
     for (const t of tokenize(d.id)) bump(tf, t, 3);
-    for (const t of tokenize(d.description)) bump(tf, t, 3);
-    for (const t of tokenize((d.sem || []).join(" "))) bump(tf, t, 5); // sinónimos: dendritas fuertes
+    for (const t of tokenize(d.description, true)) bump(tf, t, 3);
+    for (const t of tokenize((d.sem || []).join(" "), true)) bump(tf, t, 5); // sinónimos: dendritas fuertes
     for (const t of tokenize(d.body)) bump(tf, t, 1);
     for (const t of tf.keys()) bump(df, t, 1);
     nodes.push({ id: d.id, title: d.title || d.id, description: d.description || "", priv: !!d.priv,
@@ -249,22 +263,6 @@ export function activate(graph, query, opts = {}) {
     for (const [t, c] of q) if (n.w[t]) s += n.w[t] * Math.min(c, 2);
     if (s > 0) act.set(n.id, s);
   }
-  /* Confianza absoluta: el puntaje de abajo se normaliza (el mejor siempre vale
-   * 1), así que sin esto cualquier coincidencia débil entra. Con `minTop`, si la
-   * mejor nota no suma ese puntaje en términos que no sean GENERIC, no sale nada. */
-  if (opts.minTop) {
-    let best = 0;
-    for (const id of act.keys()) {
-      const n = graph.nodes.find((x) => x.id === id);
-      let s = 0, gs = 0, gn = 0;
-      for (const [t, c] of q) if (n.w[t]) {
-        if (GENERIC.has(t)) { gs += n.w[t] * c; gn++; } else s += n.w[t] * Math.min(c, 2);
-      }
-      if (gn >= 2) s += gs;
-      if (s > best) best = s;
-    }
-    if (best < opts.minTop) return [];
-  }
   const seeds = new Set(act.keys());
   let frontier = new Map(act);
   const priv = new Set(graph.nodes.filter((n) => n.priv).map((n) => n.id));
@@ -286,6 +284,21 @@ export function activate(graph, query, opts = {}) {
   }
   // inhibición lateral (k-WTA): solo las k más fuertes, y por encima del mínimo
   const ranked = [...act.entries()].sort((a, b) => b[1] - a[1]).slice(0, k);
+  /* Confianza absoluta: el puntaje de abajo se normaliza (el mejor siempre vale
+   * 1), así que sin esto cualquier coincidencia débil entra. Con `minTop`, la nota
+   * que saldría primero debe sumar ese puntaje en términos propios (no GENERIC;
+   * las gramaticales solo si la pregunta habla del idioma, ver META). */
+  if (opts.minTop && ranked.length) {
+    const meta = META.test(fold(query));
+    const n = graph.nodes.find((x) => x.id === ranked[0][0]);
+    let s = 0, gs = 0, gn = 0;
+    for (const [t, c] of q) if (n.w[t]) {
+      if (t.startsWith("g:") && !meta) continue;
+      if (isGeneric(t)) { gs += n.w[t] * c; gn++; } else s += n.w[t] * Math.min(c, 2);
+    }
+    if (gn >= 2) s += gs;
+    if (s < opts.minTop) return [];
+  }
   const top = ranked.length ? ranked[0][1] : 1;
   return ranked
     .map(([id, s]) => ({ id, score: +(s / top).toFixed(3), raw: +s.toFixed(3), direct: seeds.has(id), via: via.get(id) || null }))

@@ -1,34 +1,233 @@
 {
-  "_nota": "Banco RESERVADO: consultas escritas sin mirar las notas ni sus líneas sem:. No ajustes las notas para pasarlo; si falla, agrega la consulta a bench_web.json y aquí escribe otras nuevas. expect null = fuera de tema (no debe salir nota). Uso: node tools/cerebro/bench.mjs --web --bench tools/cerebro/bench_web_reservado.json",
-  "queries": [
-    { "q": "is it correct to say I am agree with you?", "expect": "ser-estar-vs-have" },
-    { "q": "cómo digo tengo frío en inglés", "expect": "ser-estar-vs-have" },
-    { "q": "what's the difference between bored and boring", "expect": "ed-ing-adjetivos" },
-    { "q": "cuándo se usa much y cuándo many", "expect": "cuantificadores-articulos" },
-    { "q": "a apple or an apple?", "expect": "cuantificadores-articulos" },
-    { "q": "diferencia entre say y tell", "expect": "say-tell" },
-    { "q": "el pasado de buy es buyed?", "expect": "pasados-irregulares" },
-    { "q": "did you went to school is wrong?", "expect": "pasados-irregulares" },
-    { "q": "my teacher says I pronounce very like berry", "expect": "pronunciacion" },
-    { "q": "does assist mean asistir?", "expect": "falsos-amigos" },
-    { "q": "she is married with a doctor, is that ok?", "expect": "preposiciones" },
-    { "q": "cómo pregunto la dirección sin sonar grosero", "expect": "cortesia" },
-    { "q": "what does give up mean", "expect": "phrasal-verbs-basicos" },
-    { "q": "I have visited Paris last year está mal?", "expect": "present-perfect-vs-pasado" },
-    { "q": "a red big car or a big red car", "expect": "orden-adjetivos-y-plurales" },
-    { "q": "do homework or make homework", "expect": "do-make" },
-    { "q": "por qué en inglés siempre ponen it", "expect": "sujeto-obligatorio" },
-    { "q": "¿cuántos alumnos hay en cada grupo?", "expect": "escuela-formato" },
-    { "q": "quiero que me corrijas solo al final", "expect": "como-corregir" },
-    { "q": "¿puedo estudiar desde mi celular?", "expect": null },
-    { "q": "me gusta mucho el futbol, cómo lo digo", "expect": null },
-    { "q": "hola vesper, cómo estás", "expect": null },
-    { "q": "what's the weather like today", "expect": null },
-    { "q": "tell me a joke", "expect": null },
-    { "q": "quiero hablar de mi perro", "expect": null },
-    { "q": "cuál es tu comida favorita", "expect": null },
-    { "q": "I went to the beach yesterday and it was fun", "expect": null },
-    { "q": "can we practice a job interview?", "expect": null },
-    { "q": "write me a short story about a dragon", "expect": null }
-  ]
+ "_nota": "Banco RESERVADO: consultas escritas sin mirar las notas ni sus líneas sem:. No ajustes las notas para pasarlo; si falla, agrega la consulta a bench_web.json y aquí escribe otras nuevas. expect null = fuera de tema (no debe salir nota). Uso: node tools/cerebro/bench.mjs --web --bench tools/cerebro/bench_web_reservado.json",
+ "queries": [
+  {
+   "q": "is it correct to say I am agree with you?",
+   "expect": "ser-estar-vs-have"
+  },
+  {
+   "q": "cómo digo tengo frío en inglés",
+   "expect": "ser-estar-vs-have"
+  },
+  {
+   "q": "what's the difference between bored and boring",
+   "expect": "ed-ing-adjetivos"
+  },
+  {
+   "q": "cuándo se usa much y cuándo many",
+   "expect": "cuantificadores-articulos"
+  },
+  {
+   "q": "a apple or an apple?",
+   "expect": "cuantificadores-articulos"
+  },
+  {
+   "q": "diferencia entre say y tell",
+   "expect": "say-tell"
+  },
+  {
+   "q": "el pasado de buy es buyed?",
+   "expect": "pasados-irregulares"
+  },
+  {
+   "q": "did you went to school is wrong?",
+   "expect": "pasados-irregulares"
+  },
+  {
+   "q": "my teacher says I pronounce very like berry",
+   "expect": "pronunciacion"
+  },
+  {
+   "q": "does assist mean asistir?",
+   "expect": "falsos-amigos"
+  },
+  {
+   "q": "she is married with a doctor, is that ok?",
+   "expect": "preposiciones"
+  },
+  {
+   "q": "cómo pregunto la dirección sin sonar grosero",
+   "expect": "cortesia"
+  },
+  {
+   "q": "what does give up mean",
+   "expect": "phrasal-verbs-basicos"
+  },
+  {
+   "q": "I have visited Paris last year está mal?",
+   "expect": "present-perfect-vs-pasado"
+  },
+  {
+   "q": "a red big car or a big red car",
+   "expect": "orden-adjetivos-y-plurales"
+  },
+  {
+   "q": "do homework or make homework",
+   "expect": "do-make"
+  },
+  {
+   "q": "por qué en inglés siempre ponen it",
+   "expect": "sujeto-obligatorio"
+  },
+  {
+   "q": "¿cuántos alumnos hay en cada grupo?",
+   "expect": "escuela-formato"
+  },
+  {
+   "q": "quiero que me corrijas solo al final",
+   "expect": "como-corregir"
+  },
+  {
+   "q": "what is the difference between a noun and an adjective",
+   "expect": "partes-del-discurso"
+  },
+  {
+   "q": "se dice informations o information?",
+   "expect": "sustantivos-contables"
+  },
+  {
+   "q": "cuándo uso me y cuándo I",
+   "expect": "pronombres"
+  },
+  {
+   "q": "is it my sister's car or the car of my sister",
+   "expect": "posesivos-y-genitivo"
+  },
+  {
+   "q": "more big o bigger",
+   "expect": "adjetivos-comparativos-superlativos"
+  },
+  {
+   "q": "where do I put always in a sentence",
+   "expect": "adverbios-frecuencia-y-orden"
+  },
+  {
+   "q": "diferencia entre must y have to",
+   "expect": "modales-basicos"
+  },
+  {
+   "q": "how do I use although",
+   "expect": "conectores"
+  },
+  {
+   "q": "some o any en preguntas",
+   "expect": "determinantes"
+  },
+  {
+   "q": "why do we say what do you want and not what you want",
+   "expect": "preguntas-wh-y-orden"
+  },
+  {
+   "q": "I am working o I work every day?",
+   "expect": "presente-simple-vs-continuo"
+  },
+  {
+   "q": "cuándo se usa had eaten",
+   "expect": "pasado-perfecto"
+  },
+  {
+   "q": "will o going to para planes",
+   "expect": "futuro-will-going-to"
+  },
+  {
+   "q": "I have been studying vs I have studied",
+   "expect": "present-perfect-continuo"
+  },
+  {
+   "q": "I used to play soccer qué significa",
+   "expect": "used-to-would"
+  },
+  {
+   "q": "if I would have known está bien?",
+   "expect": "condicionales-2-3-mixtos"
+  },
+  {
+   "q": "if it rains I will stay home qué condicional es",
+   "expect": "condicionales-0-1"
+  },
+  {
+   "q": "I wish I was rich o I wish I were rich",
+   "expect": "wish-if-only"
+  },
+  {
+   "q": "cómo se forma la voz pasiva",
+   "expect": "voz-pasiva"
+  },
+  {
+   "q": "how do I report what someone said",
+   "expect": "estilo-indirecto"
+  },
+  {
+   "q": "who o which o that",
+   "expect": "oraciones-relativas"
+  },
+  {
+   "q": "enjoy to swim o enjoy swimming",
+   "expect": "gerundio-vs-infinitivo"
+  },
+  {
+   "q": "I cut my hair at the barber o I had my hair cut",
+   "expect": "causativo-have-get"
+  },
+  {
+   "q": "he must be tired qué significa must aquí",
+   "expect": "modales-de-deduccion"
+  },
+  {
+   "q": "never have I seen esto por qué está al revés",
+   "expect": "inversion-enfatica"
+  },
+  {
+   "q": "you're coming, aren't you? cómo funciona",
+   "expect": "question-tags"
+  },
+  {
+   "q": "I'm used to wake up early está bien?",
+   "expect": "be-used-to-get-used-to"
+  },
+  {
+   "q": "what tenses are there in english",
+   "expect": "tiempos-verbales"
+  },
+  {
+   "q": "¿puedo estudiar desde mi celular?",
+   "expect": null
+  },
+  {
+   "q": "me gusta mucho el futbol, cómo lo digo",
+   "expect": null
+  },
+  {
+   "q": "hola vesper, cómo estás",
+   "expect": null
+  },
+  {
+   "q": "what's the weather like today",
+   "expect": null
+  },
+  {
+   "q": "tell me a joke",
+   "expect": null
+  },
+  {
+   "q": "quiero hablar de mi perro",
+   "expect": null
+  },
+  {
+   "q": "cuál es tu comida favorita",
+   "expect": null
+  },
+  {
+   "q": "I went to the beach yesterday and it was fun",
+   "expect": null
+  },
+  {
+   "q": "can we practice a job interview?",
+   "expect": null
+  },
+  {
+   "q": "write me a short story about a dragon",
+   "expect": null
+  }
+ ]
 }

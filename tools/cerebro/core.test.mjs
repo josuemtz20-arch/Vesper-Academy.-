@@ -315,3 +315,14 @@ test("mcp: un name repetido con una privada no muestra ninguna de las dos", () =
   assert.ok(!r.text.includes(SECRET), r.text);
   fs.rmSync(path.join(NOTES, "z-gemela.md"));
 });
+
+test("palabras gramaticales: cuentan si la pregunta habla del idioma, no en una frase normal", async () => {
+  const { WEB_OPTS } = await import("./core.mjs");
+  const g3 = buildGraph([
+    { id: "modales", title: "modales", description: "can, could, must, should", body: "modal verbs", sem: ["must", "have to", "can"] },
+    { id: "cuant", title: "cuantificadores", description: "much y many", body: "countable", sem: ["much", "many"] }
+  ]);
+  assert.equal(activate(g3, "cuándo se usa much y cuándo many", WEB_OPTS)[0].id, "cuant");
+  assert.equal(activate(g3, "diferencia entre must y have to", WEB_OPTS)[0].id, "modales");
+  assert.deepEqual(activate(g3, "can we talk about my weekend", WEB_OPTS), []);
+});
