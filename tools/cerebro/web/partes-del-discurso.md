@@ -6,7 +6,7 @@ description: Las partes del discurso en inglés (parts of speech): qué es cada 
 Parts of speech = las clases de palabras.
 - noun (sustantivo): house, advice → [[sustantivos-contables]]
 - pronoun (pronombre): she, me, myself → [[pronombres]]
-- verb (verbo): work, be, can → [[verbos-auxiliares]], [[modales-basicos]], [[tiempos-verbales]]
+- verb (verbo): work, be, can → [[verbos-auxiliares]], [[modales-basicos]], [[modales-extra]], [[tiempos-verbales]]
 - adjective (adjetivo): tall, taller → [[adjetivos-comparativos-superlativos]]
 - adverb (adverbio): quickly, always → [[adverbios-frecuencia-y-orden]]
 - preposition (preposición): in, on, at → [[preposiciones]]

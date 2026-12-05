@@ -5,14 +5,14 @@ description: Índice de estructuras avanzadas del inglés: qué usar para qué (
 
 Qué usar para qué:
 - No importa quién lo hizo («se vende», «fue construido») → [[voz-pasiva]].
-- Contar lo que alguien dijo («dijo que…») → [[estilo-indirecto]].
+- Contar lo dicho («dijo que…») → [[estilo-indirecto]].
 - Dar datos de algo («el señor que…», «cuyo…») → [[oraciones-relativas]].
-- Verbo + verbo («disfruto cocinar», «decidí ir») → [[gerundio-vs-infinitivo]].
+- Verbo + verbo («disfruto cocinar», «quiero que vengas») → [[gerundio-vs-infinitivo]], [[verbo-objeto-infinitivo]].
 - Alguien lo hace por ti («me corté el pelo») → [[causativo-have-get]].
-- Suponer con lógica («debe de estar cansado») → [[modales-de-deduccion]].
-- Énfasis («Nunca había visto…», «Lo que necesito es…») → [[inversion-enfatica]], [[oraciones-hendidas]].
+- Suponer («debe de estar cansado») → [[modales-de-deduccion]].
+- Énfasis («Lo que necesito es…») → [[inversion-enfatica]], [[oraciones-hendidas]].
 - Confirmar («¿verdad?», «¿no?») → [[question-tags]].
-- Frases cortas escritas («Al terminar…») → [[clausulas-de-participio]].
-- Sugerir o imaginar («sugiero que vaya», «si yo fuera») → [[subjuntivo-ingles]].
-La base: [[tiempos-verbales]] y [[condicionales-2-3-mixtos]].
+- Frases cortas («Al terminar…») → [[clausulas-de-participio]].
+- Sugerir o imaginar («si yo fuera») → [[subjuntivo-ingles]].
+Más: [[too-enough-so-such]], [[so-do-i-neither]], [[modales-extra]]. Base: [[tiempos-verbales]].
 sem: estructuras avanzadas, gramática avanzada, nivel avanzado, inglés avanzado, structures, advanced grammar, passive, reported speech, relative clauses, gerund, infinitive, causative, deduction, inversion, cleft, question tags, participle, subjunctive, qué estructura uso

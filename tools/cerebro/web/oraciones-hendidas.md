@@ -14,7 +14,7 @@ What + sujeto + verbo + be…
 - ❌ Is Luis who broke it → ✅ It was Luis who broke it (el It no se quita, ver [[sujeto-obligatorio]]).
 - ❌ That I need is time → ✅ What I need is time.
 - ❌ The thing what I need → ✅ The thing (that) I need.
-- ❌ What I want is that you come → ✅ What I want is for you to come / I want you to come.
+- «What I want is that you come» suena raro; mejor I want you to come ([[verbo-objeto-infinitivo]]).
 Otras: All I want is… (lo único que quiero), The reason (why) I called is…, The person who helped me was…
 Ver [[oraciones-relativas]] e [[inversion-enfatica]].
 sem: oraciones hendidas, énfasis, resaltar, fue él quien, lo que necesito es, lo único que quiero, cleft sentences, cleft, it was who, it is that, what I need is, all I want is, the reason why, emphasis
