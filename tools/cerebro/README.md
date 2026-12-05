@@ -38,6 +38,23 @@ hace falta `wrangler deploy` (con confirmación de Josue).
 **Nunca** pongas en `web/` precios, reembolsos ni claves sin revisarlos: es texto que el
 chat puede repetir a los alumnos.
 
+## 3. Mantenimiento, calidad y otras IAs (2026-12-04)
+- Herramientas MCP nuevas: `bridge(a,b)` (camino más fuerte entre dos notas), `recent(n)`,
+  `lint()` (huérfanas, enlaces [[x]] rotos, posibles duplicados, descripciones de menos de 25 caracteres) y
+  `consolidate()` (propone pares a fusionar; no cambia nada).
+- `update(name, description?, body?, confirm)` y `forget(name, confirm)`: sin `confirm:true` solo muestran qué harían.
+  `forget` no borra: mueve la nota a `.papelera/` y quita su línea de MEMORY.md. No tocan notas `private: true`
+  ni `repo:*`; `CEREBRO_READONLY=1` las bloquea.
+- Búsqueda: raíces es/en ligeras, más palabras vacías y sinónimos es↔en del dominio; la propagación toma la
+  activación más fuerte (no la suma) para que las notas muy conectadas no tapen la respuesta directa.
+  Tras cambiar `core.mjs`, recompila con `build_web.mjs` (un grafo v1 sigue funcionando).
+- Banco de pruebas: `node tools/cerebro/bench.mjs --web` (consultas en `bench_web.json`) o sin `--web` para la
+  memoria privada (consultas en `~/.vesper-cerebro/bench.json`, fuera del repo). Imprime Hit@1/3/5, MRR y fallos.
+- Otras IAs y modo HTTP solo-local (127.0.0.1 + token, no corre si no lo arrancas): ver `CONECTAR.md`.
+- Visor: filtros por tipo, «base / aprendidas / todas», panel de vecinos, táctil (390 px). El privado se niega a
+  escribirse dentro del repo.
+- Adaptador de otro proveedor de modelo para el Worker (diseño, no conectado): `worker/MODEL_ADAPTER.md`.
+
 ## Cómo funciona
 Cada nota es una neurona (términos tf-idf). Aristas: `[[enlaces]]` + términos compartidos.
 Consulta → activación + 2 saltos + inhibición lateral (top-k). Lo que se activa junto

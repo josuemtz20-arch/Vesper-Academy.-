@@ -15,25 +15,135 @@
  *      (estado aprendido, aparte de las notas); con el tiempo todo decae un poco.
  */
 
-const STOP = new Set(("el la los las un una unos unas de del al y o u e en a ante con por para que se su sus es son fue " +
+const STOP_V1 = new Set(("el la los las un una unos unas de del al y o u e en a ante con por para que se su sus es son fue " +
   "ser esta este esto estos estas como mas pero sin sobre entre muy ya no si lo le les me mi te tu nos hay " +
   "the and for with that this from are was were has have had not but you your its into about when what which " +
   "will can all any").split(/\s+/));
 
+/* v2 (2026-12-04): más palabras vacías es/en. Ojo: no meter palabras que el
+ * dominio necesita (clase, nivel, hora, inglés…). */
+const STOP = new Set([...STOP_V1, ...(
+  "ella ellos ellas usted ustedes nosotros vosotros yo tu el ese esa eso esos esas aquel aquella aqui alli ahi " +
+  "donde cuando cual cuales quien quienes cuanto cuanta cuantos cuantas porque pues tambien tampoco aun aunque " +
+  "solo cada todo toda todos todas otro otra otros otras mismo misma algo alguien alguno alguna nada nadie " +
+  "ser estar soy eres somos estoy esta estan estas estamos fui era eran sido siendo haber hemos han habia " +
+  "tener tengo tiene tienen hacer hago hace hacen puedo puede pueden debo debe deben quiero quiere " +
+  "muy mucho mucha muchos muchas poco poca pocos pocas mas menos tan tanto bien mal asi hasta desde hacia " +
+  "segun durante mediante tras contra sea sean seria hay habra sera sus nuestro nuestra mio tuyo suyo " +
+  "the a an of to in on at by is be been being am it he she they we them him her his hers our ours their theirs " +
+  "my mine me us i do does did done doing so if or as than then there here these those who whom whose why how " +
+  "would could should shall may might must also just very much many more most some such only own same too " +
+  "again out off over under up down yes no nor each few other both what's it's i'm don't can't won't " +
+  "please thanks hello hola gracias por favor"
+).split(/\s+/)]);
+/* Términos de 2 letras que sí importan (la «th», el final «-ed», «IA»). */
+const KEEP2 = new Set(["th", "ed", "ia", "ai"]);
+
+const fold = (text) => String(text || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+
+/* Formato de términos v2: raíz es/en ligera + palabras vacías ampliadas.
+ * Un grafo compilado con otra versión (graph.v) se consulta con su tokenizador:
+ * así un worker/cerebro_web.json viejo sigue funcionando hasta recompilarlo. */
 export function tokenize(text) {
-  return String(text || "")
-    .toLowerCase()
-    .normalize("NFD").replace(/[̀-ͯ]/g, "")
+  return fold(text)
     .split(/[^a-z0-9$]+/)
-    .filter((w) => w.length >= 3 && !STOP.has(w))
+    .filter((w) => (w.length >= 3 || KEEP2.has(w)) && !STOP.has(w))
     .map(stem);
 }
 
-/* Raíz muy simple (plurales y -ando/-ar...) para que "alumnos"≈"alumno". */
-function stem(w) {
-  if (w.length > 4 && w.endsWith("es")) return w.slice(0, -2);
-  if (w.length > 3 && w.endsWith("s")) return w.slice(0, -1);
+/* Tokenizador del formato v1 (antes del 2026-12-04), solo para grafos viejos. */
+export function tokenizeV1(text) {
+  return fold(text)
+    .split(/[^a-z0-9$]+/)
+    .filter((w) => w.length >= 3 && !STOP_V1.has(w))
+    .map((w) => (w.length > 4 && w.endsWith("es") ? w.slice(0, -2) : w.length > 3 && w.endsWith("s") ? w.slice(0, -1) : w));
+}
+
+/* Raíz ligera para español e inglés. Cada regla solo aplica si deja al menos
+ * 3 letras, y las de plural/vocal final solo en palabras de 4-5+ letras: así
+ * «gato», «time», «red» o «need» no se destruyen.
+ *   alumnos/alumna → alumn · clases/clase/class → clas · publicar/publicado → public
+ *   lecciones/lección → lec · correction/corrección → correc · studies → study
+ *   speaking → speak · wanted → want · actually → actual · rápidamente → rapid */
+const SUFFIX = [
+  // inglés
+  [/ies$/, "y"], [/ations?$/, ""], [/tions?$/, ""], [/ing$/, ""], [/ed$/, ""], [/ly$/, ""],
+  // español, derivación
+  [/amente$/, ""], [/mente$/, ""], [/idad(es)?$/, ""], [/ciones$/, ""], [/cion$/, ""],
+  [/(ando|iendo)$/, ""], [/(ad|id)(o|a)s?$/, ""]
+];
+export function stem(w) {
+  if (w.length <= 3 || /^[0-9$]+$/.test(w)) return w;
+  for (const [re, rep] of SUFFIX) {
+    const m = w.match(re);
+    if (m && w.length - m[0].length + rep.length >= 3) { w = w.slice(0, m.index) + rep; break; }
+  }
+  if (w.length >= 4 && w.endsWith("s") && !w.endsWith("us")) w = w.slice(0, -1);   // plural (-s; -es → -e)
+  if (w.length >= 5 && /[aei]r$/.test(w) && !/[aeiou]{2}r$/.test(w)) w = w.slice(0, -2); // infinitivo -ar/-er/-ir
+  if (w.length >= 5 && /[aeo]$/.test(w)) w = w.slice(0, -1);                        // vocal final (género)
+  if (w.length >= 4 && /([b-df-hj-np-tv-z])\1$/.test(w)) w = w.slice(0, -1);          // doble final: class→clas
   return w;
+}
+
+/* Equivalencias es↔en del dominio. Solo se usan al CONSULTAR (no al compilar),
+ * con peso menor que la palabra escrita. Cada grupo se pasa por stem(). */
+const SYN_GROUPS = [
+  "examen exam test prueba quiz evaluacion",
+  "alumno estudiante student pupil",
+  "profesor maestro teacher tutor docente",
+  "clase lesson leccion class sesion session",
+  "libro book textbook",
+  "video reel tiktok clip",
+  "publicar push deploy desplegar subir publish",
+  "precio costo cost price cuesta",
+  "horario schedule hora time",
+  "grupo group",
+  "pronunciacion pronunciation pronounce pronunciar acento accent",
+  "error mistake equivocacion",
+  "corregir correct correction correccion",
+  "gato cat",
+  "voz voice audio",
+  "imagen image foto photo picture",
+  "regla rule",
+  "ingles english",
+  "espanol spanish castellano",
+  "gramatica grammar",
+  "vocabulario vocabulary vocab palabra word",
+  "tarea homework",
+  "nivel level",
+  "duracion dura duran durar tarda long",
+  "calificacion nota grade boleta",
+  "pago payment pagar pay cobro",
+  "amigo friend",
+  "falso false",
+  "online linea zoom meet videollamada virtual",
+  "hablar speak conversacion conversation",
+  "escuchar listen",
+  "leer read lectura reading",
+  "escribir write escritura writing",
+  "archivo file",
+  "carpeta folder",
+  "celular movil mobile phone telefono",
+  "pagina page sitio site web",
+  "semana week",
+  "ano year",
+  "pregunta question"
+].map((g) => [...new Set(g.split(" ").map((w) => stem(fold(w))))]);
+const SYN = new Map();
+for (const g of SYN_GROUPS) for (const t of g) {
+  if (!SYN.has(t)) SYN.set(t, new Set());
+  for (const u of g) if (u !== t) SYN.get(t).add(u);
+}
+export function synonyms(term) { return [...(SYN.get(term) || [])]; }
+
+/* Términos de una consulta con peso: lo escrito pesa 1; un sinónimo, 0.6. */
+export function queryTerms(query, version = 2) {
+  const q = new Map();
+  if (version < 2) { for (const t of tokenizeV1(query)) bump(q, t, 1); return q; }
+  const own = tokenize(query);
+  for (const t of own) bump(q, t, 1);
+  for (const t of own) for (const u of synonyms(t)) if (!own.includes(u)) q.set(u, Math.max(q.get(u) || 0, 0.6));
+  return q;
 }
 
 function bump(map, term, by) { map.set(term, (map.get(term) || 0) + by); }
@@ -91,29 +201,35 @@ export function buildGraph(docs) {
     for (const [id, s] of sims.slice(0, 5)) put(nodes[i].id, id, +Math.min(0.8, s * 2).toFixed(3));
   }
   for (const n of nodes) delete n.links;
-  return { v: 1, nodes, edges: Object.fromEntries(edges) };
+  return { v: 2, nodes, edges: Object.fromEntries(edges) };
 }
 
-/* Vecinos de un nodo: aristas base + aprendidas. */
-function neighbors(graph, learned, id) {
-  const out = [];
+/* Vecinos de cada nodo: aristas base + aprendidas (por par, la más fuerte). */
+function adjacency(graph, learned) {
+  const adj = new Map();
   const add = (k, w) => {
     const [a, b] = k.split("|");
-    if (a === id) out.push([b, w]);
-    else if (b === id) out.push([a, w]);
+    for (const [x, y] of [[a, b], [b, a]]) {
+      if (!adj.has(x)) adj.set(x, new Map());
+      const m = adj.get(x);
+      m.set(y, Math.max(m.get(y) || 0, w));
+    }
   };
-  for (const k in graph.edges) if (k.includes(id)) add(k, graph.edges[k]);
-  if (learned) for (const k in learned) if (k.includes(id)) add(k, learned[k]);
-  return out;
+  for (const k in graph.edges) add(k, graph.edges[k]);
+  if (learned) for (const k in learned) add(k, learned[k]);
+  return adj;
 }
 
-/* Enciende la red. opts: { k=5, hops=2, decay=0.45, min=0.05, learned } */
+/* Enciende la red. opts: { k=5, hops=2, decay=0.4, min=0.05, learned, agg="max" }
+ * Propagación: cada vecino recibe la MÁS FUERTE de las activaciones que le llegan
+ * (agg "max"); con "sum" (el modo original) las notas-centro muy conectadas
+ * juntaban activación de decenas de semillas débiles y tapaban la coincidencia
+ * directa (bench privado: Hit@1 0.29 con "sum" vs 0.71 con "max"). */
 export function activate(graph, query, opts = {}) {
-  const k = opts.k || 5, hops = opts.hops == null ? 2 : opts.hops, decay = opts.decay || 0.45, min = opts.min || 0.05;
-  const q = new Map();
-  for (const t of tokenize(query)) bump(q, t, 1);
+  const k = opts.k || 5, hops = opts.hops == null ? 2 : opts.hops, decay = opts.decay || 0.4, min = opts.min || 0.05;
+  const q = queryTerms(query, graph.v || 1);
   if (!q.size) return [];
-  const act = new Map(), via = new Map();
+  const act = new Map(), via = new Map(), viaW = new Map();
   for (const n of graph.nodes) {
     if (n.priv) continue; // cortafuegos de privacidad: las privadas nunca se encienden ni propagan
     let s = 0;
@@ -123,15 +239,17 @@ export function activate(graph, query, opts = {}) {
   const seeds = new Set(act.keys());
   let frontier = new Map(act);
   const priv = new Set(graph.nodes.filter((n) => n.priv).map((n) => n.id));
+  const adj = adjacency(graph, opts.learned);
   for (let h = 0; h < hops; h++) {
     const next = new Map();
     for (const [id, a] of frontier) {
-      for (const [nb, w] of neighbors(graph, opts.learned, id)) {
+      for (const [nb, w] of adj.get(id) || []) {
         if (priv.has(nb)) continue;
         const add = a * w * decay;
         if (add < min * 0.2) continue;
-        bump(next, nb, add);
-        if (!seeds.has(nb) && !via.has(nb)) via.set(nb, id);
+        if (opts.agg === "sum") bump(next, nb, add);
+        else next.set(nb, Math.max(next.get(nb) || 0, add));
+        if (!seeds.has(nb) && add > (viaW.get(nb) || 0)) { via.set(nb, id); viaW.set(nb, add); } // el porqué: la fuente más fuerte
       }
     }
     for (const [id, a] of next) bump(act, id, a);
@@ -159,4 +277,111 @@ export function reinforce(learned, ids, { eta = 0.08, cap = 0.6, decay = 0.995 }
     }
   }
   return L;
+}
+
+/* Coseno entre dos nodos compilados (vectores de términos w). */
+export function cosine(a, b) {
+  let dot = 0, na = 0, nb = 0;
+  for (const t in a.w) { na += a.w[t] * a.w[t]; if (b.w[t]) dot += a.w[t] * b.w[t]; }
+  for (const t in b.w) nb += b.w[t] * b.w[t];
+  return na && nb ? dot / Math.sqrt(na * nb) : 0;
+}
+
+/* Camino más fuerte entre dos notas (Dijkstra con costo -log(w): el camino que
+ * maximiza el producto de pesos). Nunca pasa por notas privadas ni empieza o
+ * termina en una. Devuelve { path, steps: [{ from, to, w }], strength } o null. */
+export function bridge(graph, a, b, learned) {
+  const priv = new Set(graph.nodes.filter((n) => n.priv).map((n) => n.id));
+  const ids = new Set(graph.nodes.map((n) => n.id));
+  if (!ids.has(a) || !ids.has(b) || priv.has(a) || priv.has(b)) return null;
+  if (a === b) return { path: [a], steps: [], strength: 1 };
+  const adj = adjacency(graph, learned);
+  const dist = new Map([[a, 0]]), prev = new Map(), done = new Set();
+  while (true) {
+    let u = null, du = Infinity;
+    for (const [id, d] of dist) if (!done.has(id) && d < du) { u = id; du = d; }
+    if (u === null || u === b) break;
+    done.add(u);
+    for (const [v, w] of adj.get(u) || []) {
+      if (priv.has(v) || done.has(v) || !(w > 0)) continue;
+      const nd = du - Math.log(Math.min(1, w));
+      if (nd < (dist.has(v) ? dist.get(v) : Infinity)) { dist.set(v, nd); prev.set(v, u); }
+    }
+  }
+  if (!dist.has(b)) return null;
+  const path = [b];
+  while (path[0] !== a) path.unshift(prev.get(path[0]));
+  const steps = path.slice(1).map((to, i) => ({ from: path[i], to, w: +adj.get(path[i]).get(to).toFixed(3) }));
+  return { path, steps, strength: +Math.exp(-dist.get(b)).toFixed(4) };
+}
+
+const words = (s) => fold(s).split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !STOP.has(w)).map(stem);
+function jaccard(x, y) {
+  const A = new Set(x), B = new Set(y);
+  let inter = 0;
+  for (const t of A) if (B.has(t)) inter++;
+  return A.size + B.size - inter ? inter / (A.size + B.size - inter) : 0;
+}
+
+/* Revisión de salud de las notas. docs: los mismos que recibió buildGraph.
+ * opts: { includePrivate=false, dupCos=0.8, dupDesc=0.8, minDesc=25 }
+ * Devuelve { huerfanas: [id], rotos: [{ id, link }], duplicados: [{ a, b, cos, motivo }],
+ *            debiles: [{ id, description }] }. Por defecto ignora las privadas. */
+export function lint(docs, graph, opts = {}) {
+  const { includePrivate = false, dupCos = 0.8, dupDesc = 0.8, minDesc = 25 } = opts;
+  const show = (d) => d && (includePrivate || !d.priv);
+  const ids = new Set(docs.map((d) => d.id));
+  const linked = new Set();
+  for (const k in graph.edges) for (const id of k.split("|")) linked.add(id);
+  const out = { huerfanas: [], rotos: [], duplicados: [], debiles: [] };
+  for (const d of docs) {
+    if (!show(d)) continue;
+    if (!linked.has(d.id)) out.huerfanas.push(d.id);
+    for (const raw of d.links || []) {
+      const link = String(raw).split("|")[0].trim();
+      if (link && !ids.has(link)) out.rotos.push({ id: d.id, link });
+    }
+    const desc = String(d.description || "").trim();
+    if (desc.length < minDesc) out.debiles.push({ id: d.id, description: desc });
+  }
+  const nodes = graph.nodes.filter((n) => show(docs.find((d) => d.id === n.id)));
+  const descOf = new Map(docs.map((d) => [d.id, words(d.description)]));
+  for (let i = 0; i < nodes.length; i++) {
+    for (let j = i + 1; j < nodes.length; j++) {
+      const a = nodes[i], b = nodes[j];
+      const cos = cosine(a, b);
+      const da = descOf.get(a.id) || [], db = descOf.get(b.id) || [];
+      const dj = da.length >= 3 && db.length >= 3 ? jaccard(da, db) : 0;
+      if (cos >= dupCos) out.duplicados.push({ a: a.id, b: b.id, cos: +cos.toFixed(3), motivo: "términos casi iguales" });
+      else if (dj >= dupDesc) out.duplicados.push({ a: a.id, b: b.id, cos: +cos.toFixed(3), motivo: "descripciones casi iguales" });
+    }
+  }
+  out.duplicados.sort((x, y) => y.cos - x.cos);
+  return out;
+}
+
+/* PROPONE pares de notas que quizá convenga fusionar (no cambia nada).
+ * Candidatas: coseno >= min, o nombres parecidos (>= la mitad de las palabras del
+ * id en común, sin contar "vesper") con coseno >= minName.
+ * opts: { min=0.4, minName=0.15, limit=20, includePrivate=false }. Sugiere conservar
+ * la nota con más conexiones. Devuelve [{ a, b, cos, motivo, shared: [términos], keep }]. */
+export function consolidate(graph, opts = {}) {
+  const { min = 0.4, minName = 0.15, limit = 20, includePrivate = false } = opts;
+  const idWords = (id) => words(id.replace(/^repo:/, "")).filter((w) => w !== "vesp");
+  const nodes = graph.nodes.filter((n) => includePrivate || !n.priv);
+  const deg = new Map();
+  for (const k in graph.edges) for (const id of k.split("|")) deg.set(id, (deg.get(id) || 0) + 1);
+  const out = [];
+  for (let i = 0; i < nodes.length; i++) {
+    for (let j = i + 1; j < nodes.length; j++) {
+      const a = nodes[i], b = nodes[j];
+      const cos = cosine(a, b);
+      const byName = cos >= minName && jaccard(idWords(a.id), idWords(b.id)) >= 0.5;
+      if (cos < min && !byName) continue;
+      const shared = Object.keys(a.w).filter((t) => b.w[t]).sort((x, y) => a.w[y] * b.w[y] - a.w[x] * b.w[x]).slice(0, 6);
+      const keep = (deg.get(a.id) || 0) >= (deg.get(b.id) || 0) ? a.id : b.id;
+      out.push({ a: a.id, b: b.id, cos: +cos.toFixed(3), motivo: cos >= min ? "contenido parecido" : "nombres parecidos", shared, keep });
+    }
+  }
+  return out.sort((x, y) => y.cos - x.cos).slice(0, limit);
 }
