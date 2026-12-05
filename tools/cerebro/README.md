@@ -4,6 +4,8 @@ Memoria con propagación hebbiana, sin dependencias (Node ≥ 22). Dos usos:
 
 ## 1. Servidor MCP local (para IAs que trabajan contigo)
 
+`node tools/cerebro/view.mjs` genera un visor local del grafo (buscador que enciende notas; `--web` usa el cerebro público).
+
 `node tools/cerebro/mcp.mjs` habla MCP por stdio. Lee tu memoria de Claude +
 `CLAUDE.md` + `README.md` y expone `recall`, `related`, `remember`, `brain_stats`.
 
