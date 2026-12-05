@@ -639,7 +639,9 @@
       if (s._predDone === undefined) s._predDone = false;
       if (predAt >= 0 && sayEl) sayEl.classList.add("hid");   /* la línea de abajo daría la respuesta */
       function ask(n) {
-        var right = sentence(FR[n]), bad = wrongOption(sentence(FR[0]), right, sentence(FR[n - 1]), secs, T);
+        /* demo.wrong {text, why}: el error típico escrito a mano para esta escena */
+        var right = sentence(FR[n]), bad = (s.wrong && s.wrong.text) ? { text: s.wrong.text, why: s.wrong.why || "" }
+          : wrongOption(sentence(FR[0]), right, sentence(FR[n - 1]), secs, T);
         var opts = Math.random() < .5 ? [bad.text, right] : [right, bad.text];
         setNote(T("¿Qué crees que pasa?", "What do you think happens?"));
         pred.innerHTML = opts.map(function (t) { return '<button type="button" class="pz-po" lang="en">' + esc(t) + '</button>'; }).join("")

@@ -87,7 +87,8 @@ window.VESPER_LESSONS = {
                                                             "en": "I am. She is. They are.", "es": "Yo soy · ella es · ellos son" },
                                                           { "t": "Se juntan", "line": "Borro la a, pongo un apóstrofo… y queda una.",
                                                             "frames": [["I", "am", "fine."], ["I°", "am°", "fine."], ["I°", "[a]m°", "fine."], ["I'm*<I,am", "fine."]],
-                                                            "en": "I'm fine.", "es": "Estoy bien." },
+                                                            "en": "I'm fine.", "es": "Estoy bien.",
+                                                            "wrong": { "text": "Im fine.", "why": "Casi: el apóstrofo va donde estaba la a: I'm." } },
                                                           { "t": "Negativo", "line": "¿Para negar? Mete un not.",
                                                             "frames": [["She", "is", "happy."], ["She", "is", "not*", "happy."], ["She", "is°", "n[o]t°", "happy."], ["She", "isn't*<is,not", "happy."]],
                                                             "en": "She isn't happy.", "es": "Ella no está feliz." },
@@ -227,7 +228,8 @@ window.VESPER_LESSONS = {
           },
           { kind: "resumen", body: "Palabra wh- + be + sujeto + ? → What's your name? Where are you from? How old is he? What's, Where's y Who's son contracciones normales." },
           { kind: "puente", body: "Ahora practica las preguntas que Mia y Sam se hacen el primer día." }
-        ]
+        ],
+        demo: [{"t":"Where… from?","line":"¿Dónde? Primero la wh-, luego el verbo.","frames":[["You","are","from","Puebla."],["You°","are°","from","Puebla."],["Where*","are","you","from?"]],"en":"Where are you from?","es":"¿De dónde eres?","wrong":{"text":"Where you are from?","why":"Casi: tras la palabra wh- va el verbo, luego el sujeto."}},{"t":"What's your name?","line":"What e is se juntan en uno.","frames":[["What","is","your","name?"],["What°","is°","your","name?"],["What°","[i]s°","your","name?"],["What's*<What,is","your","name?"]],"en":"What's your name?","es":"¿Cómo te llamas?","wrong":{"text":"What's you name?","why":"Casi: your es «tu» (de quién); you es «tú»."}},{"t":"How old","line":"¿La edad? Se pregunta con How old.","frames":[["Your","sister","is","20."],["Your","sister","is°","20.°"],["How*","old*","is","your","sister?"]],"en":"How old is your sister?","es":"¿Cuántos años tiene tu hermana?","wrong":{"text":"How many years has your sister?","why":"Casi: la edad se pregunta con How old + be, no con have."}}]
       },
       exercises: [
         {
@@ -300,7 +302,8 @@ window.VESPER_LESSONS = {
           },
           { kind: "resumen", body: "Verbo solo = instrucción (Sit down). Don't + verbo = prohibición (Don't run). Let's + verbo = propuesta para los dos (Let's go). Please = más amable." },
           { kind: "puente", body: "Ahora da instrucciones como Mia el primer día de Sam en el piso." }
-        ]
+        ],
+        demo: [{"t":"Sin sujeto","line":"¿Una instrucción? El sujeto sobra.","frames":[["You","open","the","door."],["You°","open","the","door."],["Open*<You,open","the","door."]],"en":"Open the door.","es":"Abre la puerta.","wrong":{"text":"You open the door.","why":"Casi: la instrucción va sin sujeto, solo el verbo."}},{"t":"Don't","line":"¿Prohibir? Don't antes del verbo.","frames":[["Open","that","door."],["Open°","that","door."],["Don't*","open","that","door."]],"en":"Don't open that door.","es":"No abras esa puerta.","wrong":{"text":"No open that door.","why":"Casi: para prohibir es Don't + verbo, nunca No."}},{"t":"Let's","line":"¿Los dos juntos? Let's y el verbo.","frames":[["We","go","to","the","park."],["We°","go","to","the","park."],["Let's*<We","go","to","the","park."]],"en":"Let's go to the park.","es":"Vamos al parque.","wrong":{"text":"Let's to go to the park.","why":"Casi: después de Let's va el verbo sin to."}},{"t":"Please","line":"Con please, suena amable.","frames":[["Turn","off","the","lights."],["Please","turn","off","the","lights."],["Please*","turn","off","the","lights."]],"en":"Please turn off the lights.","es":"Por favor, apaga las luces."}]
       },
       exercises: [
         {
@@ -493,7 +496,8 @@ window.VESPER_LESSONS = {
           },
           { kind: "resumen", body: "do / don't con I, you, we, they. does / doesn't con he, she, it. Después de do o does, el verbo va sin -s." },
           { kind: "puente", body: "Practica haciendo preguntas a Sam y a Mia." }
-        ]
+        ],
+        demo: [{"t":"Do al frente","line":"¿Pregunta? Do llega primero.","frames":[["You","like","pizza."],["You°","like","pizza."],["Do*","you","like","pizza?"]],"en":"Do you like pizza?","es":"¿Te gusta la pizza?","wrong":{"text":"You like pizza?","why":"Casi: la pregunta necesita do al inicio."}},{"t":"Does se lleva la -s","line":"Con does, la -s se va.","frames":[["She","works","here."],["Does*","she","works°","here?"],["Does","she","work*<works","here?"]],"en":"Does she work here?","es":"¿Ella trabaja aquí?","wrong":{"text":"Does she works here?","why":"Casi: does ya lleva la -s; el verbo va sin -s."}},{"t":"Doesn't","line":"¿Negar con he o she? Doesn't.","frames":[["Coco","likes","fish."],["Coco","likes°","fish."],["Coco","doesn't*","like<likes","fish."]],"en":"Coco doesn't like fish.","es":"A Coco no le gusta el pescado.","wrong":{"text":"Coco don't like fish.","why":"Casi: he, she e it usan doesn't, y el verbo sin -s."}},{"t":"Where do you…?","line":"¿Con wh-? Wh-, luego do.","frames":[["You","live","in","Puebla."],["You","live","in","Puebla.°"],["Where*","do","you","live?"]],"en":"Where do you live?","es":"¿Dónde vives?","wrong":{"text":"Where you live?","why":"Casi: después de la palabra wh- va do o does."}}]
       },
       exercises: [
         { type: "multiple_choice", question: "___ Sam speak French?", options: ["Does", "Do", "Is"], correctIndex: 0, explanation: "Sam = he → Does + verbo." },
@@ -662,7 +666,8 @@ window.VESPER_LESSONS = {
                                                                        "kind": "puente",
                                                                        "body": "Ahora te toca a ti: unos ejercicios rápidos para dominarlo."
                                                                      }
-                                                                   ]
+                                                                   ],
+        demo: [{"t":"To be + -ing","line":"¿Ahora mismo? Necesito am y -ing.","frames":[["I","read","a","book."],["I","read°","a","book."],["I","am*","reading*<read","a","book."]],"en":"I am reading a book.","es":"Estoy leyendo un libro.","wrong":{"text":"I reading a book.","why":"Casi: el -ing solo no basta; siempre va con am, is o are."}},{"t":"Después de are","line":"Tras are, el verbo lleva -ing.","frames":[["They","play","in","the","garden."],["They","are*","play°","in","the","garden."],["They","are","playing*<play","in","the","garden."]],"en":"They are playing in the garden.","es":"Están jugando en el jardín.","wrong":{"text":"They are play in the garden.","why":"Casi: después de am, is o are va el verbo con -ing."}},{"t":"Pregunta","line":"¿Pregunta? Is se adelanta.","frames":[["It","is","raining."],["It","is°","raining."],["Is*","it","raining?"]],"en":"Is it raining?","es":"¿Está lloviendo?","wrong":{"text":"It is raining?","why":"Casi: para preguntar, is va antes del sujeto."}},{"t":"run → running","line":"¿Vocal corta y consonante? Se duplica.","frames":[["He","is"],["He","is","run°"],["He","is","running.*<run"]],"en":"He is running.","es":"Está corriendo.","wrong":{"text":"He is runing.","why":"Casi: vocal corta + consonante: la n se duplica (running)."}}]
                                                                },
                                                "exercises":  [
                                                                  {
@@ -898,7 +903,8 @@ window.VESPER_LESSONS = {
           },
           { kind: "resumen", body: "have to / has to = obligación. must = obligación fuerte. don't have to = no es necesario. mustn't = prohibido." },
           { kind: "puente", body: "Ahora ayuda a Mia y Sam con las reglas del piso." }
-        ]
+        ],
+        demo: [{"t":"has to","line":"¿Ella o él? Have se vuelve has.","frames":[["I","have","to","work."],["She*<I","have","to","work."],["She","have°","to","work."],["She","has*<have","to","work."]],"en":"She has to work.","es":"Ella tiene que trabajar.","wrong":{"text":"She have to work.","why":"Casi: con he, she o it se dice has to."}},{"t":"must, sin to","line":"Must es más fuerte, y no lleva to.","frames":[["I","have","to","go."],["I","have°","to°","go."],["I","must*<have,to","go."]],"en":"I must go.","es":"Me tengo que ir.","wrong":{"text":"I must to go.","why":"Casi: después de must va el verbo solo, sin to."}},{"t":"Prohibido","line":"¿Está prohibido? Entonces es mustn't.","frames":[["You","can","smoke","here."],["You","can°","smoke","here."],["You","mustn't*<can","smoke","here."]],"en":"You mustn't smoke here.","es":"Aquí no se puede fumar.","wrong":{"text":"You don't have to smoke here.","why":"Casi: prohibido es mustn't; don't have to es «no hace falta»."}},{"t":"No hace falta","line":"¿No hace falta? Don't have to.","frames":[["You","have","to","pay."],["You","have°","to°","pay."],["You","don't*","have","to","pay."]],"en":"You don't have to pay.","es":"No hace falta que pagues.","wrong":{"text":"You mustn't pay.","why":"Casi: mustn't es prohibido; «no hace falta» es don't have to."}}]
       },
       exercises: [
         {
@@ -1190,7 +1196,8 @@ window.VESPER_LESSONS = {
           },
           { kind: "resumen", body: "will / 'll + verbo: decisiones en el momento, ofrecimientos y promesas. won't = will not. Planes ya decididos: going to." },
           { kind: "puente", body: "Practica: decide, ofrece y promete como Sam." }
-        ]
+        ],
+        demo: [{"t":"will + verbo","line":"Ofreces ayuda: will antes del verbo.","frames":[["I","help","you."],["I","help°","you."],["I","will*","help","you."]],"en":"I will help you.","es":"Yo te ayudo.","wrong":{"text":"I will to help you.","why":"Casi: will va con el verbo solo, sin to."}},{"t":"Igual para todos","line":"Will no cambia con ella. El verbo tampoco.","frames":[["I","will","call","you."],["I°","will","call","you."],["She*<I","will","call","you."]],"en":"She will call you.","es":"Ella te va a llamar.","wrong":{"text":"She will calls you.","why":"Casi: después de will, el verbo va sin -s."}},{"t":"Lo decides ya","line":"¡El timbre! Decides ahora: I'll.","frames":[["I","get","it!"],["I°","get","it!"],["I'll*<I","get","it!"]],"en":"I'll get it!","es":"¡Yo abro!","wrong":{"text":"I get it!","why":"Casi: decides en el momento, así que I'll. «I get it» es «ya entendí»."}},{"t":"Prometo que no","line":"¿Prometes que no? Will not es won't.","frames":[["I","will","forget."],["I","will°","not*","forget."],["I","won't*<will,not","forget."]],"en":"I won't forget.","es":"No se me va a olvidar.","wrong":{"text":"I willn't forget.","why":"Casi: will not se junta en won't, nunca willn't."}}]
       },
       exercises: [
         {
@@ -1373,7 +1380,8 @@ window.VESPER_LESSONS = {
                                                   "kind": "puente",
                                                   "body": "Your turn: a few quick exercises to master it."
                                                 }
-                                              ]
+                                              ],
+        demo: [{"t":"have + participio","line":"¿Experiencia? Have, y eat se vuelve eaten.","frames":[["I","never","eat","sushi."],["I","have*","never","eat","sushi."],["I","have","never","e[at]°","sushi."],["I","have","never","eaten*<eat","sushi."]],"en":"I have never eaten sushi.","es":"Nunca he comido sushi.","wrong":{"text":"I have never ate sushi.","why":"Casi: después de have va el participio: eaten, no ate."}},{"t":"¿Dices cuándo?","line":"¿Dices cuándo? Entonces va el pasado.","frames":[["I","have","seen","him."],["I","have","seen","him","yesterday.*"],["I","have°","seen°","him","yesterday."],["I","saw*<have,seen","him","yesterday."]],"en":"I saw him yesterday.","es":"Lo vi ayer.","wrong":{"text":"I have seen him yesterday.","why":"Casi: yesterday ya terminó, así que va el pasado: saw."}},{"t":"since","line":"Empezó en 2020 y sigue: have lived.","frames":[["I","live","here","since","2020."],["I","live°","here","since*","2020."],["I","have*","lived*<live","here","since","2020."]],"en":"I have lived here since 2020.","es":"Vivo aquí desde 2020.","wrong":{"text":"I live here since 2020.","why":"Casi: desde 2020 hasta hoy va have + participio."}},{"t":"ever","line":"¿Alguna vez? Have se adelanta, entra ever.","frames":[["You","have","been","to","Cancún."],["You","have°","been","to","Cancún."],["Have*","you","ever*","been","to","Cancún?"]],"en":"Have you ever been to Cancún?","es":"¿Alguna vez has ido a Cancún?","wrong":{"text":"You have ever been to Cancún?","why":"Casi: para preguntar, have va antes de you."}}]
                                             },
                                             "exercises":  [
                                                               {
@@ -1895,7 +1903,8 @@ window.VESPER_LESSONS = {
                                                              "kind": "puente",
                                                              "body": "Your turn: a few quick exercises to master it."
                                                            }
-                                                         ]
+                                                         ],
+        demo: [{"t":"has been + -ing","line":"Has, luego been, y el verbo con -ing.","frames":[["She","works","all","day."],["She","has*","been*","works","all","day."],["She","has","been","works°","all","day."],["She","has","been","working*<works","all","day."]],"en":"She has been working all day.","es":"Ha estado trabajando todo el día.","wrong":{"text":"She has been work all day.","why":"Casi: después de been, el verbo lleva -ing."}},{"t":"for","line":"Desde hace años hasta hoy: I've been.","frames":[["I","am","studying","English","for","years."],["I°","am°","studying","English","for*","years."],["I've*<I,am","been*","studying","English","for","years."]],"en":"I've been studying English for years.","es":"Llevo años estudiando inglés.","wrong":{"text":"I am studying English for years.","why":"Casi: de hace años hasta hoy va have been + -ing."}},{"t":"How long…?","line":"¿Cuánto llevas? How long have you been.","frames":[["How","long","are","you","waiting?"],["How","long","are°","you","waiting?"],["How","long","have*<are","you","been*","waiting?"]],"en":"How long have you been waiting?","es":"¿Cuánto tiempo llevas esperando?","wrong":{"text":"How long are you waiting?","why":"Casi: How long hasta ahora pide have you been + -ing."}},{"t":"know, sin -ing","line":"Know no lleva -ing: I've known.","frames":[["I","know","her."],["I","know°","her","for","years.*"],["I've*<I","known*<know","her","for","years."]],"en":"I've known her for years.","es":"La conozco desde hace años.","wrong":{"text":"I've been knowing her for years.","why":"Casi: know no va con -ing; se dice I've known."}}]
                                                        },
                                                        "exercises":  [
                                                                          {
@@ -2152,7 +2161,8 @@ window.VESPER_LESSONS = {
           },
           { kind: "resumen", body: "Present wish: wish + past simple. Past regret: wish + past perfect. Someone else's annoying habit: wish + would. If only = stronger." },
           { kind: "puente", body: "What does everyone at Lumen Travel wish? Practise." }
-        ]
+        ],
+        demo: [{"t":"Wish + could","line":"Daniel's stuck in a meeting. Wish steps one tense back.","frames":[["I","can't","leave."],["I","can't°","leave."],["I","wish*","I","could*<can't","leave."]],"en":"I wish I could leave.","es":"Ojalá pudiera irme.","wrong":{"text":"I wish I can leave.","why":"Close: after wish, can steps back to could."}},{"t":"Past regret","line":"A regret about the past? Use hadn't + participle.","frames":[["I","said","that."],["I","said°","that."],["I","wish*","I","hadn't*","said°","that."]],"en":"I wish I hadn't said that.","es":"Ojalá no hubiera dicho eso.","wrong":{"text":"I wish I didn't say that.","why":"Close: a past regret needs the past perfect: hadn't said."}},{"t":"Wish + would","line":"Someone else's annoying habit? Wish + would.","frames":[["People","keep","interrupting."],["People","keep°","interrupting."],["I","wish*","people","would*<keep","stop","interrupting."]],"en":"I wish people would stop interrupting.","es":"Ojalá la gente dejara de interrumpir.","wrong":{"text":"I wish people stop interrupting.","why":"Close: to complain about others' habits, use wish + would."}}]
       },
       exercises: [
         {
@@ -2255,7 +2265,8 @@ window.VESPER_LESSONS = {
           },
           { kind: "resumen", body: "have / get + object + past participle = someone does it for you. Works in all tenses. Also for bad experiences: I had my wallet stolen." },
           { kind: "puente", body: "Help Carmen organise all her repairs." }
-        ]
+        ],
+        demo: [{"t":"Someone did it","line":"Carmen didn't cut it herself. Have + object + participle.","frames":[["I","cut","my","hair."],["I","cut°","my","hair."],["I","had*","my","hair","cut.*"]],"en":"I had my hair cut.","es":"Me cortaron el pelo (fui a la estética).","wrong":{"text":"I cut my hair.","why":"Close: a hairdresser did it, so say I had my hair cut."}},{"t":"Get + object","line":"Get works too: the object, then the participle.","frames":[["A","mechanic","is","checking","my","car."],["A","mechanic","is","checking*","my°","car.°"],["I'm","getting*","my°","car°","checked.*"]],"en":"I'm getting my car checked.","es":"Me están revisando el coche.","wrong":{"text":"I'm getting checked my car.","why":"Close: the object goes in the middle: getting my car checked."}},{"t":"Bad luck","line":"Something bad happened to you? Same structure.","frames":[["Someone","stole","Tom's","bike."],["Someone°","stole*","Tom's","bike."],["Tom","had*","his","bike","stolen.*"]],"en":"Tom had his bike stolen.","es":"A Tom le robaron la bici.","wrong":{"text":"Tom was stolen his bike.","why":"Close: the bike was stolen, not Tom: Tom had his bike stolen."}}]
       },
       exercises: [
         {
@@ -2357,7 +2368,8 @@ window.VESPER_LESSONS = {
           },
           { kind: "resumen", body: "+ to: agree, offer, promise, refuse. + object + to: advise, ask, remind, tell, warn. + -ing: admit, deny, recommend, suggest. + that: explain, claim, insist." },
           { kind: "puente", body: "Report what happened in the Lumen Travel meeting." }
-        ]
+        ],
+        demo: [{"t":"suggest + -ing","line":"Suggest takes the -ing form. No person, no to.","frames":[["\"Let's","have","a","party,\"","says","Tom."],["\"Let's°","have","a","party,\"","says","Tom."],["Tom","suggested*","having*","a","party."]],"en":"Tom suggested having a party.","es":"Tom sugirió hacer una fiesta.","wrong":{"text":"Tom suggested us to have a party.","why":"Close: suggest is never followed by a person + to."}},{"t":"advise + person + to","line":"Advise needs a person, then to + verb.","frames":[["Priya:","\"You","should","test","again.\""],["Priya:","\"You°","should°","test","again.\""],["Priya","advised*","us°","to*","test","again."]],"en":"Priya advised us to test again.","es":"Priya nos aconsejó volver a probar.","wrong":{"text":"Priya advised us test again.","why":"Close: advise + person + to: advised us to test."}},{"t":"refuse + to","line":"A strong no becomes refused to + verb.","frames":[["Daniel:","\"I","won't","work","on","Saturday.\""],["Daniel:","\"I","won't°","work","on","Saturday.\""],["Daniel","refused*","to*","work","on","Saturday."]],"en":"Daniel refused to work on Saturday.","es":"Daniel se negó a trabajar el sábado.","wrong":{"text":"Daniel refused working on Saturday.","why":"Close: refuse takes to + verb: refused to work."}}]
       },
       exercises: [
         {
@@ -2685,7 +2697,8 @@ window.VESPER_LESSONS = {
           },
           { kind: "resumen", body: "Past → present: If + had done, would do. Present → past: If + did, would have done. Let the time words guide you." },
           { kind: "puente", body: "Mix the times and see how one decision changes everything." }
-        ]
+        ],
+        demo: [{"t":"Past → present","line":"Past choice, present result: would + base verb.","frames":[["If","I","had","taken","that","job,","/","I","would","have","moved","to","Singapore."],["If","I","had°","taken°","that","job,","/","I","would","have","moved","to","Singapore."],["If","I","had°","taken°","that","job,","/","I","would°","be°","in","Singapore","now.*"]],"en":"If I had taken that job, I would be in Singapore now.","es":"Si hubiera aceptado ese trabajo, ahora estaría en Singapur.","wrong":{"text":"If I had taken that job, I would have been in Singapore now.","why":"Close: now means a present result: would be."}},{"t":"Present → past","line":"Always true, past result: would have + participle.","frames":[["If","Carmen","weren't","so","shy,","/","she","would","speak","up","in","meetings."],["If","Carmen","weren't°","so","shy,","/","she","would","speak*","up","in","meetings."],["If","Carmen","weren't°","so","shy,","/","she","would°","have°","spoken°","up","yesterday.*"]],"en":"If Carmen weren't so shy, she would have spoken up yesterday.","es":"Si Carmen no fuera tan tímida, ayer habría hablado.","wrong":{"text":"If Carmen weren't so shy, she would speak up yesterday.","why":"Close: yesterday is a past result: would have spoken."}},{"t":"No would after if","line":"Would goes in the result, never after if.","frames":[["We","are","lost","now","/","because","you","didn't","bring","the","map."],["We","are°","lost","now*","/","because","you","didn't°","bring°","the","map."],["We","wouldn't°","be°","lost","/","if","you","had*","brought*","the","map."]],"en":"We wouldn't be lost if you had brought the map.","es":"No estaríamos perdidos si hubieras traído el mapa.","wrong":{"text":"We wouldn't be lost if you would have brought the map.","why":"Close: no would after if: if you had brought."}}]
       },
       exercises: [
         {
@@ -2909,7 +2922,8 @@ window.VESPER_LESSONS = {
           },
           { kind: "resumen", body: "-ing = active / simultaneous / reason. Past participle = passive. Having + past participle = earlier action. Same subject in both clauses." },
           { kind: "puente", body: "Make your sentences shorter and sharper." }
-        ]
+        ],
+        demo: [{"t":"Having + participle","line":"One action finished before another? Having + participle.","frames":[["After","he","had","checked","the","figures,","/","he","sent","the","report."],["After°","he°","had°","checked","the","figures,","/","he","sent","the","report."],["Having*<After,he,had","checked*","the","figures,","/","he","sent","the","report."]],"en":"Having checked the figures, he sent the report.","es":"Después de revisar las cifras, mandó el informe.","wrong":{"text":"Having check the figures, he sent the report.","why":"Close: having + past participle: having checked."}},{"t":"Passive meaning","line":"The novel didn't write anything. Passive: written.","frames":[["The","novel","was","written","in","1949.","/","It","still","feels","modern."],["The°","novel°","was°","written*","in","1949.","/","It","still","feels","modern."],["Written*","in","1949,","/","the°","novel°","still","feels","modern."]],"en":"Written in 1949, the novel still feels modern.","es":"Escrita en 1949, la novela todavía se siente moderna.","wrong":{"text":"Writing in 1949, the novel still feels modern.","why":"Close: the novel was written, so use the past participle."}},{"t":"Same subject","line":"Both halves need the same subject, or it dangles.","frames":[["When","I","walked","into","the","office,","/","I","noticed","the","lights","were","off."],["When°","I°","walked°","into","the","office,","/","I*","noticed","the","lights","were","off."],["Walking*<When,I,walked","into","the","office,","/","I°","noticed","the","lights","were","off."]],"en":"Walking into the office, I noticed the lights were off.","es":"Al entrar a la oficina, noté que las luces estaban apagadas.","wrong":{"text":"Walking into the office, the lights were off.","why":"Close: the lights weren't walking. Keep I as the subject."}}]
       },
       exercises: [
         {
