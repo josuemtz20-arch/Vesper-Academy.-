@@ -35,6 +35,10 @@ node tools/cerebro/build_web.mjs     # escribe worker/cerebro_web.json
 El Worker (`brainContext` en `vesper-chat-proxy.js`) añade hasta 900 caracteres de las
 notas más relevantes al último mensaje, solo en modo `tutor`. Para que se vea en vivo
 hace falta `wrangler deploy` (con confirmación de Josue).
+Huecos (2026-12-05): si un mensaje en modo tutor no encuentra nota, el Worker cuenta solo palabras
+clave sueltas por semana (`gaps_core.mjs` → Durable Object `BrainGaps` en `worker/brain_gaps.js`; nunca la
+frase, IP, usuario ni hora; 8 semanas). Reporte (términos con 3+ menciones, cubierto o HUECO):
+`BRAIN_REPORT_TOKEN=… node tools/cerebro/gaps.mjs`. Sin el secreto en el Worker, `/brain/gaps` da 404.
 **Nunca** pongas en `web/` precios, reembolsos ni claves sin revisarlos: es texto que el
 chat puede repetir a los alumnos.
 

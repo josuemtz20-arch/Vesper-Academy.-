@@ -70,6 +70,9 @@ import { handleMail, MAIL_PATHS, MAIL_RATE_DEFAULTS } from "./mail_server.js";
    compiladas (node tools/cerebro/build_web.mjs). Nunca la memoria privada. */
 import { activate, WEB_OPTS } from "../tools/cerebro/core.mjs";
 import CEREBRO_WEB from "./cerebro_web.json";
+/* Huecos del cerebro: palabras sueltas por semana cuando no hubo nota (brain_gaps.js). */
+import { BrainGaps, recordGap, handleGapsReport } from "./brain_gaps.js";
+export { BrainGaps };
 
 /* ---------- Configuración (editable) ---------- */
 
@@ -1095,7 +1098,7 @@ export class RateLimiter extends DurableObject {
 /* ---------- Worker ---------- */
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const origin = pickOrigin(request.headers.get("Origin"), env);
     /* IP tal cual para siteverify (las claves de límite usan ipBucket) */
     const rawIp = request.headers.get("CF-Connecting-IP") || "";
@@ -1113,6 +1116,24 @@ export default {
      * página. Lo que se acepta: la firma vale 30 min (BOOK_TTL_S) para ESE
      * libro y ESA versión, y mientras tanto cualquiera que tenga el enlace
      * (copiado, reenviado) puede bajar sus páginas sin más límite. */
+    /* ── Huecos del cerebro (GET /brain/gaps) ──
+     * Solo para Josue (BRAIN_REPORT_TOKEN); sin el secreto, 404. Sin CORS:
+     * se lee con tools/cerebro/gaps.mjs, no desde una página. */
+    if (request.method === "GET" && new URL(request.url).pathname === "/brain/gaps") {
+      let out = [404, { error: "not found" }];
+      if (env.BRAIN_REPORT_TOKEN) {
+        const rl = await rateHit(env, "gaps-ip:" + ipRateKey(ipBucket(request.headers.get("CF-Connecting-IP"))), 10, 60, true);
+        if (!rl.ok) out = [429, { error: "rate limited" }];
+        else {
+          try { out = await handleGapsReport(request, env); }
+          catch (e) { console.error("brain/gaps:", e && e.message); out = [500, { error: "error" }]; }
+        }
+      }
+      return new Response(JSON.stringify(out[1]), {
+        status: out[0], headers: { "Content-Type": "application/json", "Cache-Control": "no-store" }
+      });
+    }
+
     if (request.method === "GET" && new URL(request.url).pathname === "/book/page") {
       let out;
       try { out = await handleBookPage(new URL(request.url), env); }
@@ -1352,8 +1373,12 @@ export default {
     }
     /* Cerebro: notas públicas relevantes al último mensaje (después del clip,
        para que no le quiten sitio a la persona). */
-    const brainNotes = brainContext(body, messages[messages.length - 1].content);
+    const lastUser = messages[messages.length - 1].content;
+    const brainNotes = brainContext(body, lastUser);
     if (brainNotes) system += "\n\n" + brainNotes;
+    /* Sin nota en modo tutor: si la respuesta sale bien, al final se cuentan
+       palabras sueltas (recordGap en brain_gaps.js; nunca la frase). */
+    const brainMiss = !brainNotes && !(body.mode && body.mode !== "tutor");
 
     /* Respuesta para un contador rechazado: caído (failClosed) = 503. */
     const limited = function (r, msgDay) {
@@ -1478,6 +1503,10 @@ export default {
              : "El servicio de IA no está disponible ahora.",
         origin, busy ? "busy" : "upstream",
         newSession ? { "X-Vesper-Session": newSession } : {});
+    }
+
+    if (brainMiss && ctx && typeof ctx.waitUntil === "function") {
+      try { ctx.waitUntil(recordGap(env, lastUser)); } catch (e) { /* el chat sigue igual */ }
     }
 
     /* Reenvía el stream SSE tal cual, con cabeceras CORS + el nivel servido
