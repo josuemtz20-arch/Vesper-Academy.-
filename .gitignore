@@ -264,6 +264,7 @@
 # Panel Escuela (2026-11-03): grupos por ciclo + inscripción desde el navegador
 # (port de school_admin.py enroll/add-group); solo staff, lo protegen las reglas.
 !/portal_escuela.html
+!/portal_admin.html
 # recintos tematicos de vocabulario (ramas) — datos publicos, sin claves
 !/vesper_vocab_dens.js
 # verbos conjugados, salas avanzadas y frases de ejemplo de los recintos (lo genera

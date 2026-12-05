@@ -74,7 +74,11 @@
       "entrevista.html"
     ],
     /* Solo admin o staff (roles/{correo}); ni alumnos ni profesores. */
-    staffPages: ["access_admin.html", "portal_escuela.html"],
+    staffPages: ["access_admin.html", "portal_escuela.html", "portal_admin.html"],
+    /* Solo administrador (adminEmail o roles/{correo} con role admin): ni
+       coordinación ni profesores. Sin enlaces desde ningún otro hub: se
+       entra escribiendo la dirección o con login.html?next=portal_admin.html */
+    adminPages: ["portal_admin.html"],
     /* Worker de Cloudflare (chat, libros, exámenes, liga, cuenta, vidas). */
     workerUrl: "https://patient-feather-4364.josuemtz20.workers.dev",
     /* (2026-10-28) Aquí vivía `teachers`: una contraseña de profesor por
@@ -99,6 +103,7 @@
   var isConfigured = CONFIG.firebase.apiKey.indexOf("PEGAR_") === -1;
   var isPublic = CONFIG.publicPages.indexOf(page) !== -1;
   var isStaffPage = CONFIG.staffPages.indexOf(page) !== -1;
+  var isAdminPage = CONFIG.adminPages.indexOf(page) !== -1;
 
   function loadScript(src) {
     return new Promise(function (resolve, reject) {
@@ -509,6 +514,11 @@
     if (isLocal || !isConfigured) return Promise.resolve("ok");
     return roleAccess(["roles"], { roles: STAFF_ROLES });
   }
+  /* Solo administrador: adminEmail o roles/{correo} con role "admin". */
+  function adminAccess() {
+    if (isLocal || !isConfigured) return Promise.resolve("ok");
+    return roleAccess(["roles"], { roles: ["admin"] });
+  }
   function roleAccess(collections, need) {
     window.VesperAuth.lastTeacherError = "";
     return initFirebase().then(function (auth) {
@@ -553,6 +563,7 @@
     isTeacher: isTeacher,
     teacherAccess: teacherAccess,
     staffAccess: staffAccess,
+    adminAccess: adminAccess,
     sharedDevice: sharedDevice,
     lastTeacherError: ""
   };
@@ -740,10 +751,11 @@
       if (!user.emailVerified) { redirectToLogin("verify"); return; }
       publishIdentity(user);
       if (isStaffPage) {
-        staffAccess().then(function (st) {
+        (isAdminPage ? adminAccess() : staffAccess()).then(function (st) {
           if (st === "ok") { reveal(); addLogoutChip(user.email); return; }
           if (window.VesperAuth.lastTeacherError === "offline") { showGateError(); return; }
-          showGateError("Esta página es solo para la administración de Vesper Academy.");
+          showGateError(isAdminPage ? "Esta página es solo para el administrador de Vesper Academy."
+                                    : "Esta página es solo para la administración de Vesper Academy.");
         });
         return;
       }

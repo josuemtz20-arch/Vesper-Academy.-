@@ -274,7 +274,6 @@ footer a{color:var(--star);text-decoration:none}
       <a href="onboarding.html"><i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i>Editar mi plan</a>
       <a href="apariencia.html"><i class="fas fa-palette" aria-hidden="true"></i>Apariencia</a>
       <a href="configuracion.html"><i class="fas fa-cat" aria-hidden="true"></i>Personalizar a Vesper</a>
-      <a id="teacher-li" href="portal_profesores.html" hidden><i class="fas fa-chalkboard-user" aria-hidden="true"></i>Portal del profesor</a>
     </nav>
   </section>
 
@@ -603,9 +602,6 @@ footer a{color:var(--star);text-decoration:none}
       });
       $("logout").addEventListener("click", function(){ try{ auth.signOut(); }catch(e){} });
     }).catch(function(){});
-  }
-  if(window.VesperAuth && VesperAuth.teacherAccess){
-    VesperAuth.teacherAccess().then(function(r){ $("teacher-li").hidden = (r !== "ok"); }, function(){});
   }
 
   render(readReal());
