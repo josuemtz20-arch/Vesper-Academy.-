@@ -20,6 +20,13 @@
   var NS = "http://www.w3.org/2000/svg", EASE = "cubic-bezier(.2,.8,.2,1)", MARK_EASE = "cubic-bezier(.4,.1,.35,1)";
   var PAW = "assets/images/mascot/patas/pata_";
   var STATS_KEY = "vesper_aprende_stats";
+  var AUDIO = "assets/audio/aprende/";
+  /* nombre del audio: FNV-1a de 32 bits sobre el texto (igual que tools/aprende_audio.py) */
+  function audioName(t) {
+    var h = 0x811c9dc5;
+    for (var i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+    return ("0000000" + h.toString(16)).slice(-8);
+  }
   var ICON_PLAY = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
   var ICON_MINI = ICON_PLAY.replace(/width="22" height="22"/, 'width="15" height="15"');
   var ICON_REPLAY = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>';
@@ -103,9 +110,24 @@
     function $(s) { return root.querySelector(s); }
     function alive() { return root.isConnected; }
 
-    /* ---- voz del navegador (la misma que elige leccion_app.js) ---- */
+    /* ---- voz: primero el audio de Kokoro (tools/aprende_audio.py, voz af_heart);
+       si no existe o falla, la voz del navegador (la misma que elige leccion_app.js) ---- */
+    var clip = null;
     function speak(text, btn) {
-      if (!window.speechSynthesis) return;
+      var t = String(text || "").split(/\s+/).join(" ").trim();
+      if (!t) return;
+      try { if (window.speechSynthesis) speechSynthesis.cancel(); if (clip) clip.pause(); } catch (e) {}
+      var off = function () { if (btn) btn.classList.remove("on"); };
+      if (btn) btn.classList.add("on");
+      var a = new Audio(AUDIO + audioName(t) + ".mp3"), fell = false;
+      clip = a;
+      a.onended = off;
+      a.onerror = function () { if (!fell && clip === a) { fell = true; tts(t, btn); } };
+      var p = a.play();
+      if (p && p.catch) p.catch(function () { if (!fell && clip === a) { fell = true; tts(t, btn); } });
+    }
+    function tts(text, btn) {
+      if (!window.speechSynthesis) { if (btn) btn.classList.remove("on"); return; }
       try {
         var u = new SpeechSynthesisUtterance(text), v = o.voice ? o.voice() : null;
         if (v) { u.voice = v; u.lang = String(v.lang || "en-US").replace(/_/g, "-"); } else u.lang = "en-US";
