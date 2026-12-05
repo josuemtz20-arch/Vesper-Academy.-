@@ -1,5 +1,5 @@
 {
-  "_nota": "Consultas tipo alumno → id de nota pública de tools/cerebro/web/. expect puede ser una lista: cuenta cualquiera. Si ningún id existe aún, la consulta sale como «omitida». Para ampliar: agrega objetos { q, expect }.",
+  "_nota": "expect null = fuera de tema (no debe salir nota con las opciones del Worker). Consultas tipo alumno → id de nota pública de tools/cerebro/web/. expect puede ser una lista: cuenta cualquiera. Si ningún id existe aún, la consulta sale como «omitida». Para ampliar: agrega objetos { q, expect }.",
   "queries": [
     { "q": "¿cuánto dura una clase?", "expect": "escuela-formato" },
     { "q": "how long are the classes?", "expect": "escuela-formato" },
@@ -42,6 +42,11 @@
     { "q": "qué significa carpet", "expect": "falsos-amigos" },
     { "q": "can you correct my English please", "expect": "como-corregir" },
     { "q": "how do I say hay mucha gente", "expect": "sujeto-obligatorio" },
-    { "q": "plural de advice", "expect": "orden-adjetivos-y-plurales" }
+    { "q": "plural de advice", "expect": "orden-adjetivos-y-plurales" },
+    { "q": "no entiendo nada, ayuda", "expect": null },
+    { "q": "how are you?", "expect": null },
+    { "q": "tell me something interesting", "expect": null },
+    { "q": "what did you do this weekend?", "expect": null },
+    { "q": "necesito ayuda con mi tarea de matemáticas", "expect": null }
   ]
 }

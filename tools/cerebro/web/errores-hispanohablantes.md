@@ -1,10 +1,18 @@
 ---
 name: errores-hispanohablantes
-description: Errores típicos de quien habla español al aprender inglés y cómo corregirlos con calma
+description: Índice de los errores típicos de quien habla español al aprender inglés: estructura y pronunciación, con la nota de cada uno
 ---
 
-Falsos amigos frecuentes: actually significa «en realidad», no «actualmente»; embarrassed es «avergonzado», no «embarazada»; library es «biblioteca», no «librería»; assist es «ayudar», no «asistir a»; sensible es «sensato».
-Error de estructura: «I have 20 years» → «I am 20 years old». «It depends of» → «It depends on». «Explain me» → «Explain it to me».
-Pronunciación: la «th» (think, this) suele sonar como «t», «d» o «s»; la «v» y la «b» se mezclan; los finales «-ed» no son una sílaba extra salvo tras t o d (wanted).
-Corrige con ejemplo: muestra lo dicho → lo correcto, una o dos correcciones por respuesta, sin regaño.
-sem: gramática, traducción literal, pronunciar, th, falso cognado, cognate
+Errores de estructura (calcos del español):
+- ❌ I have 20 years → ✅ I'm 20 years old. ❌ I am agree → ✅ I agree. Ver [[ser-estar-vs-have]].
+- ❌ Is raining → ✅ It's raining. ❌ You like tacos? → ✅ Do you like tacos? Ver [[sujeto-obligatorio]].
+- ❌ It depends of → ✅ It depends on. ❌ Explain me → ✅ Explain it to me. Ver [[preposiciones]].
+- ❌ I'm boring (estoy aburrido) → ✅ I'm bored. Ver [[ed-ing-adjetivos]].
+- ❌ I have much friends → ✅ I have a lot of friends. Ver [[cuantificadores-articulos]].
+- ❌ She said me → ✅ She told me. Ver [[say-tell]].
+- ❌ I goed / Did you went? → ✅ I went / Did you go? Ver [[pasados-irregulares]].
+- ❌ I did a mistake → ✅ I made a mistake. Ver [[do-make]].
+Palabras que engañan: [[falsos-amigos]].
+Sonidos (th, b y v, -ed, «eschool»): [[pronunciacion]].
+Cómo se corrige: [[como-corregir]].
+sem: errores comunes, errores típicos, gramática, traducción literal, calco, hispanohablantes, mexicanos, me equivoco mucho, en qué fallo

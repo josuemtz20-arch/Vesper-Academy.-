@@ -8,7 +8,8 @@
  *   --json                               imprime el resultado como JSON
  *   --bench <archivo>                    usa otro archivo de consultas
  *
- * Formato: { "queries": [ { "q": "texto", "expect": "id" | ["id", "otro-id"] } ] }
+ * Formato: { "queries": [ { "q": "texto", "expect": "id" | ["id", "otro-id"] | null } ] }
+ * expect null = fuera de tema: con WEB_OPTS (las del Worker) no debe salir ninguna nota.
  * Cuenta como acierto cualquiera de los ids esperados. Si ninguno existe todavía,
  * la consulta se reporta como «omitida» (no como fallo).
  * El archivo privado vive FUERA del repo porque nombra notas privadas. No aprende:
@@ -17,7 +18,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildGraph, activate } from "./core.mjs";
+import { buildGraph, activate, WEB_OPTS } from "./core.mjs";
 import { loadWebDocs } from "./build_web.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -65,10 +66,20 @@ async function loadDocs() {
 export function score(graph, queries, opts = {}) {
   const ids = new Set(graph.nodes.filter((n) => !n.priv).map((n) => n.id));
   const out = { n: 0, hit1: 0, hit3: 0, hit5: 0, mrr: 0, fallos: [], omitidas: [] };
+  out.neg = 0; out.negOk = 0; out.web1 = 0; out.negFallos = [];
   for (const item of queries) {
+    // expect: null = consulta fuera de tema: con las opciones del Worker no debe salir nada
+    if (item.expect === null) {
+      out.neg++;
+      const got = activate(graph, item.q, WEB_OPTS).map((h) => h.id);
+      if (!got.length) out.negOk++; else out.negFallos.push({ q: item.q, salio: got });
+      continue;
+    }
     const want = [].concat(item.expect).filter((id) => ids.has(id));
     if (!want.length) { out.omitidas.push(item.q); continue; }
     const got = activate(graph, item.q, { k: 10, min: 0.0001, ...opts }).map((h) => h.id);
+    const web = activate(graph, item.q, WEB_OPTS).map((h) => h.id);
+    if (web.length && want.includes(web[0])) out.web1++;
     const rank = got.findIndex((id) => want.includes(id)) + 1; // 0 = no salió
     out.n++;
     if (rank === 1) out.hit1++;
@@ -78,7 +89,7 @@ export function score(graph, queries, opts = {}) {
     if (rank !== 1) out.fallos.push({ q: item.q, esperado: want, rango: rank || null, salio: got.slice(0, 3) });
   }
   const pct = (x) => (out.n ? +(x / out.n).toFixed(3) : 0);
-  return { ...out, hit1: pct(out.hit1), hit3: pct(out.hit3), hit5: pct(out.hit5), mrr: pct(out.mrr) };
+  return { ...out, web1: pct(out.web1), hit1: pct(out.hit1), hit3: pct(out.hit3), hit5: pct(out.hit5), mrr: pct(out.mrr) };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -88,6 +99,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   if (AS_JSON) { console.log(JSON.stringify(r, null, 2)); process.exit(0); }
   console.log((WEB ? "web" : "privado") + " · " + r.n + " consultas (" + r.omitidas.length + " omitidas) · " + graph.nodes.length + " notas");
   console.log("Hit@1 " + r.hit1 + "  Hit@3 " + r.hit3 + "  Hit@5 " + r.hit5 + "  MRR " + r.mrr);
+  console.log("Como el Worker (" + JSON.stringify(WEB_OPTS) + "): nota correcta primero " + r.web1 +
+    (r.neg ? "  ·  fuera de tema sin nota " + r.negOk + "/" + r.neg : ""));
+  for (const f of r.negFallos) console.log("  fuera de tema con nota  «" + f.q + "» (salió: " + f.salio.join(", ") + ")");
   for (const f of r.fallos) {
     console.log("  " + (f.rango ? "#" + f.rango : "fuera") + "  «" + f.q + "» → " + f.esperado.join("|") + "  (salió: " + f.salio.join(", ") + ")");
   }

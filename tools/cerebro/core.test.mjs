@@ -288,3 +288,15 @@ test("mcp: bridge, recent, lint y consolidate responden", () => {
   assert.ok(!call("consolidate").err);
   assert.ok(call("bridge", { a: "alfa", b: "../x" }).err);
 });
+
+test("minTop: una palabra de conversación sola no enciende nada (Worker)", async () => {
+  const { WEB_OPTS } = await import("./core.mjs");
+  const g2 = buildGraph([
+    { id: "say-tell", description: "say o tell", body: "say tell speak talk decir hablar", sem: ["say", "tell"] },
+    { id: "pron", description: "pronunciación de th", body: "think this pronunciation", sem: ["pronunciar"] }
+  ]);
+  assert.deepEqual(activate(g2, "quiero hablar de mi perro", WEB_OPTS), []);
+  assert.deepEqual(activate(g2, "tell me a joke", WEB_OPTS), []);
+  assert.equal(activate(g2, "diferencia entre say y tell", WEB_OPTS)[0].id, "say-tell");
+  assert.equal(activate(g2, "cómo se pronuncia think", WEB_OPTS)[0].id, "pron");
+});

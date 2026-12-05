@@ -50,6 +50,10 @@ chat puede repetir a los alumnos.
   Tras cambiar `core.mjs`, recompila con `build_web.mjs` (un grafo v1 sigue funcionando).
 - Banco de pruebas: `node tools/cerebro/bench.mjs --web` (consultas en `bench_web.json`) o sin `--web` para la
   memoria privada (consultas en `~/.vesper-cerebro/bench.json`, fuera del repo). Imprime Hit@1/3/5, MRR y fallos.
+  `bench_web_reservado.json` es el banco que NO se usa para ajustar notas (escrito sin ver las `sem:`);
+  `expect: null` = pregunta fuera de tema: con `WEB_OPTS` (las opciones del Worker) no debe salir nota.
+- Confianza absoluta (`WEB_OPTS.minTop`): si la pregunta del alumno no trata de ninguna nota, el Worker no
+  añade nada. Las palabras de conversación (`GENERIC`: hablar, say, tell, ayuda…) solas no cuentan.
 - Otras IAs y modo HTTP solo-local (127.0.0.1 + token, no corre si no lo arrancas): ver `CONECTAR.md`.
 - Visor: filtros por tipo, «base / aprendidas / todas», panel de vecinos, táctil (390 px). El privado se niega a
   escribirse dentro del repo.

@@ -136,13 +136,22 @@ for (const g of SYN_GROUPS) for (const t of g) {
 }
 export function synonyms(term) { return [...(SYN.get(term) || [])]; }
 
+/* Palabras de conversación que solas no dicen de qué trata la pregunta
+ * («quiero hablar de mi perro», «hola Vesper», «no entiendo nada»). Sí cuentan
+ * poco para ordenar (peso 0.4, sin sinónimos) y para la confianza de `minTop`
+ * solo si coinciden dos o más distintas («say y tell»). Ver activate. */
+export const GENERIC = new Set(("hablar habla hablo hablamos decir dice digo dices usar uso use using used vesper " +
+  "like today yesterday tomorrow hoy ayer manana significa significado mean means ayuda ayudame help " +
+  "entiendo entender entiende understand quiero want need necesito saber sabes know favorito favorita favorite " +
+  "comida food cosa thing gusta gustar love good bueno buena nuevo nueva new hacer make say tell speak talk ask").split(/\s+/).map((w) => stem(fold(w))));
+
 /* Términos de una consulta con peso: lo escrito pesa 1; un sinónimo, 0.6. */
 export function queryTerms(query, version = 2) {
   const q = new Map();
   if (version < 2) { for (const t of tokenizeV1(query)) bump(q, t, 1); return q; }
   const own = tokenize(query);
-  for (const t of own) bump(q, t, 1);
-  for (const t of own) for (const u of synonyms(t)) if (!own.includes(u)) q.set(u, Math.max(q.get(u) || 0, 0.6));
+  for (const t of own) if (GENERIC.has(t)) q.set(t, 0.4); else bump(q, t, 1);
+  for (const t of own) if (!GENERIC.has(t)) for (const u of synonyms(t)) if (!own.includes(u)) q.set(u, Math.max(q.get(u) || 0, 0.6));
   return q;
 }
 
@@ -220,7 +229,11 @@ function adjacency(graph, learned) {
   return adj;
 }
 
-/* Enciende la red. opts: { k=5, hops=2, decay=0.4, min=0.05, learned, agg="max" }
+/* Opciones con que el chat de la web (Worker) consulta el cerebro público.
+ * El banco (bench.mjs --web) mide con estas mismas. */
+export const WEB_OPTS = { k: 2, min: 0.12, minTop: 0.1 };
+
+/* Enciende la red. opts (minTop: confianza absoluta mínima, ver abajo): { k=5, hops=2, decay=0.4, min=0.05, learned, agg="max" }
  * Propagación: cada vecino recibe la MÁS FUERTE de las activaciones que le llegan
  * (agg "max"); con "sum" (el modo original) las notas-centro muy conectadas
  * juntaban activación de decenas de semillas débiles y tapaban la coincidencia
@@ -235,6 +248,22 @@ export function activate(graph, query, opts = {}) {
     let s = 0;
     for (const [t, c] of q) if (n.w[t]) s += n.w[t] * Math.min(c, 2);
     if (s > 0) act.set(n.id, s);
+  }
+  /* Confianza absoluta: el puntaje de abajo se normaliza (el mejor siempre vale
+   * 1), así que sin esto cualquier coincidencia débil entra. Con `minTop`, si la
+   * mejor nota no suma ese puntaje en términos que no sean GENERIC, no sale nada. */
+  if (opts.minTop) {
+    let best = 0;
+    for (const id of act.keys()) {
+      const n = graph.nodes.find((x) => x.id === id);
+      let s = 0, gs = 0, gn = 0;
+      for (const [t, c] of q) if (n.w[t]) {
+        if (GENERIC.has(t)) { gs += n.w[t] * c; gn++; } else s += n.w[t] * Math.min(c, 2);
+      }
+      if (gn >= 2) s += gs;
+      if (s > best) best = s;
+    }
+    if (best < opts.minTop) return [];
   }
   const seeds = new Set(act.keys());
   let frontier = new Map(act);

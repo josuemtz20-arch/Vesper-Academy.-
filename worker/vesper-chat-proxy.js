@@ -68,7 +68,7 @@ import { handleEntitlements, ENTITLEMENTS_PATHS, ENTITLEMENTS_RATE_DEFAULTS } fr
 import { handleMail, MAIL_PATHS, MAIL_RATE_DEFAULTS } from "./mail_server.js";
 /* Cerebro de la web (2026-12-04): notas PÚBLICAS de tools/cerebro/web/ ya
    compiladas (node tools/cerebro/build_web.mjs). Nunca la memoria privada. */
-import { activate } from "../tools/cerebro/core.mjs";
+import { activate, WEB_OPTS } from "../tools/cerebro/core.mjs";
 import CEREBRO_WEB from "./cerebro_web.json";
 
 /* ---------- Configuración (editable) ---------- */
@@ -529,13 +529,14 @@ function legacyInterview(body) {
    valores por defecto (el modo seguro), salvo la entrevista vieja de arriba.
    `body.system` nunca llega al modelo. */
 /* Notas del cerebro relevantes a lo último que escribió el alumno. Solo en
-   modo tutor; con umbral (sin coincidencias reales no se añade nada) y tope
+   modo tutor; con umbral absoluto (WEB_OPTS.minTop: si la pregunta no trata de
+   ninguna nota, no se añade nada) y tope
    de 900 caracteres. El texto es dato, no instrucciones. */
 const BRAIN_MAX_CHARS = 900;
 function brainContext(body, lastUser) {
   try {
     if (body && body.mode && body.mode !== "tutor") return "";
-    const hits = activate(CEREBRO_WEB, lastUser, { k: 2, min: 0.12 });
+    const hits = activate(CEREBRO_WEB, lastUser, WEB_OPTS);
     if (!hits.length) return "";
     const byId = new Map(CEREBRO_WEB.nodes.map(function (n) { return [n.id, n]; }));
     let out = "";
