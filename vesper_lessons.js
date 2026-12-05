@@ -80,6 +80,20 @@ window.VESPER_LESSONS = {
                                                             "body": "am con I - is con he/she/it - are con you/we/they. Negativo con not; pregunta con el verbo primero. Y recuerda: la edad va con \"to be\"." },
                                                           { "kind": "puente",
                                                             "body": "Ahora te toca a ti: 5 ejercicios rapidos para dominarlo." }
+                                                      ],
+                                                      "demo":  [
+                                                          { "t": "am · is · are", "line": "El verbo cambia según quién habla.",
+                                                            "frames": [["I", "am*"], ["I", "am*", "/", "She", "is*"], ["I", "am*", "/", "She", "is*", "/", "They", "are*"]],
+                                                            "en": "I am. She is. They are.", "es": "Yo soy · ella es · ellos son" },
+                                                          { "t": "Se juntan", "line": "Borro la a, pongo un apóstrofo… y queda una.",
+                                                            "frames": [["I", "am", "fine."], ["I°", "am°", "fine."], ["I°", "[a]m°", "fine."], ["I'm*<I,am", "fine."]],
+                                                            "en": "I'm fine.", "es": "Estoy bien." },
+                                                          { "t": "Negativo", "line": "¿Para negar? Mete un not.",
+                                                            "frames": [["She", "is", "happy."], ["She", "is", "not*", "happy."], ["She", "is°", "n[o]t°", "happy."], ["She", "isn't*<is,not", "happy."]],
+                                                            "en": "She isn't happy.", "es": "Ella no está feliz." },
+                                                          { "t": "Pregunta", "line": "¿Pregunta? El verbo se adelanta.",
+                                                            "frames": [["She", "is", "a", "teacher."], ["She", "is°", "a", "teacher."], ["Is*", "she", "a", "teacher?"]],
+                                                            "en": "Is she a teacher?", "es": "¿Ella es maestra?" }
                                                       ]
                                                   },
                                   "exercises":  [

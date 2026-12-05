@@ -4956,3 +4956,118 @@ html[data-vesper-style=minimal] .lw-stamp{transform:none;background:transparent;
 @media (prefers-reduced-motion:reduce){.cv-moneda,.cv-banca__gato{animation:none}.cv-tabla{transition:none}}
 .vesper-reduce-motion .cv-moneda,.vesper-reduce-motion .cv-banca__gato{animation:none}
 .vesper-reduce-motion .cv-tabla{transition:none}
+
+/* ================================================================
+   APRENDE · EL PIZARRÓN CON LAS PATAS DE VESPER (2026-12-04)
+   Lo pinta vesper_aprende_pizarron.js (módulo lazy). El pizarrón es un
+   objeto, como la arena del Duelo: siempre oscuro en cualquier tema. El gis
+   es --on-night; lo importante se subraya con gis de --gold. Todo va bajo
+   .pz y con prefijo pz- para no chocar con las clases de la app.
+   ================================================================ */
+.wrap.pz-wrap{max-width:760px}
+.pz{--slate:#172628;--frame:#3b3046;--chalk:var(--on-night,#f5f2eb);--chalk-soft:rgba(245,242,235,.62);--chalk-warm:#f6e6b8;
+  --pz-en:color-mix(in srgb,#3a7fcc 62%,var(--ink))}
+.pz button{font:inherit;color:inherit}
+.pz-top{margin-bottom:6px}
+.pz-segs{flex:1;display:flex;gap:6px}
+.pz-seg{flex:1;height:4px;border-radius:2px;background:color-mix(in srgb,var(--ink) 14%,transparent);overflow:hidden}
+.pz-seg i{display:block;height:100%;background:var(--gold);transform-origin:left;transform:scaleX(0)}
+.pz-seg.done i{transform:none}
+.pz .pz-skip{flex:none;min-height:44px;padding:0 2px 0 8px;border:0;background:transparent;color:var(--muted);font:600 .82rem/1 Inter,sans-serif;cursor:pointer;white-space:nowrap}
+.pz-skip[hidden],.pz-pred[hidden]{display:none}
+.pz-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:4px 2px 0}
+.pz-head h1{margin:0;font:700 1.45rem/1.15 "Inria Serif",Georgia,serif}
+.pz-head h1 small{display:block;font:400 .85rem/1.3 Inter,sans-serif;color:var(--muted);margin-bottom:2px}
+.pz-n{font:700 1.35rem/1 var(--hand);color:var(--muted);white-space:nowrap}
+.pz-board{position:relative;margin-top:10px;padding:9px 9px 0;border-radius:10px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--frame) 80%,#fff 8%),var(--frame) 30%,color-mix(in srgb,var(--frame) 80%,#000));
+  box-shadow:0 10px 26px rgba(0,0,0,.28),inset 0 0 0 1px rgba(201,168,76,.28)}
+.pz-slate{position:relative;overflow:hidden;border-radius:3px;min-height:316px;display:flex;flex-direction:column;
+  background:
+    radial-gradient(60% 34% at 28% 30%,rgba(245,242,235,.055),transparent 70%),
+    radial-gradient(42% 26% at 72% 64%,rgba(245,242,235,.04),transparent 70%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .16 0 0 0 -.03'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    var(--slate);
+  box-shadow:inset 0 0 46px rgba(0,0,0,.55),inset 0 2px 0 rgba(0,0,0,.45);
+  touch-action:pan-y;cursor:pointer;-webkit-user-select:none;user-select:none}
+.pz-words{position:relative;flex:1;padding:22px 12px 44px;display:flex;flex-direction:column;justify-content:center;gap:2px}
+.pz-row{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;column-gap:.32em;row-gap:0}
+.pz-w{display:block;overflow:visible}
+.pz-w text{font-family:Caveat,"Segoe Print",cursive;font-weight:700}
+.pz-w .f{fill:var(--chalk)}
+.pz-w .o{fill:none;stroke:var(--chalk);stroke-width:1.1;stroke-dasharray:120;stroke-dashoffset:0;opacity:.7}
+.pz-ghost{position:absolute;margin:0;pointer-events:none;z-index:3}
+.pz-marks{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.pz-mk{fill:none;stroke:var(--gold);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:0}
+.pz-foot{position:relative;padding:14px 16px 0}
+.pz .pz-note{margin:0;font:700 1.38rem/1.1 var(--hand);color:var(--chalk-warm);text-shadow:0 0 1px rgba(246,230,184,.35)}
+.pz-sig{display:inline-block;margin-left:.35em;white-space:nowrap;color:rgba(246,230,184,.78)}
+/* las patas: (0,0) es donde actúa; la manga sigue hasta salirse del pizarrón */
+.pz-arms{position:absolute;inset:0;pointer-events:none;z-index:5}
+.pz-arm{position:absolute;left:0;top:0;width:0;height:0;transform:translate(-999px,-999px);
+  filter:drop-shadow(0 0 1.3px rgba(245,242,235,.72)) drop-shadow(0 6px 8px rgba(0,0,0,.5))}
+.pz-arm img{position:absolute;max-width:none;display:block}
+.pz-arm i{position:absolute;display:block}
+.pz-arm-hola img{transform-origin:50% 100%}
+.pz-sl{background:#1f2535;border:0 solid #050608}
+.pz-sl.v{height:1600px;border-width:0 2.5px}
+.pz-sl.h{width:1600px;border-width:2.5px 0}
+.pz-ledge{position:relative;height:16px;margin:0 -9px;border-radius:0 0 10px 10px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--frame) 70%,#000),color-mix(in srgb,var(--frame) 85%,#fff 6%))}
+.pz-ledge::before,.pz-ledge::after{content:"";position:absolute;top:1px;height:6px;border-radius:3px}
+.pz-ledge::before{right:34px;width:30px;background:#efeae0}
+.pz-ledge::after{right:72px;width:22px;background:var(--gold);transform:rotate(-4deg)}
+.pz-dust{position:absolute;width:4px;height:4px;border-radius:50%;background:rgba(245,242,235,.75);pointer-events:none;z-index:4}
+/* predicción: la buena en verde, la otra solo se atenúa (el oro es solo «Practicar») */
+.pz-pred{margin-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pz .pz-po{min-height:60px;padding:8px 12px;border-radius:14px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);
+  font:600 1.08rem/1.25 Inter,sans-serif;cursor:pointer;box-shadow:0 4px 0 color-mix(in srgb,var(--line) 78%,var(--ink));transition:transform .09s,box-shadow .09s}
+.pz .pz-po:active{transform:translateY(3px);box-shadow:0 1px 0 color-mix(in srgb,var(--line) 78%,var(--ink))}
+.pz .pz-po:disabled{cursor:default}
+.pz .pz-po.right{border-color:var(--success);background:color-mix(in srgb,var(--success) 16%,var(--paper));box-shadow:0 4px 0 color-mix(in srgb,var(--success) 70%,#000)}
+.pz .pz-po.dim{opacity:.5}
+.pz-say.hid{display:none}
+/* sin movimiento: fotogramas apilados */
+.pz-sf{position:relative}
+.pz-sarrow{text-align:center;font:700 1.3rem/1 var(--hand);color:var(--chalk-soft)}
+/* la regla (escenas automáticas) */
+.pz .pz-rule{margin:0 auto;max-width:520px;font:700 1.45rem/1.25 var(--hand);color:var(--chalk);text-align:left}
+.pz .pz-rule.long{font-size:1.2rem;line-height:1.22}
+/* repaso escrito en el pizarrón */
+.pz-words.pz-rev{display:grid;gap:10px;justify-content:stretch;align-content:start;padding-bottom:84px}
+.pz-rev h3{margin:0;font:700 1.2rem/1 var(--hand);color:var(--chalk-soft)}
+.pz-chips{display:flex;flex-wrap:wrap;gap:2px 14px}
+.pz .pz-cb{min-height:44px;max-width:100%;padding:0 4px;border:0;background:transparent;color:var(--chalk);font:700 1.45rem/1.05 var(--hand);cursor:pointer;
+  display:inline-flex;align-items:center;gap:6px;text-align:left}
+.pz-cb svg{opacity:.55;flex:none}
+.pz-cb.on{animation:pz-pulse 1s var(--ease) infinite}
+.pz-oops{display:grid;gap:4px;font:700 1.4rem/1.2 var(--hand)}
+.pz-oops .no{color:#E07065;text-decoration:line-through;text-decoration-thickness:2px}
+.pz-oops .si{color:var(--chalk)}
+.pz-oops .si::before{content:"\2713  ";color:#41C595}
+/* la línea en inglés + escuchar (fuera del pizarrón) */
+.pz-say{display:flex;align-items:center;gap:12px;margin-top:14px;min-height:52px;padding:0 2px}
+.pz .pz-listen{width:48px;height:48px;flex:none;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--pz-en) 55%,transparent);background:transparent;
+  color:var(--pz-en);display:grid;place-items:center;cursor:pointer}
+.pz-listen.on{animation:pz-pulse 1s var(--ease) infinite}
+@keyframes pz-pulse{50%{transform:scale(1.08)}}
+.pz-say .en{display:block;font:600 1.1rem/1.25 Inter,sans-serif;color:var(--pz-en)}
+.pz-say .es{display:block;font-size:.88rem;color:var(--muted)}
+.pz .pz-replay{margin-left:auto;width:44px;height:44px;flex:none;border-radius:50%;border:0;background:transparent;color:var(--muted);display:grid;place-items:center;cursor:pointer}
+/* navegación discreta */
+.pz-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
+.pz .pz-nb{min-height:44px;min-width:44px;padding:0 10px;border:0;background:transparent;cursor:pointer;color:var(--muted);font-weight:600}
+.pz .pz-nb.next{position:relative;color:var(--ink);font-weight:700;padding:0 12px 6px}
+.pz-nb.next svg{position:absolute;left:10px;right:10px;bottom:6px;width:calc(100% - 20px);height:8px}
+.pz .pz-nb.go{background:var(--gold);color:var(--on-gold,#14122a);border-radius:999px;padding:0 22px;font-weight:700}
+.pz-nb[hidden]{visibility:hidden;display:block}
+.pz :focus-visible{outline:3px solid var(--focus,#8a6d1f);outline-offset:2px}
+@media (min-width:700px){
+  .pz-slate{min-height:430px}
+  .pz-words{padding:34px 26px 64px}
+  .pz-words.pz-rev{padding-bottom:110px}
+  .pz-foot{padding:22px 26px 0}
+  .pz .pz-note{font-size:1.55rem}
+}
+@media (prefers-reduced-motion:reduce){.pz-listen.on,.pz-cb.on{animation:none}}
+html.vesper-reduce-motion .pz-listen.on,html.vesper-reduce-motion .pz-cb.on{animation:none}

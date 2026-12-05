@@ -81,6 +81,8 @@
     league: ["vesper_league.js", "vesper_league_cloud.js", "vesper_league_ui.js"],
     /* verbos conjugados, salas avanzadas y frases de ejemplo del vocabulario */
     vocab: ["vesper_vocab_more.js"],
+    /* la pantalla «Aprende» como pizarrón con las patas de Vesper */
+    aprende: ["vesper_aprende_pizarron.js"],
     /* los bancos de lecciones (lista en leccion.html); bajan en paralelo y
        corren en orden (ver loadOrdered) */
     content: (window.VESPER_PACKS || []).slice(),
@@ -5301,7 +5303,25 @@
     else inner = '<p class="body">' + esc(s.body || "") + '</p>';
     return '<div class="apr-sec">' + ey + inner + '</div>';
   }
+  /* Aprende con secciones = el pizarrón con las patas de Vesper (módulo lazy).
+     Si no carga, o con ?aprende=texto en la URL, queda la pantalla de texto. */
   function renderExplanation() {
+    var ex = lesson.explanation || {}, cur = lesson;
+    if (!(ex.sections && ex.sections.length) || /[?&]aprende=texto\b/.test(location.search)) return renderExplanationText();
+    show('<div class="wrap pz-wrap"><div id="pz-host" aria-busy="true"></div></div>');
+    need("aprende").then(function () {
+      var host = byId("pz-host");
+      if (lesson !== cur || !host) return;   /* ya se fue de la pantalla */
+      host.removeAttribute("aria-busy");
+      window.VesperAprende.mount(host, {
+        lesson: lesson, T: T, back: "leccion.html",
+        voice: function () { if (!_voiceCache) loadVoices(); return _bestVoice; },
+        onDone: function () { exIdx = 0; results = []; renderExercise(); }
+      });
+      focusScreen();
+    }).catch(function () { if (lesson === cur && byId("pz-host")) renderExplanationText(); });
+  }
+  function renderExplanationText() {
     var ex = lesson.explanation || {};
     /* mezcla de idioma: oculta el ES si eligio "Solo ingles". En B1+ esos campos
        ya son glosas en inglés (definiciones, por qué del error), así que se muestran. */

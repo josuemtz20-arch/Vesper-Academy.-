@@ -376,6 +376,9 @@
 # ya publicados, sin datos propios ni claves. leccion.html lo carga y el
 # service worker lo guarda en el CORE, asi que tiene que viajar con el sitio.
 !/vesper_forja.js
+# La pantalla «Aprende» como pizarrón con las patas de Vesper: módulo lazy de
+# leccion.html (need("aprende")); también va en el CORE del service worker.
+!/vesper_aprende_pizarron.js
 
 # css / images / audio used by all public pages
 !/assets/
