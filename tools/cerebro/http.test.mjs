@@ -50,6 +50,7 @@ test("Origin ajeno rechazado; localhost permitido", async () => {
   const h = { Authorization: "Bearer " + TOKEN };
   assert.equal((await call({ ...h, Origin: "https://evil.example" }, LIST)).status, 403);
   assert.equal((await call({ ...h, Origin: "http://localhost:3000" }, LIST)).status, 200);
+  assert.equal((await call({ ...h, Origin: "null" }, LIST)).status, 403);
 });
 test("otras rutas 404, cuerpo grande 413", async () => {
   assert.equal((await call({ Authorization: "Bearer " + TOKEN }, LIST, "/otra")).status, 404);

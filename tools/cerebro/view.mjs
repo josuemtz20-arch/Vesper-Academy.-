@@ -2,7 +2,8 @@
 /* Visor del cerebro: genera un HTML local (un grafo que se acomoda solo) con
  * buscador que enciende las notas. Uso: node tools/cerebro/view.mjs [salida.html]
  * Por defecto escribe en la carpeta temporal (NO dentro del repo): trae los
- * títulos y descripciones de tu memoria privada. Solo títulos, nunca el cuerpo.
+ * títulos y descripciones de tu memoria privada. Solo títulos, descripciones y los
+ * términos (con raíz) más pesados de cada nota; nunca el texto del cuerpo.
  * Con --web usa el cerebro público (worker/cerebro_web.json).
  *
  * 2026-12-04: filtros por tipo de nota (metadata.type), conexiones base vs

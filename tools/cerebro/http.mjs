@@ -46,7 +46,7 @@ export function createServer(token) {
       res.end(body === undefined ? "" : (typeof body === "string" ? body : JSON.stringify(body)));
     };
     const origin = req.headers.origin;
-    if (origin !== undefined && origin !== "null" && !ORIGIN_OK.test(origin)) return end(403, { error: "Origin no permitido" });
+    if (origin !== undefined && !ORIGIN_OK.test(origin)) return end(403, { error: "Origin no permitido" });
     if (!HOST_OK.test(req.headers.host || "")) return end(403, { error: "Host no permitido" });
     const url = (req.url || "").split("?")[0];
     if (url !== "/mcp") return end(404, { error: "No existe" });

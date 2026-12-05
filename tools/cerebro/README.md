@@ -17,7 +17,7 @@ Conectar una IA con soporte MCP (Claude Desktop, Cursor, etc.):
     "args": ["C:/Users/josue/Vesper/book/tools/cerebro/mcp.mjs"] } } }
 ```
 
-- `CEREBRO_READONLY=1` quita `remember`. `CEREBRO_DIR` / `CEREBRO_STATE` cambian rutas.
+- `CEREBRO_READONLY=1` quita `remember`, `update` y `forget` (recomendado para IAs de terceros: ver `CONECTAR.md`). `CEREBRO_DIR` / `CEREBRO_STATE` cambian rutas.
 - Una nota con `private: true` en el frontmatter nunca sale en `recall`/`related`.
 - Las conexiones aprendidas (Hebb) viven en `~/.vesper-cerebro/state.json`, no en las notas.
 - Solo es local: no abre ningún puerto.

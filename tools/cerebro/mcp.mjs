@@ -68,6 +68,9 @@ function loadDocs() {
       docs.push(d);
     }
   }
+  // Ids repetidos (mismo name: en dos archivos): si alguno es privado, ninguno sale.
+  const privId = new Set(docs.filter((d) => d.priv).map((d) => d.id));
+  for (const d of docs) if (privId.has(d.id)) d.priv = true;
   return docs;
 }
 
@@ -99,10 +102,11 @@ function recall({ query, k }) {
   saveState(st);
   return textOut(hits.map((h, i) => {
     const d = b.byId.get(h.id);
+    if (!d || d.priv) return null;
     const why = h.direct ? "coincide directo" : "conectada vía " + h.via;
     return (i + 1) + ". " + h.id + " (" + h.score + ", " + why + ")\n   " + (d.description || "") +
       "\n   " + clip(d.body.replace(/\s+/g, " ").trim(), 700);
-  }).join("\n\n"));
+  }).filter(Boolean).join("\n\n") || "Sin coincidencias en el cerebro para: " + query);
 }
 
 function related({ name }) {
@@ -168,7 +172,9 @@ function editableNote(name) {
   const file = path.resolve(root, slug + ".md");
   const rel = path.relative(root, file);
   if (!rel || rel.startsWith("..") || path.isAbsolute(rel) || rel.includes(path.sep)) throw new Error("Nombre inválido.");
-  if (!fs.existsSync(file)) throw new Error("No existe la nota: " + slug);
+  // Windows no distingue mayúsculas: «memory» abriría MEMORY.md (el índice). Se exige
+  // el nombre exacto en la carpeta y nunca el índice.
+  if (slug === "memory" || !fs.readdirSync(root).includes(slug + ".md")) throw new Error("No existe la nota: " + slug);
   const text = fs.readFileSync(file, "utf8");
   const note = parseNote(file, text);
   if (note.priv) throw new Error("No existe la nota: " + slug); // igual que si no existiera: no se confirma nada de las privadas

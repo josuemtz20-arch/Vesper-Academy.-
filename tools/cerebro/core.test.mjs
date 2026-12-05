@@ -300,3 +300,18 @@ test("minTop: una palabra de conversación sola no enciende nada (Worker)", asyn
   assert.equal(activate(g2, "diferencia entre say y tell", WEB_OPTS)[0].id, "say-tell");
   assert.equal(activate(g2, "cómo se pronuncia think", WEB_OPTS)[0].id, "pron");
 });
+
+test("mcp: «memory» nunca toca el índice MEMORY.md", () => {
+  seed();
+  const idx = fs.readFileSync(path.join(NOTES, "MEMORY.md"), "utf8");
+  assert.ok(call("update", { name: "memory", body: "hack", confirm: true }).err);
+  assert.ok(call("forget", { name: "memory", confirm: true }).err);
+  assert.equal(fs.readFileSync(path.join(NOTES, "MEMORY.md"), "utf8"), idx);
+});
+test("mcp: un name repetido con una privada no muestra ninguna de las dos", () => {
+  seed();
+  fs.writeFileSync(path.join(NOTES, "z-gemela.md"), note("beta", "gemela privada", SECRET + " gato negro", "private: true\n"));
+  const r = call("recall", { query: "cómo se califican los exámenes en el worker gato negro" });
+  assert.ok(!r.text.includes(SECRET), r.text);
+  fs.rmSync(path.join(NOTES, "z-gemela.md"));
+});

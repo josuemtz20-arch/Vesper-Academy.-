@@ -43,7 +43,7 @@ CEREBRO_READONLY=1 node tools/cerebro/http.mjs
 ```
 Escucha solo en `http://127.0.0.1:8765/mcp` (`CEREBRO_PORT` cambia el puerto). Pide `Authorization: Bearer <token>`;
 usa `CEREBRO_TOKEN` o, si no hay, genera uno y lo imprime **una sola vez** en la terminal.
-Rechaza peticiones con `Origin` de otras páginas y cuerpos de más de 64 KB.
+Rechaza peticiones con `Origin` de otras páginas (incluido `Origin: null`) y cuerpos de más de 64 KB.
 
 Advertencias:
 - Solo 127.0.0.1. No lo expongas con túneles (ngrok, cloudflared, port-forward): el cerebro tiene notas personales.

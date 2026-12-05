@@ -32,13 +32,19 @@ async function callAnthropic({ model, system, messages, maxTokens, env }) {
   const res = await fetch(ANTHROPIC_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": ANTHROPIC_VERSION },
-    body: JSON.stringify(body)
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(60000)
   });
   if (!res.ok) throw new ModelError("Anthropic respondió " + res.status, res.status);
-  const j = await res.json();
+  const j = await readJson(res);
   const text = (j.content || []).filter((b) => b.type === "text").map((b) => b.text).join("");
   const u = j.usage || {};
   return { text, usage: { inputTokens: u.input_tokens || 0, outputTokens: u.output_tokens || 0 } };
+}
+
+/* Un 200 con algo que no es JSON no debe filtrar el cuerpo en el mensaje del error. */
+async function readJson(res) {
+  try { return await res.json(); } catch (_) { throw new ModelError("Respuesta inválida del proveedor.", 502); }
 }
 
 async function callOpenAICompatible({ model, system, messages, maxTokens, env }) {
@@ -49,10 +55,11 @@ async function callOpenAICompatible({ model, system, messages, maxTokens, env })
   const res = await fetch(base + "/chat/completions", {
     method: "POST",
     headers: { "Content-Type": "application/json", "Authorization": "Bearer " + env.OPENAI_API_KEY },
-    body: JSON.stringify({ model, max_tokens: maxTokens || 1024, messages: msgs })
+    body: JSON.stringify({ model, max_tokens: maxTokens || 1024, messages: msgs }),
+    signal: AbortSignal.timeout(60000)
   });
   if (!res.ok) throw new ModelError("El proveedor respondió " + res.status, res.status);
-  const j = await res.json();
+  const j = await readJson(res);
   const c = j.choices && j.choices[0];
   const u = j.usage || {};
   return { text: (c && c.message && c.message.content) || "", usage: { inputTokens: u.prompt_tokens || 0, outputTokens: u.completion_tokens || 0 } };
